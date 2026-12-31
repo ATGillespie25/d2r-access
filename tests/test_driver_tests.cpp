@@ -21,6 +21,7 @@
 #include "situation_look.h"
 #include "situation_service.h"
 #include "skill_key_service.h"
+#include "stand_in_menus.h"
 #include "stay_behind.h"
 #include "test_driver.h"
 #include "test_mode.h"
@@ -45,7 +46,7 @@ namespace {
 std::vector<std::string> g_log, g_panels;
 std::string g_focus, g_cursor;
 unsigned g_lost = 0;
-bool g_walking = false, g_talking = false;
+bool g_walking = false, g_talking = false, g_playing = true;
 int g_heardOut = 0; // how often the pretended reader was told that it has finished
 unsigned long long g_spoken = 0;
 std::vector<Play::Command> g_posted;
@@ -128,7 +129,7 @@ void Forget() { g_underway = false; g_outcome.reset(); }
 }
 namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
 namespace OwedAnswers { const char* g_owed = nullptr; const char* First() { return g_owed; } }
-namespace KeyboardService { bool Playing() { return true; } void Post(Play::Command command) { g_posted.push_back(command); } }
+namespace KeyboardService { bool Playing() { return g_playing; } void Post(Play::Command command) { g_posted.push_back(command); } }
 namespace MenuCursorService { const MenuCursor::Place& At() { static MenuCursor::Place at; at.widget = g_cursor.empty() ? 0u : 3u; return at; } }
 namespace MenuMouse { bool Busy() { return false; } }
 namespace MovementService { bool Underway() { return g_walking; } }
@@ -485,8 +486,9 @@ void On() {
 }
 
 namespace {
-// serve <log> [plain | grab | bare | windowless]. "plain" is a mod that was not told of test mode. "grab" does all a game
+// serve <log> [plain | grab | bare | windowless | menus <save folder>]. "plain" is a mod that was not told of test mode. "grab" does all a game
 // might to get to the front; "bare" does so with nothing to keep it behind. "windowless" never gets a window.
+// "menus" begins at the title and has the way into a level and back (stand_in_menus.h); all others are in play.
 //
 // Whether it is active in its thread stands for being in front: on a desktop without the player Windows says that
 // nobody is in front. A window that isn't activated can't be in front.
@@ -523,7 +525,9 @@ void CloseAnother(HWND window) {
 	g_log.push_back(std::string("[stand-in] another closed: ") + (there ? "" : "it was not active, ") + "active " + (GetActiveWindow() == window ? "1" : "0"));
 	g_front = before;
 }
+StandInMenus g_menus(g_log, g_panels, g_focus, g_playing);
 LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM first, LPARAM second) {
+	if (message == WM_KEYDOWN) g_menus.Key(first);
 	if (message == WM_DESTROY) PostQuitMessage(0);
 	return DefWindowProcW(window, message, first, second);
 }
@@ -536,7 +540,7 @@ void WriteLog(const char* path) {
 	for (; written < g_log.size(); ++written) std::fprintf(file, "[2026-01-01 00:00:00.%03zu] [INFO] [Plugin:d2r-access] %s\r\n", written % 1000, g_log[written].c_str());
 	std::fclose(file);
 }
-int Serve(const char* log, std::string_view how) {
+int Serve(const char* log, std::string_view how, const char* saves) {
 	g_serving = true;
 	const bool grabs = how == "grab" || how == "bare";
 	if (grabs && !OnADesktopOfItsOwn()) return 3; // before it has a window
@@ -561,6 +565,7 @@ int Serve(const char* log, std::string_view how) {
 	if (how == "bare") StayBehind::Stop();
 	if (started) g_log.emplace_back("d2r-access loaded.");
 	g_log.emplace_back("[speech] interrupts: Title Screen");
+	if (how == "menus") g_menus.Open(saves);
 	for (uint64_t called = 0, late = 0;;) {
 		for (MSG message{}; PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE);) {
 			if (message.message == WM_QUIT) { TestDriver::Unregister(); return 0; }
@@ -585,7 +590,7 @@ int Serve(const char* log, std::string_view how) {
 }
 
 int main(int argc, char** argv) {
-	if (argc >= 3 && std::string(argv[1]) == "serve") return Serve(argv[2], argc == 4 ? argv[3] : "");
+	if (argc >= 3 && std::string(argv[1]) == "serve") return Serve(argv[2], argc >= 4 ? argv[3] : "", argc == 5 ? argv[4] : "");
 	if (argc == 2 && std::string(argv[1]) == "on") On();
 	else Off();
 	Passed();

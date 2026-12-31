@@ -21,9 +21,12 @@ import own_desktop
 from pace import Pace
 from progress import Progress
 import session as run
+import warm
 
 # How often it looks. The sound of a starting game is looked for as often as this, and later once a second.
 LOOK_SECONDS = 0.05
+# A look that takes longer is told, for nobody watches the game meanwhile: one took 15 s on 2026-12-31, why isn't known.
+STOOD_SECONDS = 2
 # After the game has gone behind again, it gets this long to let go of the pointer. Nothing signals that it won't.
 LET_GO_SECONDS = 2
 # How long the game gets to end by itself before it is ended. It took 1.4 s on 2026-12-30, and nothing signals that it
@@ -59,9 +62,11 @@ class Guard:
         self.testing = False
         self.display = desktop.Display()
         self.pace = Pace(say, self.display, desktop.idle_ms)
+        self.rest = warm.Rest(session, home, say) if session.warm else None
+        self.at_once = False  # the game is ended without being asked
 
-    def pids(self):
-        pids = desktop.family(self.session.pids, self.session.names)
+    def pids(self, everything=None):
+        pids = desktop.family(self.session.pids, self.session.names, everything)
         if not pids <= set(self.session.pids):
             self.session.pids = sorted(pids | set(self.session.pids))
             run.save(self.session, self.home)
@@ -131,19 +136,34 @@ class Guard:
                 return 'the mod started without test mode, as in normal play'
         return self.progress.look(lines, bool(self.behind))
 
+    def trouble_with_keeping(self, everything):
+        """Why a warm copy has to go, or None."""
+        running = desktop.programs(self.session.names, everything)
+        if theirs := self.session.owners(running):
+            self.at_once = True
+            self.say('not a test copy: ' + ', '.join(f'process {pid}, {running[pid] or "whose path Windows does not tell"}' for pid in sorted(theirs)))
+            return warm.OWNER_PLAYS
+        return self.rest.look()
+
     def watch(self):
         """Until the run is over. Why it is."""
-        gone = 0
+        gone, looked = 0, time.monotonic()
         while True:
             if self.front.stolen:  # it is ending the game already
                 return STOLEN
-            pids = self.pids()
+            if (stood := time.monotonic() - looked) > STOOD_SECONDS:
+                self.say(f'the guard itself stood still for {stood:.0f} s')
+            looked = time.monotonic()
+            everything = desktop.processes()
+            pids = self.pids(everything)
             gone = 0 if pids else gone + 1
             if gone == GONE_LOOKS:
                 return STOLEN if self.front.stolen else 'the game ended by itself'
             self.silence(pids)
             self.pace.look()
             if reason := self.trouble_with_windows(pids) or self.trouble_with_mod():
+                return reason
+            if self.rest and (reason := self.trouble_with_keeping(everything)):
                 return reason
             if (self.home / 'stop').exists():
                 return 'asked to stop'
@@ -152,23 +172,24 @@ class Guard:
             time.sleep(LOOK_SECONDS)
 
     def close(self):
-        """Asks the game to end as its close button does, and ends it if it doesn't. One that took the front isn't asked."""
-        window = None if self.front.stolen else desktop.main_window(self.pids())
+        """Asks the game to end as its close button does, and ends it if it doesn't. One that took the front, or that is in
+        the owner's way, isn't asked."""
+        window = None if self.front.stolen or self.at_once else desktop.main_window(self.pids())
         if window:
             desktop.ask_to_close(window)
         since = time.monotonic()
         while pids := self.pids():
             self.silence(pids)
             if not window or self.front.stolen or time.monotonic() - since > CLOSE_SECONDS:
-                self.say(f'ended process {", ".join(str(pid) for pid in sorted(pids))}, which did not end by itself')
+                self.say(f'ended process {", ".join(str(pid) for pid in sorted(pids))}, which {"was not asked" if self.at_once else "did not end by itself"}')
                 desktop.end(pids)
                 window, since = True, time.monotonic()
             time.sleep(LOOK_SECONDS)
 
     def unmute(self):
         if not self.mute.held:
-            # No sound was ever opened, so none was muted.
             self.session.muted = False
+            self.say('no sound of the game was found, so none was muted')
         elif self.mute.give_back():
             self.session.muted = False
             self.say('unmuted the game')
@@ -190,7 +211,7 @@ class Guard:
             self.close()
         finally:
             self.unmute()
-        run.undo(self.session, self.home, self.say)
+        run.undo(self.session, self.home, self.say, owner_plays=self.at_once)
         self.finish()
 
     def finish(self):

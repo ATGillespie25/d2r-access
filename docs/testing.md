@@ -16,7 +16,7 @@ To build without touching the install, stage into any other folder:
 .\build.ps1 -GameDir C:\temp\d2r-stage
 ```
 
-The next build without `-GameDir` goes back to the real game folder. Changing the folder rebuilds nearly everything, so give each worktree one stage
+`-Warm` also brings the [warm copies](#warm-copies) up on the build once it is done, while you run the unit tests. The next build without `-GameDir` goes back to the real game folder. Changing the folder rebuilds nearly everything, so give each worktree one stage
 folder and keep it. `-Jobs 10` caps the compilers when several trees build at once.
 
 ## Run the tests
@@ -268,12 +268,51 @@ the build of the mod has changed. The code is `copies.py`.
 - **Scripts are shared out as copies get free** (`sharing.py`): the longest known one first, by the times of earlier checks in `times.json`. A script that needs a game of its own goes before those that share one,
   and a copy starts another game only if that is sooner than leaving the rest to the others.
 - **`--copies <n>`** sets how many play at once. The default is 4, the most that was tried: it was still the fastest, and no game was slower for it. All 18 scripts took 3 min 0 s with 2 copies, 2 min 14 s with 3 and 1 min 47 s with 4, each at 58 updates a second and 40 or more in the
-  slowest five seconds, about 3 GB of memory a copy (2026-12-31, 32 threads, 64 GB, an RTX 5090). A start takes about 35 s with several at once, and that is what more copies can't shorten.
+  slowest five seconds, about 3 GB of memory a copy (2026-12-31, 32 threads, 64 GB, an RTX 5090). A start takes about 35 s with several at once, and that is what more copies can't shorten; [warm copies](#warm-copies) do.
 - **A copy whose game doesn't start** tries once more and then leaves its scripts to the others. The rest go on, and what nobody could play is `not run`.
 - **While the owner's Diablo runs, no test starts,** also not in the middle of a check. A game counts as the owner's by the path of its program: every one outside `D:\d2r-test`, and one whose path Windows won't tell.
 - `--game <folder>` plays in an installation instead, one game at a time, and so does `--desktop shared` in one test copy. Only one check with `--saves` can be under way.
+- **A build that is still being written isn't taken.** `build.ps1` holds a file in the staging folder until it is through, and Windows removes that file however the build ends. A copy is also compared with its build once more after it is made.
+  A build never fails because a test game runs: a copy has the mod's files as real copies.
 
 Each copy has its own run, guard and `guard.log`, in `%LOCALAPPDATA%\d2r-access-test\copy-<n>`. The mod's log of each script is in `logs` beside them. `run.py status`, `stop` and `restore` are for all of them and the owner's installation at once.
+
+### Warm copies
+
+A check spends its first half minute loading games. `run.py warm` keeps two of them loaded between checks (the owner's wish, 2026-12-31).
+
+```powershell
+.\build.ps1 -GameDir C:\temp\d2r-stage -Warm; .\test.ps1
+python -B tools/background_run/run.py warm 2 --build C:\temp\d2r-stage
+python -B tools/background_run/run.py check tools/background_run/scripts --saves --build C:\temp\d2r-stage
+```
+
+The first line and the second do the same for the copies. `warm` returns after a few seconds, while the games still load for about half a minute, and a check may be asked for at once. Each copy waits at the main menu, for from there a script begins soonest.
+Its guard brings it back there after every check. The code is `warm.py`, and the choice of copies is in `lanes.py`.
+
+- **A check takes the warm copies that have its build** and starts cold ones beside them up to `--copies`, which end with it. Without warm copies a check is as it always was. A script that starts at the title or says `fresh` goes to a cold copy;
+  if there is none, or if a script fails, the warm game is ended and a new one is warm after the check.
+- **After a new build** say `warm` again, or build with `-Warm`. Copies that have the build stay, those with the old one are ended and replaced. If you forget, the next check does it, and begins cold.
+- **They end by themselves** when the owner starts Diablo, at once and without being asked, also from under a script, which is then `not run`. `run.py start` counts as that too, for it plays in the owner's installation. And they end with the process they are for: the assistant that names itself
+  in `CLAUDE_PID`, as Claude Code does, else the nearest process above the command that is no shell, such as a terminal window. `--with-pid <pid>` names another. `run.py stop` ends them all.
+- **`run.py status`** says of each in one line whether it is ready, which build it has, how many scripts it has played and what it ends with. With warm copies alone the last line is `No other run.`
+- **Two sessions that want copies.** Nobody waits for warm ones, for they are never in the way: a check with another build takes the copies that are free, then ends warm ones of the other session, if it needs more. They aren't brought back; that session's next check begins cold, until it
+  says `warm` again. Copies with the same build are shared, and end with the session that asked first. While a check is under way, `warm` is refused.
+- **What they cost:** about 3 GB of memory each, and a game at the main menu goes on drawing 60 times a second. End them before you measure times.
+
+**What a script could still see of an earlier one.** Each script gets a character that this game never had: the game [follows its save folder](engine-facts.md#characters-that-come-and-go), so a copy under a new name is put in and the one before
+the last taken out. What the process holds stays, as between the scripts of one check, but for longer:
+
+- The shared stash. The game reads its file once, so it can't be put back from outside. No script puts anything there; one that does should say `fresh`.
+- The mod's settings and the lessons the tutorial has given. A script that changes a setting should say `fresh`.
+- Explored places are kept by the character's name, so none is met again. Their files, the loader's backups and the mod's log grow until the game ends. `logs/<script>.log` has only what came in the check at hand.
+- The owner's settings and the prepared character's are those of the moment the game was started, and the character's is of the moment the script begins.
+
+How many scripts one game may play is not limited but by the names, 676 for one character. The most played so far is 16 in one game, through three checks (2026-12-31), at the same pace and with the same results. Its memory went from 2.7 to about 3.6 GB, so look at it again if a game
+is to play hundreds.
+
+**What it saves** (2026-12-31, as [above](#test-copies)): one short script takes 8 to 10 s and not 41 s. All 18 took 1 min 31 s to 1 min 39 s with two warm copies, against 1 min 48 s and 1 min 57 s that day without. Four warm copies gave 1 min 31 s to 1 min 45 s, so two are
+enough: most of what is left is the 16 s that each script takes to leave the last level and enter the next, and the start of a game for the script that begins at the title.
 
 ### What it keeps its hands off
 
@@ -324,8 +363,6 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
   drops when its holder ends; a check takes the free ones, with its own build, and waits only when none is free. A check can ask to be alone, for measuring times.
   The total over all checks is to go up to eight if the machine holds the pace. Four was only as far as it was tried, and the time was still falling. Memory is enough at 3 GB a copy. The graphics card's may not be:
   8.2 GB in use with one copy and 15.2 with two, of 32. So the copies' own `Settings.json` should ask for the smallest textures and window first.
-- **One or two games kept loaded** between checks (the owner, 2026-12-31), so that a check doesn't begin with 40 seconds of loading. A loaded game keeps the build it started with, so a new build replaces them
-  at once, while the unit tests run. They end when the owner starts the game, and with the session they were for.
 - **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
 - **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.

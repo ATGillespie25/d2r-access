@@ -28,6 +28,13 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
 
+### Checks that sometimes fail, 2026-12-31
+
+Not looked into: the script or the mod may be at fault. Counted over 12 plays of all 18 scripts.
+
+- `08-death-words`, 3 of 12: `until dead=0 level=1` never comes after Escape on the death screen.
+- `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
+
 ### Found in the background, 2026-12-30
 
 By an assistant's two runs, of e1cffd4f and a8fd7428, read in the log. "Cut" means that a later line interrupts it. The game made about 7 updates a second instead

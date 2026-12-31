@@ -6,7 +6,6 @@ a player's ear in [live checks](live-checks.md).
 ## Being done
 
 - **Our own waits out,** by [what was measured](answer-times.md), in three jobs side by side: every arrow and click in a menu; the bag, the weapon swap and the refusals; walking up to things, blows and doors.
-- **Games kept loaded between checks.** [Why](testing.md#still-wanted). Branch `warm-games`.
 
 ## Next
 

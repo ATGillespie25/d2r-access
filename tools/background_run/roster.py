@@ -1,6 +1,7 @@
 """Copies of prepared characters under names of their own, so that one game can play many scripts: each gets a character
 that nothing has been done to. A name and the checksum over it: docs/engine-facts.md."""
 import itertools
+import os
 from pathlib import Path
 import shutil
 import string
@@ -30,13 +31,15 @@ def renamed(data, name, later=0):
     return bytes(out)
 
 
-def names(wanted):
+def names(wanted, had=()):
     """A name for each of `wanted`, a list of prepared characters: the character's own with letters after it, which is all
-    the game takes. None is one of another's."""
-    taken, out = {one.lower() for one in wanted}, []
+    the game takes. None is one of another's, or of `had`. ValueError once all are used, which is after 676."""
+    taken, out = {one.lower() for one in (*wanted, *had)}, []
     suffixes = (''.join(letters) for letters in itertools.product(string.ascii_lowercase, repeat=2))
     for base in wanted:
-        name = next(base[:LONGEST - 2] + suffix for suffix in suffixes if (base[:LONGEST - 2] + suffix).lower() not in taken)
+        name = next((base[:LONGEST - 2] + suffix for suffix in suffixes if (base[:LONGEST - 2] + suffix).lower() not in taken), None)
+        if not name:
+            raise ValueError(f'no name is left for another copy of {base}')
         taken.add(name.lower())
         out.append(name)
     return out
@@ -62,3 +65,19 @@ def build(folder, sources):
             else:
                 shutil.copy2(path, folder / f'{name}{path.suffix}')
     return out
+
+
+def add(folder, character, source, had):
+    """Puts a copy of `character`, prepared in `source`, into the save folder of a game that is loaded, under a name that is
+    none of `had`. Its name. The game reads the folder whenever something in it changes, so the character's own file comes
+    last and whole."""
+    folder, source = Path(folder), Path(source)
+    [name] = names([character], had)
+    data = renamed((source / f'{character}.d2s').read_bytes(), name)
+    for path in source.iterdir():
+        if path.stem.lower() == character.lower() and path.suffix.lower() != '.d2s':
+            shutil.copy2(path, folder / f'{name}{path.suffix}')
+    new = folder / f'{name}.new'
+    new.write_bytes(data)
+    os.replace(new, folder / f'{name}.d2s')
+    return name
