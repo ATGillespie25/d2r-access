@@ -1,7 +1,6 @@
-# Bugs found by live play
+# Bugs
 
-Open bugs, worst first. They are found in the log, of an assistant's play or of play by hand. A bug that is fixed leaves this list, and what has
-been fixed but never tried in the game is in [live checks](live-checks.md).
+What is broken, worst first in each part, and nowhere else. A bug that is fixed leaves this page, for [live checks](live-checks.md) if somebody still has to hear it. When a fix is planned is in [jobs](jobs.md).
 
 ## To fix
 
@@ -9,8 +8,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **It feels more sluggish than it should** (the owner, 2026-12-31, of play in general; no key named). [Measured the same day](answer-times.md): in menus and on refusals the longest
-  delays are ours. What the voice takes to start comes on top and isn't measured.
+- **The character stops on the way** on a long walk up to something: 148 ms in the middle, several times. What is left of the sluggishness the owner reported on 2026-12-31, with the time the voice takes to
+  start, which isn't measured. [The rest](answer-times.md) is mended.
 - H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere. The cause: 73 of
   that map's 84 rooms were explored in an earlier game, which is kept on disk, and the other 11 are the column at its right edge (x 5380) with no way
   in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is
@@ -62,16 +61,12 @@ In menus and windows:
 
 Right, but tiresome: seven words in 11 s from S in a pack.
 
-## Decided by the owner, 2026-12-29
+## Reported or read, not reproduced here
 
-- Other players get no sound of their own; semicolon finds them.
-- The place of death is forgotten on leaving the game, since the game moves the body to town.
-- When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that.
+From upstream's notes, or found by reading.
 
-## Decided by the owner, 2026-12-31
-
-- Half a second between two skill keys is far too slow for a game at 60 frames a second. It is a quarter now, only between two keys in a row and a change of mind, and
-  [elsewhere the game decides](skill-hotkeys.md#a-press).
-- The stash doesn't need to say "Stash" when it opens: the player knows they opened it.
-- The scanner's second keys on the number pad are gone. Page Up and Page Down, with and without Ctrl, do the same.
-- Townsfolk are not named as the player walks past or arrives ([speech design](speech-design.md), 10.8).
+- The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
+- With voiced dialogue left unread, a single line that has no recording is silent too; backslash reads it.
+- `NativeQuestFlags` may lag the real quest flags for some readers.
+- "Placed in ..." can be cut off when an item is put down.
+- An occupied inventory cell whose tooltip never draws is silent.

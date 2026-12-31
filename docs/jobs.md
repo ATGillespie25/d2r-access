@@ -1,7 +1,6 @@
 # Jobs
 
-What is being done and what comes next, in order. One line or two for each; the reasons and details are behind the links. A finished job leaves this page. Bugs are in [live bugs](live-bugs.md), and what waits for
-a player's ear in [live checks](live-checks.md).
+What we do next, in order, and what waits for the owner. One line or two for each, with the reasons behind the links. A finished job leaves this page. Bugs are described in [bugs](live-bugs.md) and only linked here.
 
 ## Being done
 
@@ -10,21 +9,23 @@ Nothing.
 ## Next
 
 1. **The rest of the timers.** [The list of them](time-limits.md).
-   - The voice: how long the queue waits before it takes the screen reader for silent. To be measured with NVDA itself.
+   - The voice: how long the queue waits before it takes the screen reader for silent. To be measured with NVDA itself: `BegunMs` 250
+     and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Questions stand until another key: the forget key and the tutorial's.
    - News: loot, quests, places, the death's place.
    - Walking, last: the stops on a long way, which [the first try](answer-times.md#walking-up-and-acting-since-they-look-when-something-changed) did not take out, and [circling](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31); "can't read the world", a walk that gets nowhere, who stands in the way.
 2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
 3. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
-4. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
+4. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
+5. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
 
 ## Later
 
 - **A debug menu** in a separate sandbox game, for fun: the set-ups of the check scripts behind a menu. Never in the owner's own game.
 - **One-ear audio.** Left and right still rest on pan alone.
 - **The rest of the [architecture rework](architecture-review.md#the-order-of-work).**
-- **Our own packaging,** before any release.
+- **Our own packaging,** before any release: upstream's script and installer are gone. First decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 - **Playing as a guest,** with a friend: everything over TCP/IP is untried by us.
 
 ## Waiting for the owner
