@@ -173,10 +173,10 @@ void Dropped(const WaitingOrder::Order& order, const char* reason) {
 // that walks was pressed.
 Command InTurn(Command pressed, bool later, uint64_t now) {
 	const auto tap = SkillKeyService::Pending();
-	const auto turn = g_waiting.Look(pressed, {.ms = now, .uncast = tap.any, .walks = tap.walks, .tapped = tap.pressed, .later = later});
+	const auto turn = g_waiting.Look(pressed, {.ms = now, .uncast = tap.any, .walks = tap.walks, .stuck = tap.stuck, .tapped = tap.pressed, .later = later});
 	Dropped(turn.replaced, pressed == Command::Stop ? "stopped" : "replaced");
 	if (turn.drops) {
-		SkillKeyService::Drop("replaced");
+		SkillKeyService::GiveWay();
 		// Its walk up too: nobody would end a fight whose key was dropped.
 		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
 		TargetService::NameNext();

@@ -23,9 +23,10 @@ using CollisionWorld::Position;
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
 inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
-// Presses no farther apart than this are meant one after the other. It is also how long one waits behind a press that has
-// not cast and is not walking up to its enemy either, as long as a hand is waited for: by then the game has answered that or refused it.
-inline constexpr uint64_t QueueMs = 500;
+// The player's hands, and nothing of the game's: keys played as a pair come 0.1 to 0.2 s apart. While the first walks up to its
+// enemy, one that comes later than this is a change of mind. The first's walk and name come before a pair's second key does, or about
+// then, so nothing that happens tells the two apart. docs/devlog/2026-12-31-in-play.md
+inline constexpr uint64_t PairMs = 250;
 inline constexpr uint64_t WalkMs = 8000;  // one blow may take this long to be struck, the walk up to it included, and what waits behind it waits as long
 inline constexpr uint64_t DryMs = ActOutcome::RefusedMs; // a held key repeats this long with nothing to show for it
 inline constexpr uint64_t SentMs = 500;   // and only while it repeats
@@ -81,6 +82,7 @@ public:
 	virtual Went Give(const Cast& cast) = 0;
 	virtual Mover Has() = 0;
 	virtual bool WalksUp() = 0;     // the fight is on its way to its enemy
+	virtual bool Stuck() = 0;       // at its last look the fight found nothing it could do: no enemy, none in reach, or no world to read
 	virtual bool SameEnemy() = 0;   // that enemy is still the one chosen, or none is
 	virtual void EndFight(const char* why, bool halt) = 0;
 	virtual void Release() = 0;     // the key of the fight came up
@@ -117,6 +119,10 @@ public:
 	}
 	// The press under way was walking up to its enemy at the last update.
 	bool WalkingUp() const { return walks_ && Uncast(); }
+	// Nor can it cast as things stand (CantCast), and no other skill key takes over.
+	bool Stuck() const { return stuck_ && Uncast() && !waiting_; }
+	// The same for want of its hand alone, which nothing has said yet.
+	bool HandOverdue() const { return Stuck() && phase_ == Phase::Selecting; }
 	uint64_t PressedAt() const { return pressedAt_; } // when the last press was
 	// How many presses were taken so far.
 	uint64_t Taken() const { return pressed_; }
@@ -136,6 +142,7 @@ private:
 		Play::HeldPress key;
 		int slot = -1, skill = SkillCastPlan::NoSkill;
 		Hand hand = Hand::Left;
+		bool overdue = false; // the hand did not come in the time the game's answers take
 		bool again = false;   // the hand was lost once already, and asked for again
 		bool resumed = false; // it goes on after a later key came up
 		bool cast = false;    // its first cast is out
@@ -155,6 +162,7 @@ private:
 
 	void Pressed(Game& game, const Play::Requests& requests, const Play::HeldPress& key);
 	bool Walks(Game& game) const { return Uncast() && phase_ == Phase::Fighting && game.Has() == Mover::Fight && game.WalksUp(); }
+	bool CantCast(Game& game) const;
 	bool Rethought(Game& game, const Play::HeldPress& key, uint64_t before) const;
 	void Instead(Game& game, const Play::Requests& requests, const Play::HeldPress& dropped, const Play::HeldPress& key);
 	bool Uncast() const { return phase_ != Phase::Idle && press_.given == 0; }
@@ -180,6 +188,7 @@ private:
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
 	bool walks_ = false;           // WalkingUp
+	bool stuck_ = false;           // Stuck
 	bool took_ = false;            // the game has taken a skill order since that one
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
 	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of

@@ -11,7 +11,8 @@ using Step = WaitingOrder::Step;
 using Way = WaitingOrder::Way;
 
 namespace {
-using SkillPress::QueueMs;
+using SkillPress::FreeMs;
+using SkillPress::PairMs;
 using SkillPress::WalkMs;
 
 bool Waiting(const WaitingOrder& order) { return order.What() != Behind::Nothing; }
@@ -23,7 +24,7 @@ bool Waiting(WaitingOrder order, Command command) {
 
 // ---- behind the skill key tapped before it ----
 
-constexpr uint64_t Pressed = 1000, Tick = 16;
+constexpr uint64_t Pressed = 1000, Tick = 16, SlowTick = 143; // 60 updates a second, and 7
 
 void WaitsForTheTap() {
 	for (const Command order : {Command::Act, Command::ActInPlace, Command::WalkToTarget, Command::Explore}) {
@@ -39,11 +40,20 @@ void WaitsForTheTap() {
 }
 
 void NoLongerThanThat() {
-	WaitingOrder turn;
-	(void)turn.Look(Command::Act, {.ms = Pressed, .uncast = true});
-	Check(turn.Look(Command::None, {.ms = Pressed + QueueMs - 1, .uncast = true}).command == Command::None, "it has not had its time");
-	const auto went = turn.Look(Command::None, {.ms = Pressed + QueueMs, .uncast = true});
-	Check(went.command == Command::Act && went.drops, "a tap that can't cast gives way to the order after it");
+	for (const uint64_t tick : {Tick, SlowTick}) {
+		WaitingOrder turn;
+		(void)turn.Look(Command::Act, {.ms = Pressed, .uncast = true});
+		uint64_t ms = Pressed + tick;
+		for (; ms < Pressed + FreeMs; ms += tick)
+			Check(turn.Look(Command::None, {.ms = ms, .uncast = true}).command == Command::None, "while the character is hit the order could not go out either");
+		const auto went = turn.Look(Command::None, {.ms = ms, .uncast = true});
+		Check(went.command == Command::Act && went.drops, "one that is never free is not waited for longer than a cast waits");
+
+		WaitingOrder stuck;
+		(void)stuck.Look(Command::Act, {.ms = Pressed, .uncast = true});
+		const auto at = stuck.Look(Command::None, {.ms = Pressed + tick, .uncast = true, .stuck = true});
+		Check(at.command == Command::Act && at.drops, "a tap that can't cast gives way in the update that knows it");
+	}
 }
 
 // SEEN: E at a Fallen eight steps off, J 127 ms later, F 125 ms after that. The tap was dropped without a word.
@@ -64,13 +74,23 @@ void WhileTheTapWalksUp() {
 	const auto over = endless.Look(Command::None, {.ms = Pressed + WalkMs, .uncast = true, .walks = true, .tapped = tapped});
 	Check(over.command == Command::Act && over.drops, "but not for ever");
 
-	WaitingOrder mind;
-	const auto changed = mind.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = Pressed - QueueMs});
-	Check(changed.command == Command::Act && changed.drops, "pressed later it is a change of mind, which goes at once and says so");
+	for (const uint64_t tick : {Tick, SlowTick}) {
+		// The update before saw nothing, so the press came after it.
+		const auto look = [tick](WaitingOrder& turn, uint64_t before) {
+			(void)turn.Look(Command::None, {.ms = Pressed - tick, .uncast = true, .walks = true, .tapped = before});
+			return turn.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = before});
+		};
+		WaitingOrder pair;
+		Check(look(pair, Pressed - tick - PairMs + 1).command == Command::None, "what may have been a pair is one");
+		WaitingOrder mind;
+		const auto changed = look(mind, Pressed - tick - PairMs);
+		Check(changed.command == Command::Act && changed.drops, "pressed later it is a change of mind, which goes at once and says so");
+	}
 	WaitingOrder again;
 	(void)again.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = tapped});
-	Check(again.Look(Command::Act, {.ms = Pressed + 300, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None, "mashed, it waits on");
-	const auto later = again.Look(Command::Act, {.ms = Pressed + 300 + QueueMs, .uncast = true, .walks = true, .tapped = tapped});
+	Check(again.Look(Command::Act, {.ms = Pressed + 200, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None, "mashed, it waits on");
+	(void)again.Look(Command::None, {.ms = Pressed + 200 + PairMs, .uncast = true, .walks = true, .tapped = tapped});
+	const auto later = again.Look(Command::Act, {.ms = Pressed + 200 + PairMs + Tick, .uncast = true, .walks = true, .tapped = tapped});
 	Check(later.command == Command::Act && later.drops && later.replaced.command == Command::Act, "asked for again after a while, it is wanted now");
 }
 

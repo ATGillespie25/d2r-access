@@ -48,9 +48,13 @@ Right, but tiresome: seven words in 11 s from S in a pack.
 - The place of death is forgotten on leaving the game, since the game moves the body to town.
 - When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that.
 
+## Decided by the owner, 2026-12-31
+
+- Half a second between two skill keys is far too slow for a game at 60 frames a second. It is a quarter now, only between two keys in a row and a change of mind, and
+  [elsewhere the game decides](skill-hotkeys.md#a-press).
+
 ## Questions for the owner
 
-- Is half a second the right line between two skills in a row and a change of mind (`SkillPress::QueueMs`)? Only the owner's hands can tell.
 - Should the stash say "Stash" when it opens? It starts with the tab, such as "Personal".
 - May Ctrl+Numpad 2, 4, 6 and 8 go? They repeat Page Up and Page Down, with and without Ctrl.
 - Should townsfolk be named as you walk past? The settings file we ship says yes, the [speech design](speech-design.md) (10.8) says no.

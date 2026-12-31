@@ -13,7 +13,7 @@ All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 
 
 Each of these decides that something is stuck or over, so replacing one needs play to prove it.
 
-- Skill keys (`skill_press.h`): `QueueMs` 0.5 s, `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
+- Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
   key still down.
 - Walks: `stallMs` 1 s, `wanderMs` 2.5 s, `headwayMs` 8 s (`auto_walk.h`), `StuckMs` 1 s (`walk_orders.h`), `BackMs` 1.5 s (`combat_service`).
   Instead: the game has the character standing.
@@ -38,5 +38,6 @@ Each of these decides that something is stuck or over, so replacing one needs pl
   `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. No signal was found for these, but the search was not exhaustive.
 - **Counted in updates and looks, not in time,** where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
   quest that doesn't open (`quest_pane.h`).
-- **Keys and hardware:** repeat, bounce, a tap against a hold.
+- **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the
+  player's hands tell a pair from a change of mind.
 - **The player's own settings,** and times that are the game's own.

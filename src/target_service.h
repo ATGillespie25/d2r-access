@@ -32,6 +32,8 @@ void Named(const EntityModel::Entity& entity);
 bool JustNamed(const EntityModel::Entity& entity);
 // An order that sets out for `entity` says its name alone, unless it was just named.
 void SayStart(const EntityModel::Entity& entity);
+// The same as a fact, if the player has not turned to another by the time it can be told.
+void NoteStart(const EntityModel::Entity& entity);
 // What came of an order for it, in a format such as "Picked up, %s": "Picked up" when it was just named.
 std::string OutcomeText(const EntityModel::Entity& entity, const char* format);
 // The same as a fact, worded when it is told.

@@ -28,6 +28,16 @@ Unit tested only.
 13. A superior item on the ground, J: "Superior Javelin, left, 5".
 14. If "Refused" comes for a thing that the next F uses, keep the log: the line `[act] refused id=`.
 
+## The skill keys without their half second, 2026-12-31
+
+Unit tested only.
+
+1. At an enemy you have to walk up to, play two skill keys as a quick pair, ten times: both are cast each time, in order. If one is ever left out, a quarter of a second is too short for your hands.
+2. The same, but change your mind as soon as you hear the walk: the second skill is named and goes at once, and the first is not cast.
+3. While several enemies hit you, tap two skills: both come, in order, and no "Refused".
+4. Hold a skill at an enemy out of reach, and after "Out of reach" tap a buff: it comes at once.
+5. As a guest, 1 and 3 again. "Refused" for a skill that the hand gets a moment later means that we don't wait long enough for the host: keep the log.
+
 ## The menu faults of the background runs, 2026-12-30
 
 Unit tested only.
@@ -505,7 +515,7 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    and assigned only in the left list: the same, with `by itself: taken=1`. "Off, Prayer", "Right skill, Fire Bolt" or `could not be given back` is a bug.
 6. **An aura's key** switches to it, says it, and it stays.
 7. Tap two skills quickly one after the other: both are cast, in that order, and the aura comes back, not the first skill. The same at an enemy you have to walk up to. Then tap one,
-   wait a second while you walk, and tap the other: its name is said and only it is cast. Tap one key twice on such a walk: two casts, no pause in the walk. Is half a second the right bound?
+   wait a second while you walk, and tap the other: its name is said and only it is cast. Tap one key twice on such a walk: two casts, no pause in the walk.
    Do it as a guest too, as fast as you can. Swap weapons, or open the inventory, right after a cast: is the
    hand right afterwards?
 8. **Teleport.** With an arrow held, with S held, at an exit chosen with L, and with no target: "No target". Hold it: hop after hop.
