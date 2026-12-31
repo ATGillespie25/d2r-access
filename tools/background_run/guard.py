@@ -1,8 +1,8 @@
 """Owns one run of the game in the background from its first change to the last thing put back.
 
 run.py starts it as a process of its own, so that all is put back however the runner ends. It makes the test's folders,
-starts the game behind the other windows, mutes it, watches that it disturbs nobody, and undoes everything once it is
-over. It says what it does in guard.log. Not to be started by hand.
+starts the game behind the other windows or on a desktop of its own, mutes it, watches that it disturbs nobody, and
+undoes everything once it is over. It says what it does in guard.log. Not to be started by hand.
 """
 import ctypes
 import json
@@ -15,15 +15,15 @@ import traceback
 
 import audio
 import desktop
+from front import Front, STOLEN
 from log_tail import LogTail
+import own_desktop
 from pace import Pace
+from progress import Progress
 import session as run
 
 # How often it looks. The sound of a starting game is looked for as often as this, and later once a second.
 LOOK_SECONDS = 0.05
-# Input this short a time ago means that whoever is at the computer brought the game to the front, with Alt+Tab or a
-# click. Windows doesn't say who did it.
-OWNERS_DOING_MS = 1500
 # After the game has gone behind again, it gets this long to let go of the pointer. Nothing signals that it won't.
 LET_GO_SECONDS = 2
 # How long the game gets to end by itself before it is ended. It took 1.4 s on 2026-12-30, and nothing signals that it
@@ -73,7 +73,9 @@ class Guard:
     def __init__(self, session, home, say):
         self.session, self.home, self.say = session, Path(home), say
         self.mute, self.log = audio.Mute(), LogTail(session.log)
-        self.behind, self.front, self.confined_since, self.sound_at = set(), False, None, 0
+        self.behind, self.confined_since, self.sound_at = set(), None, 0
+        self.front = Front(lambda: desktop.family(session.pids, session.names), say)
+        self.progress = Progress(session.loader_log)
         self.testing = False
         self.display = desktop.Display()
         self.pace = Pace(say, self.display, desktop.idle_ms)
@@ -100,26 +102,32 @@ class Guard:
             run.save(self.session, self.home)
 
     def start(self):
+        if self.session.desktop:
+            if own_desktop.here() != self.session.desktop:  # the game would come up before the owner
+                raise run.Refused(f'the run was to have a desktop of its own, and this is {own_desktop.here()}')
+        else:
+            self.front.start()  # before the game, to know who has the front
         process = desktop.launch_behind(self.session.command, self.session.game, self.session.environment())
         self.session.pids = [process.pid]
         run.save(self.session, self.home)
-        self.say(f'started process {process.pid}, not activated')
+        if self.session.desktop:
+            self.say(f'started process {process.pid} on a desktop of its own')
+        else:
+            had = desktop.keep_right_to_front()
+            self.say(f'started process {process.pid}, not activated; '
+                     + ('as our child it could have taken the front, and that right was taken back' if had else 'it got no right to the front from us'))
         return process  # kept, so that its number isn't given to another program meanwhile
 
     def trouble_with_windows(self, pids):
         """Why the run has to end, or None."""
-        window = desktop.foreground()
-        front = bool(window) and desktop.window_pid(window) in pids
+        front = self.front.visited
         for other in desktop.windows(pids):
             if other not in self.behind:
                 self.behind.add(other)
                 if not front:
                     self.say(f'window {other:x} put behind the others: {desktop.put_behind(other)}')
-        if front and not self.front and desktop.idle_ms() > OWNERS_DOING_MS:
-            return 'the game came to the front, and nobody had touched the keyboard or mouse'
-        if front != self.front:
-            self.say('somebody brought the game to the front' if front else 'the game is behind again')
-        self.front = front
+        if self.session.desktop and (boxes := desktop.boxes(pids)):
+            return f'the game shows a box, which nobody can see or answer on its desktop: {boxes[0]}'
         clip = desktop.clip()
         confined = not front and clip != desktop.whole_screen() and any(clip == desktop.client_on_screen(own) for own in desktop.windows(pids))
         if not confined:
@@ -141,16 +149,18 @@ class Guard:
             self.testing = self.testing or line.startswith('[test] test mode, ')
             if line == 'd2r-access loaded.' and not self.testing:
                 return 'the mod started without test mode, as in normal play'
-        return None
+        return self.progress.look(lines, bool(self.behind))
 
     def watch(self):
         """Until the run is over. Why it is."""
         gone = 0
         while True:
+            if self.front.stolen:  # it is ending the game already
+                return STOLEN
             pids = self.pids()
             gone = 0 if pids else gone + 1
             if gone == GONE_LOOKS:
-                return 'the game ended by itself'
+                return STOLEN if self.front.stolen else 'the game ended by itself'
             self.silence(pids)
             self.pace.look()
             if reason := self.trouble_with_windows(pids) or self.trouble_with_mod():
@@ -162,16 +172,16 @@ class Guard:
             time.sleep(LOOK_SECONDS)
 
     def close(self):
-        """Asks the game to end as its close button does, and ends it if it doesn't. True once it is gone."""
-        if window := desktop.main_window(self.pids()):
+        """Asks the game to end as its close button does, and ends it if it doesn't. One that took the front isn't asked."""
+        window = None if self.front.stolen else desktop.main_window(self.pids())
+        if window:
             desktop.ask_to_close(window)
         since = time.monotonic()
         while pids := self.pids():
             self.silence(pids)
-            if not window or time.monotonic() - since > CLOSE_SECONDS:
-                for pid in pids:
-                    self.say(f'process {pid} did not end by itself and is ended')
-                    desktop.terminate(pid)
+            if not window or self.front.stolen or time.monotonic() - since > CLOSE_SECONDS:
+                self.say(f'ended process {", ".join(str(pid) for pid in sorted(pids))}, which did not end by itself')
+                desktop.end(pids)
                 window, since = True, time.monotonic()
             time.sleep(LOOK_SECONDS)
 
@@ -204,6 +214,7 @@ class Guard:
         self.finish()
 
     def finish(self):
+        self.front.close()
         self.display.close()
         if self.session.muted:
             run.save(self.session, self.home)

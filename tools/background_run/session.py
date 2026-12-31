@@ -11,6 +11,8 @@ import secrets
 import shutil
 import time
 
+import own_desktop
+
 MOD = 'd2ra-test'
 VARIABLE = 'D2R_ACCESS_TEST'  # src/test_mode.h
 PIPE = 'd2r-access-test-'     # src/test_driver.cpp
@@ -35,6 +37,7 @@ class Session:
     command: list = field(default_factory=list)
     names: list = field(default_factory=lambda: list(NAMES))
     token: str = field(default_factory=lambda: secrets.token_hex(16))
+    desktop: str = ''                          # of its own (own_desktop.py); '' for the owner's
     until: int = 0                             # a process whose end ends the run; 0 for none
     made: list = field(default_factory=list)   # keys of folders()
     there: list = field(default_factory=list)  # folders that were there before and stay
@@ -51,6 +54,8 @@ class Session:
     def data(self): return self.plugins / 'd2r-access'
     @property
     def log(self): return Path(self.game) / 'd2rloader' / 'logs' / 'd2r-access.log'
+    @property
+    def loader_log(self): return self.log.with_name('d2rloader.log')
     @property
     def pipe(self): return '\\\\.\\pipe\\' + PIPE + self.token
     @property
@@ -72,6 +77,11 @@ class Session:
         return [('saves', Path(self.saves), [self.folders()['saves'], self.backups]),
                 ('mod data', self.data, [self.folders()['data'], self.data / 'prism']),
                 ('loader settings', Path(self.game) / 'd2rloader' / 'config', [])]
+
+
+def desktop_name(asked):
+    """For what --desktop was given: a new one's, or none."""
+    return own_desktop.PREFIX + 'run-' + secrets.token_hex(8) if asked == 'own' else ''
 
 
 def character_folder(named, characters=None):

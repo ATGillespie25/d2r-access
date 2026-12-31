@@ -142,6 +142,8 @@ and the only one that sends real input. `tests/input_seam_tests.cpp` searches th
 test mode it says what Windows says. In [test mode](testing.md#in-the-background) the game counts as in front while it is
 behind, the keys are the ones the test holds down, no pad is connected, and real input is refused and counted.
 
+`stay_behind`, which `TestDriver` starts, keeps the game's window from the front in test mode: a hook on activation, a filter on the game's own `SetForegroundWindow`, and a style on its window.
+
 `TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
 as the loader would (`InputActions::Fire`) in the next update, and lets go at the end of that one, so all that follows is
 what a real key does. What it may not do is decided in `test_command`, pure.
@@ -193,6 +195,7 @@ Hooks are few, and most only copy data and hand it to a service: tooltips as the
 skill keys, and packets for quests, trade and the Cairn Stones. These change what the game does, so look at them first when
 it behaves oddly: the pointer in `native_pointer.cpp`, the guard against sliding along walls in `native_wall_slide.cpp`,
 the pad's longer reach in `native_pad_approach.cpp`, and `PadFilter`, which takes the mod's presses out of the pad's state.
+`PadFilter`, and `stay_behind` in test mode, replace pointers that the game calls Windows through (`image_slots`), not code.
 
 ### After a game patch
 

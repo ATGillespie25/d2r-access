@@ -20,6 +20,7 @@ import audio
 import client
 import desktop
 import guard
+import own_desktop
 from log_tail import LogTail
 from pace import Pace
 import run as runner
@@ -299,10 +300,10 @@ class RunTests(Folders):
 
     def test_a_whole_run(self):
         front = desktop.foreground()
-        runner.start(self.session, self.home)
+        runner.start(self.session, self.home, out=self.said.append)
         self.assertTrue((self.saves / 'mods/d2ra-test').exists())
         with self.assertRaisesRegex(run.Refused, 'under way'):
-            runner.start(self.session, self.home)
+            runner.start(self.session, self.home, out=self.said.append)
         out = []
         self.assertTrue(runner.send(self.home, ['do act', 'settle'], out=out.append))
         self.assertEqual([line for line in out if not line.startswith('[test]')],
@@ -323,6 +324,38 @@ class RunTests(Folders):
         self.assertIn('everything is put back', self.guard_says())
         self.assertPutBack()
 
+    def test_on_a_desktop_of_its_own(self):
+        self.session.desktop = own_desktop.PREFIX + f'test-{os.getpid()}'
+        self.session.command.append('grab')  # which the stand-in does nowhere else
+        runner.start(self.session, self.home, out=self.said.append)
+        self.assertEqual(self.said, ['Starting Diablo II: Resurrected now, on a desktop of its own.'])
+        self.assertTrue(own_desktop.exists(self.session.desktop))
+        self.assertEqual(own_desktop.here(), 'Default')
+        pids = set(run.load(self.home).pids)
+        self.assertFalse(desktop.windows(pids), 'no window where the owner is')
+        while 'put behind the others: True' not in self.guard_says():  # and one that the guard finds where it is
+            self.assertTrue(guard.alive(self.home), self.guard_says())
+            time.sleep(0.05)
+        self.assertTrue(runner.send(self.home, ['do act', 'press left', 'settle'], out=self.said.append))
+        self.assertIn('[speech] interrupts: act', self.said)
+        runner.stop(self.home, out=self.said.append)
+        self.assertNotIn('did not end by itself', self.guard_says())  # so it got the message that asks it to
+        self.assertPutBack()
+        self.assertFalse(own_desktop.exists(self.session.desktop), 'it goes with the run')
+
+    def test_restore_on_a_desktop_of_its_own(self):
+        self.session.desktop = own_desktop.PREFIX + f'test-{os.getpid()}'
+        runner.start(self.session, self.home, out=self.said.append)
+        guards = [pid for pid, parent, name in desktop.processes() if parent == os.getpid() and name.lower().startswith('python')]
+        self.assertEqual(len(guards), 1)
+        desktop.terminate(guards[0])
+        self.wait_for_guard()
+        restorer = self.helper(f'import sys; from pathlib import Path; sys.path.insert(0, {str(Path(runner.__file__).parent)!r}); import run; run.restore(Path({str(self.home)!r}))')
+        restorer.wait()
+        self.assertNotIn('did not end by itself', self.guard_says())
+        self.assertPutBack()
+        self.assertFalse(own_desktop.exists(self.session.desktop))
+
     def test_outlives_the_runner_and_ends_with_the_process_it_was_for(self):
         host = self.helper('import time; time.sleep(600)')
         self.session.until = host.pid
@@ -336,6 +369,7 @@ import time; time.sleep(600)
 '''
         killed = self.helper(starter, json.dumps(vars(self.session)), stdout=subprocess.PIPE, text=True)
         self.addCleanup(killed.stdout.close)
+        self.assertIn('Starting Diablo II', killed.stdout.readline(), 'told before the game is there')
         self.assertEqual(killed.stdout.readline(), 'started\n')
         killed.kill()
         killed.wait()
@@ -348,7 +382,7 @@ import time; time.sleep(600)
         self.assertPutBack()
 
     def test_restore_after_a_guard_that_was_killed(self):
-        runner.start(self.session, self.home)
+        runner.start(self.session, self.home, out=self.said.append)
         guards = [pid for pid, parent, name in desktop.processes() if parent == os.getpid() and name.lower().startswith('python')]
         self.assertEqual(len(guards), 1)
         desktop.terminate(guards[0])
@@ -357,7 +391,7 @@ import time; time.sleep(600)
         with self.assertRaisesRegex(run.Refused, 'restore'):
             runner.stop(self.home)
         with self.assertRaisesRegex(run.Refused, 'not put back'):
-            runner.start(self.session, self.home)
+            runner.start(self.session, self.home, out=self.said.append)
         runner.restore(self.home)
         self.assertPutBack()
         self.assertFalse(guard.alive(self.home))
@@ -365,11 +399,11 @@ import time; time.sleep(600)
     def test_a_mod_without_test_mode_is_closed_at_once(self):
         self.session.command.append('plain')
         with self.assertRaisesRegex(run.Refused, 'without test mode'):
-            runner.start(self.session, self.home)
+            runner.start(self.session, self.home, out=self.said.append)
         self.assertPutBack()
 
     def test_a_game_that_ends_by_itself(self):
-        runner.start(self.session, self.home)
+        runner.start(self.session, self.home, out=self.said.append)
         pids = run.load(self.home).pids
         desktop.ask_to_close(desktop.main_window(set(pids)))
         self.wait_for_guard()
@@ -414,7 +448,7 @@ class NoWindowTests(unittest.TestCase):
     def test_no_program_is_started_with_a_console_window(self):
         """On 2026-12-30 the stand-in's console windows took the focus from the owner, who was working."""
         here = Path(__file__).resolve().parent
-        for source in (Path(__file__), here / 'check_script_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
+        for source in (Path(__file__), here / 'check_script_tests.py', here / 'background_front_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
             for call in ast.walk(ast.parse(source.read_text(encoding='utf-8'))):
                 if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and ast.unparse(call.func.value) == 'subprocess' \
                         and call.func.attr in ('Popen', 'run', 'call', 'check_call', 'check_output'):

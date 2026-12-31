@@ -51,6 +51,15 @@ int main(int argc, char** argv) {
 		if (!entry.is_regular_file() || (entry.path().extension() != ".cpp" && entry.path().extension() != ".h")) continue;
 		++files;
 		const auto code = Code(entry.path());
+		// Test mode's refusal of the game's own calls stands in the place of one of these, and passes it on when the game is in front.
+		if (name == "stay_behind.cpp") {
+			Check(Count(code, "SetForegroundWindow") == 2 && code.find("GetProcAddress(user, \"SetForegroundWindow\")") != std::string::npos, "it is looked up, named in the log, and not called");
+			Check(Count(code, "g_setFront(") == 1 && code.find("front != Front::Ours) {\n") < code.find("return g_setFront(window);"), "the game's call goes on only while the game is in front");
+			Check(code.find("if (!TestMode::On() || g_who || !context) return;") != std::string::npos, "and nothing of it happens outside test mode");
+			for (const auto call : Sends) Check(!Has(code, call), std::string("it sends no input: ") + std::string(call));
+			for (const auto call : Asks) Check(call == "SetForegroundWindow" || !Has(code, call), std::string("it asks nothing else: ") + std::string(call));
+			continue;
+		}
 		if (name == Seam) {
 			Check(Count(code, "SendInput(") == 1 && code.find("if (!TestMode::On()) return SendInput(") != std::string::npos, "the seam sends real input in one place, and not in test mode");
 			for (const auto call : Sends) Check(call == "SendInput" || !Has(code, call), std::string("the seam knows no other way to send: ") + std::string(call));

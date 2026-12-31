@@ -245,9 +245,52 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
 - **`D2RLoader.exe -mod <name>` keeps its own characters and shared stash** in `Saved Games\Diablo II Resurrected\mods\<name>`. The loader's backups of them still go
   into the normal save folder, under `D2RLoader Backups\<name>`. Our `character_saves` reads the
   test's folder only in test mode, so with any other `-mod` it still reads the normal one.
-- **It can take the front as it starts,** although it was started without being activated: on 2026-12-30 at 22:09:50, one second after the start, with the owner at the
-  computer. In five other starts that day it stayed behind. Why is not known.
+- **It can take the front as it starts,** although it was started without being activated: on 2026-12-30 at 22:09:50, one second after the start, 48 s after the owner's last
+  key. In five other starts that day it stayed behind. Being started unactivated covers only the first time a program shows a window, by the documentation of
+  [ShowWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow). Here that is the loader's, 0.1 s after the start (seen); the game's own comes after the
+  plugins are loaded (order of the loader's log). So the game most likely just showed its window in the usual way (inferred). Why Windows let it is not known: [below](#who-may-take-the-front).
+- **It can take the front in the middle of a run:** at 21:59:36 that day, probably because another program's window closed and Windows chose the next one (inferred).
 - **Windows remembers a mute** when a program ends muted.
+
+### Who may take the front
+
+By Microsoft's documentation of [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) (read 2026-12-30), a program may bring its window to the front
+if one of these holds: it is in front already, **it was started by the program in front**, **nobody is in front at the moment**, it got the last input, the foreground lock has run out, or it or the
+program in front is being debugged. The lock is at its maximum on the owner's computer.
+
+- **The right given to a program ends** with the owner's next input elsewhere, or when a program that has the right calls
+  [AllowSetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-allowsetforegroundwindow) for another. So the guard calls it for itself once the game is started, and
+  writes in `guard.log` whether there was a right to take back.
+- **A guess, not proven:** the right went from the terminal in front through the assistant's shell, the runner and the guard to the game, and with nobody typing nothing ended it. The documentation speaks only
+  of a program started by the one in front itself. For it speaks that a small program of ours, started from the assistant's shell, took the front the same evening after 312 s without input.
+  Against it: when the tests start a guard from that shell, it has no right.
+- **`WS_EX_NOACTIVATE`** keeps Windows from choosing the window when another closes, and from activating it at a click, but the program's own calls activate it all the same: showing, raising, focusing
+  (documented, and tried on a hidden desktop). Such a window isn't on the taskbar unless it has `WS_EX_APPWINDOW` too (documented). That Alt+Tab goes by the same rule is general knowledge, not documented there.
+- **A `WH_CBT` hook that answers 1 to `HCBT_ACTIVATE`** stops every one of those calls (tried on a hidden desktop). On the owner's desktop, `SetForegroundWindow` and Alt+Tab probably change the front before the
+  hook is asked (inferred), so the hook lets those through, and the game's own `SetForegroundWindow` is refused separately. All this is in `src/stay_behind.cpp`, for test mode only.
+
+### A desktop of its own
+
+Two different things are called a desktop (Microsoft's documentation, read 2026-12-30):
+
+- **Task View's virtual desktops** are [groups of windows](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ivirtualdesktopmanager) that are shown and hidden together, on one and the same desktop object. The front
+  window, the pointer and the keyboard are shared (inferred from that), so they don't protect the owner. The documentation asks programs not to switch the user from one to another; that activating a window does switch
+  is general knowledge, and it doesn't say so.
+- **A desktop object** ([CreateDesktop](https://learn.microsoft.com/en-us/windows/win32/winstation/desktops)) has its own windows, and only one such object at a time is shown and gets input. Window messages and hooks don't go
+  from one to another. A program is put on it by `lpDesktop` as it is started, and what it starts follows. It goes when its last handle is closed and the last program on it has ended.
+
+On such a desktop, while the owner works on theirs:
+
+| What | Then | Source |
+|---|---|---|
+| `GetForegroundWindow` | no window, though one is active in its thread | tried |
+| `SetForegroundWindow` | fails; the owner's front didn't change | tried |
+| `GetAsyncKeyState` | 0: the owner's keys can't be seen | documented |
+| `SetCursorPos` | needs the desktop that is shown | documented |
+| `ClipCursor` from there | not known; the guard looks for it | |
+| D2R: starting, drawing, updates, its mouse events, posted keys | not known | |
+
+Python's `subprocess` drops `lpDesktop` without an error, and the window then opens before the owner (2026-12-30).
 
 ## Audio and speech
 

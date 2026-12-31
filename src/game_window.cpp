@@ -44,6 +44,10 @@ HWND OwnWindow() {
 }
 
 bool ReallyInFront() { return Ours(GetForegroundWindow()); }
+Front WhoIsInFront() {
+	const HWND window = GetForegroundWindow();
+	return !window ? Front::Nobody : Ours(window) ? Front::Ours : Front::Another;
+}
 bool InFront() { return TestMode::On() ? OwnWindow() != nullptr : ReallyInFront(); }
 HWND__* Window() { return TestMode::On() ? OwnWindow() : GetForegroundWindow(); }
 

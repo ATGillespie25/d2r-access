@@ -35,6 +35,8 @@ folder and keep it. `-Jobs 10` caps the compilers when several trees build at on
 - Each test has a 60-second limit. `quest-service-eclipse` waits out a real 10 seconds, so keep the limit well above that. `quest-service` has one test per scene; `-Filter quest-service` runs them all.
 - **No test may open a window that can be seen or take the focus:** the owner works on the same machine. Windows of ours are off the screen with `WS_EX_NOACTIVATE`, and every program a Python
   file starts gets `CREATE_NO_WINDOW`, which a test checks. On 2026-12-30 the stand-in's console windows moved the owner's focus again and again.
+- **A test that tries to take the focus runs on a [desktop of its own](engine-facts.md#a-desktop-of-its-own)** (`tests/background_front_tests.py`), and the program that tries refuses anywhere else. Such a desktop shows whether the game's own calls activate
+  its window. It can't show who is in front, whom Windows chooses or refuses, or Alt+Tab: those are modelled there, and only the real game shows them.
 - A passing suite shows the policy is right, not that a native read matches the live game or that a cue can be understood by ear. Those need a live check.
 
 ## Logs
@@ -56,10 +58,12 @@ was put back. Entering the game with a character didn't; that, and speech the ru
 Close the game, deploy a build with `.\build.ps1`, and then:
 
 ```powershell
-python -B tools/background_run/run.py start --saves <folder with a test character's files>
+python -B tools/background_run/run.py start --saves <folder with a test character's files> [--desktop own]
 python -B tools/background_run/run.py send settle "press space" settle "do keyboard-repeat"
 python -B tools/background_run/run.py stop
 ```
+
+`start`, and `check --saves` for each game, say in one line that the game is about to start.
 
 `send` exits with 1 if a command was not done. For each one it prints the name after `>`, what the mod said, and the answer after `=`:
 
@@ -86,6 +90,23 @@ These are the commands. Every one is answered when it is over, and a test should
 **The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
 once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off
 and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
+
+### Two ways to keep it away from the owner
+
+`--desktop shared`, the default, puts the game behind the owner's windows. `--desktop own`, for `start` and `check`, puts it and the guard on [a desktop of its own](engine-facts.md#a-desktop-of-its-own) that is never shown and goes with the
+run. **The game has not been tried there yet.** If it works, it becomes the default. The table compares them; the short of it is that the second can't take the focus at all, and that nobody can look at it.
+
+| | shared | own |
+|---|---|---|
+| The game takes the front | prevented; if it does, ended and the focus given back | impossible |
+| Alt+Tab to the game | yes | no |
+| The owner's pointer moved by the game | now and then | no, by the documentation |
+| The game sees the owner's keys | not known | no, by the documentation |
+| An error box of the game | comes before the owner | nobody sees it: the guard ends the run and logs its title |
+| Works with the game | yes | not known |
+
+Either way the guard ends a run that gets nowhere, with the reason in `guard.log`: the loader says that the graphics are up and there is no window, or that the title screen is open and the mod has had no update, or
+neither has logged anything for a minute, which is the only wait, as nothing signals a game that hangs.
 
 ### Check scripts
 
@@ -155,8 +176,13 @@ played in the game yet.**
   `[test] left out`. The real pointer may move now and then: the game does that itself, and it doesn't bother the owner. A real click outside the game's window must never happen (the owner).
 - **Menus are clicked through the game's own mouse events**, which the mod already used for controls outside a small window. A click with Shift, Ctrl or Alt is left out, for the
   game would need the key to be really down: equipping, selling and moving by such a click can't be tested here.
-- **It doesn't take the front.** The game is started without being activated. If it comes to the front and nobody had touched the keyboard or mouse, or if it keeps the pointer in its window
-  while behind, it is closed. Bringing it to the front with Alt+Tab is fine; its keys are then the player's.
+- **It doesn't take the front.** The game is started without being activated, and the guard keeps [the right to come to the front](engine-facts.md#who-may-take-the-front) from it. In the game, test mode refuses every
+  activation while another program is in front, and marks the window so that Windows doesn't choose it when another closes. The log says what was refused.
+- **If it is in front all the same,** and not by the owner's Alt+Tab, the guard ends it at once without asking, gives the front to the window that had it, and says in `guard.log` how that went. Commands under way
+  fail, and `check` starts no other game. The guard looks a hundred times a second at which window is in front and whether Alt, Tab and Shift are down, and at no other key. How long ago somebody typed doesn't count.
+- **Alt+Tab to the game is fine;** its keys are then the player's. In the few seconds until it makes its first update it may need a second try. Only Alt+Tab counts: a game brought to the front with the mouse or from the taskbar is ended,
+  and so is one that gets the front back after another window came up over it.
+- **It doesn't keep the pointer.** A game that confines the pointer to its window while behind is closed.
 - **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
 - **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. Whether the game itself reads the keyboard while behind is not known.
 - **Nothing reaches other players.** While the multiplayer window, the party, a trade or the chat is open, only Escape is pressed. With the game's focus or the mod's cursor on the button that opens the first, keys and

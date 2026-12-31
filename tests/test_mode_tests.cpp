@@ -3,6 +3,7 @@
 #include "fed_keys.h"
 #include "game_window.h"
 #include "settings_file.h"
+#include "stay_behind.h"
 #include "test_mode.h"
 #include "test_support.h"
 
@@ -26,6 +27,16 @@ void Keys() {
 	Check(!keys.Down(0) && !keys.Down(-1) && !keys.Down(256), "what is no key is never down");
 	keys.Clear();
 	Check(!keys.Down(VK_SPACE), "all come up together");
+}
+
+// Who has the front when Windows asks whether the game's window may be activated.
+void WhoMayActivate() {
+	using enum GameWindow::Front;
+	using StayBehind::Refuses;
+	Check(Refuses(Another, true) && Refuses(Another, false), "never while another program is in front: that is the game's own doing");
+	Check(Refuses(Nobody, false), "nor while the game starts, in the moment between two others");
+	Check(!Refuses(Nobody, true), "Alt+Tab has cleared the front before Windows asks");
+	Check(!Refuses(Ours, true) && !Refuses(Ours, false), "the player is at the game");
 }
 
 void Values() {
@@ -99,6 +110,7 @@ void On() {
 
 int main(int argc, char** argv) {
 	Keys();
+	WhoMayActivate();
 	Values();
 	if (argc == 2 && std::string(argv[1]) == "on") { Wrong(); On(); }
 	else Off();
