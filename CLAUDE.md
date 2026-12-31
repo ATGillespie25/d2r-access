@@ -45,6 +45,8 @@ when you work in their area.
   owner's game. Commands start with `access-`; the README lists them.
 - Tests cover pure policy and synthetic memory layouts. They do not prove that a feature works in the live
   game, so say which of the two you verified. [Testing guide](docs/testing.md).
+- A live run takes the owner's whole computer. Ask before each one, saying what it will test, and prefer any way that doesn't need it. Bound it by that
+  list, not by a clock: a time limit makes a tester skip things. What wasn't tested is reported as not tested.
 
 ## Hard rules
 
