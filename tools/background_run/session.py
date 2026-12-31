@@ -24,6 +24,9 @@ NAMES = ['d2r.exe', 'd2rloader.exe']
 # Never opened: dumps of the game's code, which are large, and state.json, which is private to the loader.
 NOT_OURS_TO_READ = {'d2r.text.bin', 'd2r.text.json', 'state.json'}
 MARK = 'made-by-d2r-access-background-run.txt'
+# Written into the test's copy of the game's Settings.json, under the game's own names. With the display off, a
+# synchronised frame waits up to 266 ms (docs/engine-facts.md, "Running behind other windows").
+GAME_SETTINGS = {'VSync': 0, 'Framerate Cap': 60}
 
 
 class Refused(Exception):
@@ -179,6 +182,12 @@ def changed(session, home):
     return different
 
 
+def keep_pace(settings):
+    """GAME_SETTINGS in this copy of the game's settings; all else in it stays."""
+    if settings.exists():
+        settings.write_text(json.dumps(json.loads(settings.read_text(encoding='utf-8-sig')) | GAME_SETTINGS, indent=4), encoding='utf-8')
+
+
 def prepare(session, home, characters=None):
     session.there = [str(folder) for folder in [*session.parents(), session.backups] if folder.exists()]
     save(session, home)
@@ -196,6 +205,7 @@ def prepare(session, home, characters=None):
     for source, to in ((Path(session.saves) / 'Settings.json', folders['saves']), (session.data / 'settings.txt', folders['data'])):
         if source.exists():
             shutil.copy2(source, to)
+    keep_pace(folders['saves'] / 'Settings.json')
     for file in sorted(Path(characters).iterdir()) if characters else []:
         if file.is_file() and file.name.lower() not in NOT_OURS_TO_READ:
             shutil.copy2(file, folders['saves'])

@@ -9,6 +9,11 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
+- **"Found, Den of Evil" is said before "No enemies"** when the last enemy of a fight dies (2026-12-31, at 60 updates a second, `03-kill-one-of-three`): news that waits for calm
+  went out 131 ms before the kill was noted. `News::Calm` sees no living enemy at once, the kill is found later. The fight's outcome is to come first ([speech design](speech-design.md), 2.9).
+- **It feels more sluggish than it should** (the owner, 2026-12-31, of play in general; no key named). Not measured. To measure at 60 updates a second, for
+  each kind of key: from the key going down to the line handed to PRISM, and how much of that is a wait of ours. What the voice takes to start comes on top, and
+  isn't ours. The suspects are the waits for the game's answer in [time limits](time-limits.md).
 - H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere. The cause: 73 of
   that map's 84 rooms were explored in an earlier game, which is kept on disk, and the other 11 are the column at its right edge (x 5380) with no way
   in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is

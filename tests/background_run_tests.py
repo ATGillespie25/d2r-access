@@ -59,7 +59,7 @@ class Folders(unittest.TestCase):
         write(self.game / 'd2rloader/config/d2rloader.toml', 'a=1')
         write(self.game / 'd2rloader/config/state.json', 'private')
         write(self.game / 'd2rloader/logs/d2r-access.log', '[2025-01-01 00:00:00.000] [INFO] [Plugin:d2r-access] [speech] interrupts: long ago\n')
-        write(self.saves / 'Settings.json', '{}')
+        write(self.saves / 'Settings.json', '{"VSync": 1, "Window Mode": 1}')
         write(self.saves / 'Hero.d2s', 'hero')
         self.before = files(self.root)
         self.log = self.game / 'd2rloader/logs/d2r-access.log'
@@ -96,7 +96,7 @@ class SessionTests(Folders):
         made = self.session.folders()
         self.assertEqual(json.loads((made['mod'] / 'd2ra-test.mpq/modinfo.json').read_text()), {'name': 'd2ra-test', 'savepath': 'd2ra-test/'})
         self.assertEqual((made['saves'] / 'claudetest.d2s').read_text(), 'test')
-        self.assertEqual((made['saves'] / 'Settings.json').read_text(), '{}')
+        self.assertEqual(json.loads((made['saves'] / 'Settings.json').read_text()), {'Window Mode': 1} | run.GAME_SETTINGS)
         self.assertFalse((made['saves'] / 'Hero.d2s').exists(), "the owner's characters stay out of it")
         self.assertEqual((made['data'] / 'settings.txt').read_text(), 'speech=1')
         # What the game and the loader do meanwhile.

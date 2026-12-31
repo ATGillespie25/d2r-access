@@ -27,7 +27,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-31):** c0a7e4c2, everything so far. Backups: `d2r-access-backup` in their user folder.
+- **Installed in the owner's game (2026-12-31):** 281af9d6, everything so far. Backups: `d2r-access-backup` in their user folder.
 
 ## Next, in order
 

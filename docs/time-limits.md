@@ -33,12 +33,23 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 - `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`), `JoiningMs` 3 s
   (`progress_watch.h`), `ClaimMs` 5 s (`death_place.h`), `ActSettleMs` 10 s (`eclipse_watch.h`).
 
+## 4. After those: what is counted in updates
+
+An update is as long as the player's screen makes it: 7 ms at 144 a second, 33 at 30, and up to 266 with the display off (measured,
+[engine facts](engine-facts.md#about-7-updates-a-second)). So a count of them is a time limit too, and one that differs from player to player.
+The owner put these after the timers (2026-12-31). Replace each with a fact where there is one; where there is none, ask for updates **and** time.
+
+- `MostLooks` 15 and `QuietLooks` 2 (`cursor_voice.cpp`), `NearUpdates` 15 (`close_cause.h`), `Updates` 3 (`quest_pane.h`), `Updates` 2 (`text_field_edit.h`), `GoneLooks` 2 (`act_outcome.h`).
+- Right already, both together: `missed_press.h`.
+- The other way round, short times that can end between two slow updates: not listed yet. Look for limits under about 300 ms that wait for something the mod only sees once an update.
+- Write the update rate in the log in normal play as well, so that a report from a player shows a slow screen.
+
 ## Allowed
 
 - **`OverrunMs` 5 s** (`speech_queue.h`): the way out when a screen reader never reports that it stopped speaking.
 - **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
   `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. No signal was found for these, but the search was not exhaustive.
-- **Counted in updates and looks, not in time,** where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
+- **Counted in updates and looks, not in time,** until [part 4](#4-after-those-what-is-counted-in-updates) is done, where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
   quest that doesn't open (`quest_pane.h`).
 - **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the
   player's hands tell a pair from a change of mind.

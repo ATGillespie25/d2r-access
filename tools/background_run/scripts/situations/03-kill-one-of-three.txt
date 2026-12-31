@@ -5,6 +5,10 @@ start play
 character claudetest
 # a brute may drop gold, which is told once no enemy is left (speech-design 2.9)
 allow <n> gold
+# The character says this itself, about two seconds after its first step into the Blood Moor.
+allow <any> says: I will cleanse this wilderness.
+# Places are found as the map is read, up to two seconds after arriving.
+allow Found, <any>
 given place blood-moor
 given clear
 given monster brute1 down 8 still
