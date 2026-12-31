@@ -16,6 +16,6 @@ void Forget();
 const MenuCursor::Place& Row();
 // Once in each update after a turn of the wheel, with the menu just read again: the next turn, as soon as the list has
 // moved or shown that it won't. True when the row is in view, to be landed on; a row that will not come is given up, and
-// said to be unavailable.
-bool Turned(const D2RL::PluginContext* context, uint64_t now);
+// said to be unavailable. `from`: where the key was pressed.
+bool Turned(const D2RL::PluginContext* context, uint64_t now, const MenuCursor::Place& from);
 }

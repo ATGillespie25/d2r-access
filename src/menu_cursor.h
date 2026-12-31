@@ -115,6 +115,7 @@ std::vector<Place> List(std::span<const Target> targets);
 Place ListStep(std::span<const Target> targets, const Place& from, int delta);
 // A control drawn around others is where they stand, not one of them, and a
 // control drawn exactly over another is the same place twice: what to drop of each target.
+// A row out of its list's view is not drawn, so what its rectangle lies over says nothing.
 std::vector<bool> Overlaid(std::span<const Target> targets);
 // Whether two looks at a menu give the arrows the same steps, so that what Mend made still holds.
 bool Same(std::span<const Target> first, std::span<const Target> second);

@@ -388,7 +388,7 @@ void Scrolled(const D2RL::PluginContext* context, uint64_t now) {
 	if (MenuNearest::AtEdge() || !MenuScroll::Row().widget || MenuMouse::Busy()) return;
 	Refresh(context, now);
 	if (!MenuScroll::Row().widget) return; // the look brought it in and landed
-	if (MenuScroll::Turned(context, now)) { const Place row = MenuScroll::Row(); (void)Land(context, now, row); }
+	if (MenuScroll::Turned(context, now, g_place)) { const Place row = MenuScroll::Row(); (void)Land(context, now, row); }
 }
 
 void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {

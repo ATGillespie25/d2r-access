@@ -127,7 +127,8 @@ As soon as the game shows it, and nothing waits a set time ([measured](answer-ti
   Both are counted ([how](engine-facts.md#the-mouse-in-the-games-window)). The button is let go without waiting for the player's key, but for the one the game counts the hold of: Yes in the question whether to delete a character.
 - **What a click changes** (`menu_answer.h`, `Lookout`). The menu is read again in every update for a while after it, so the cursor lands in the update that shows the change. Between two main panels nothing is read until the one asked for
   is open, or the cursor would land on what stands in between.
-- **A list that scrolls** (`ListTurn`): the next step comes once the rows are drawn elsewhere and stand still.
+- **A list that scrolls** (`ListTurn`): the next step comes once the rows are drawn elsewhere and stand still. A row out of
+  view still has a rectangle, over whatever stands below its list, so nothing may be concluded from where that lies.
 - **New text** is said at the second look that finds it the same.
 
 Every wait for something that may never come ends after a number of updates and a time, both.

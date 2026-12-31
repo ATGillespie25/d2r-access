@@ -17,7 +17,9 @@
 #include "keyboard_service.h"
 #include "legacy_graphics.h"
 #include "menu_controls.h"
+#include "menu_nearest.h"
 #include "menu_parts.h"
+#include "menu_scroll.h"
 #include "modal_reader.h"
 #include "multiplayer_part.h"
 #include "news.h"
@@ -71,6 +73,8 @@ namespace SkillBranchReader { bool Owes() { return Owing("skill-tree"); } }
 namespace QuestService { bool Owes() { return Owing("quest-alert"); } }
 namespace CursorVoice { bool Owes() { return Owing("cursor"); } }
 namespace MenuParts { bool Turning() { return Owing("menu-tab"); } }
+namespace MenuNearest { bool AtEdge() { return false; } }
+namespace MenuScroll { const MenuCursor::Place& Row() { static MenuCursor::Place row; row.widget = Owing("menu-scroll") ? 1 : 0; return row; } }
 namespace PanelState { bool Unsettled(uint64_t) { return Owing("panels"); } }
 namespace KeyboardMenu { bool Landing() { return Owing("dialog"); } }
 namespace QuestionReader { bool Owes() { return Owing("question"); } }

@@ -17,7 +17,9 @@
 #include "keyboard_service.h"
 #include "legacy_graphics.h"
 #include "menu_controls.h"
+#include "menu_nearest.h"
 #include "menu_parts.h"
+#include "menu_scroll.h"
 #include "modal_reader.h"
 #include "multiplayer_part.h"
 #include "news.h"
@@ -69,6 +71,7 @@ constexpr Row Table[] = {
 	// Menus and dialogs.
 	{"cursor", CursorVoice::Owes},
 	{"menu-tab", MenuParts::Turning},
+	{"menu-scroll", [] { return MenuScroll::Row().widget != 0 || MenuNearest::AtEdge(); }},
 	{"panels", [] { return PanelState::Unsettled(GetTickCount64()); }},
 	{"dialog", KeyboardMenu::Landing},
 	{"question", QuestionReader::Owes},

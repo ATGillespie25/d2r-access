@@ -26,10 +26,17 @@ void Forget() { g_scrolling = {}; }
 const MenuCursor::Place& Row() { return g_scrolling.place; }
 
 // One notch to see how far a notch goes, then as many as the rest takes. Not every list goes as far as its rows are apart.
-bool Turned(const D2RL::PluginContext* context, uint64_t now) {
+bool Turned(const D2RL::PluginContext* context, uint64_t now, const MenuCursor::Place& from) {
 	auto& scroll = g_scrolling;
 	const auto* row = MenuCursor::Find(MenuModel::Targets(), scroll.place.widget);
-	if (!row) { scroll = {}; return false; }
+	if (!row) {
+		scroll = {};
+		// With the place the key was pressed on gone as well it is another menu, which speaks for itself.
+		if (!MenuCursor::Find(MenuModel::Targets(), from.widget)) return false;
+		AsyncLog::Warn(context, "[cursor] scroll: the row is gone from the menu");
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return false;
+	}
 	const int beyond = MenuCursor::Beyond(*row);
 	if (scroll.notches && scroll.turn.Look(std::to_string(beyond), now) == MenuAnswer::ListTurn::Answer::Waits) return false;
 	if (!beyond) return true;
