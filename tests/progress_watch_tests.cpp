@@ -46,6 +46,20 @@ void NotSpent() {
 	Check(spending.Update(1, 0, 5000 + AnswerMs - 1) == Answer::None && spending.Update(1, 0, 5000 + AnswerMs) == Answer::Refused, "or the server with the order");
 }
 
+void KeyHeld() {
+	Spending spending;
+	spending.Clicked(99, 1, 1000);
+	for (uint64_t now = 1000; now <= 2500; now += 100) {
+		spending.Held(now);
+		Check(spending.Update(1, 0, now) == Answer::None, "a click whose key is still down has not been refused");
+	}
+	Check(spending.Update(1, 0, 2500 + UnsentMs - 1) == Answer::None && spending.Update(1, 0, 2500 + UnsentMs) == Answer::Refused, "it is after the key came up");
+	spending.Clear();
+	spending.Sent(99, 1, 5000);
+	spending.Held(6000);
+	Check(spending.Update(1, 0, 5000 + AnswerMs) == Answer::Refused, "and an order sent waits for the server, not for the key");
+}
+
 void TwoPoints() {
 	Spending spending;
 	spending.Sent(39, 5, 1000);
@@ -97,6 +111,7 @@ int main() {
 	PointSpent();
 	LevelUnread();
 	NotSpent();
+	KeyHeld();
 	TwoPoints();
 	ChoicesOnOpening();
 	Numbers();

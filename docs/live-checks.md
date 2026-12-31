@@ -5,6 +5,13 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## The menu bugs of the second live run, 2026-12-30
+
+Unit tested only.
+
+1. Multiplayer, Browse, with a game in the list: open PLAYERS, then Extensions, and go back to the list. The game's name each time, never "unavailable".
+2. With a point to spend, Enter on a skill twice, holding the second for two seconds: "Name, level N" after you let go, and no "unavailable".
+
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 
 Unit tested only, on stretches of the log from the owner's game.

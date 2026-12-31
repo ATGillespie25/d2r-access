@@ -29,8 +29,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - Enter in the bag opens the game's chat, and the letters typed into it are obeyed by the mod as well.
 - The outcome of a bag key is sometimes cut off by the next item's name: "Equipped: Boots", "Placed in Row 3, column 8".
 - D on a potion in the bag says only the next item's name, not that it was drunk.
-- The list of games says "unavailable" once PLAYERS or Extensions was opened. Inferred: the wrong one of two lists with the same row names is measured.
-- Enter held 1.5 s on the second press for a skill point says "unavailable", then succeeds.
 - Silent keys: A on two items with one in hand, A and Ctrl+A on an empty equipment slot, Ctrl+Down in the multiplayer window, Tab in character
   creation, Left, Home, End and an empty Backspace while typing, Up and Down while a townsperson's text runs.
 - "Browse Games" is cut by the character behind the window. Coming back from character creation, the character is named before "Create New".

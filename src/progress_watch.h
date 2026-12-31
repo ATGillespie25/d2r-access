@@ -32,7 +32,7 @@ private:
 	int known_ = 0;
 };
 
-// The game sent UseSkillPoint 148 ms after the click it came of (MEASURED 3.4.95041, one point).
+// Counted from the end of the click. The game sent UseSkillPoint 148 ms after the click it came of (MEASURED 3.4.95041, one point).
 inline constexpr uint64_t UnsentMs = 500;
 inline constexpr uint64_t AnswerMs = 2000; // and the server's answer, over a network
 inline constexpr uint64_t ShownMs = 300;   // the icon shows its new level soon after the point has gone
@@ -43,6 +43,9 @@ public:
 
 	// A click on the skill, with `points` left to spend. The game may do nothing at all with it.
 	void Clicked(int skill, int points, uint64_t now) { Begin(skill, points, now); }
+	// The click isn't over: the button stays down while the player's key does, and the game asks for the point only as it
+	// comes up. Enter held for 1.5 s was "unavailable", and then the skill's new level (2026-12-30).
+	void Held(uint64_t now) { if (!sent_) at_ = now; }
 	// The game asked for the point: by a click, or by a pad's button that nobody told us of.
 	void Sent(int skill, int points, uint64_t now) { Begin(skill, points, now); ++sent_; }
 	// `level` is what the icon shows now, 0 when that can't be read.

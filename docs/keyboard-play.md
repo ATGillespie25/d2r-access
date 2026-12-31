@@ -111,7 +111,8 @@ alone; before a game, where only the focus reader runs, that reader says the con
   loader's buttons, the weapon tabs and the quest log's acts only if there is nothing else.
 - **A scrolling list is a group seen through a frame** (`FrameLists`). A row out of view is reached only along its list,
   and the mouse wheel brings it in; a list that keeps only the rows in view turns one notch at its edge. The rows'
-  rectangles include the scroll (MEASURED). A scroll bar is no place where the list has rows; an idle one in a panel
+  rectangles include the scroll (MEASURED). Where several lists stand side by side, a bar belongs to the list it is drawn nearest to
+  (`list_bars.h`). A scroll bar is no place where the list has rows; an idle one in a panel
   with other controls is dropped (`IdleScrollBars`).
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
