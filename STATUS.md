@@ -1,7 +1,7 @@
 # Status
 
-A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
-[history](docs/history/status-upstream.md).
+What works, how far it is proven, and what is installed. Under 4 KB. What comes next is in [jobs](docs/jobs.md), what is
+broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [history](docs/history/status-upstream.md).
 
 ## Identity
 
@@ -24,30 +24,9 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   of the game at once, in 1 min 48 s. All pass. They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks still stop on the way. Played by scripts, not yet heard.
-- **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
-  [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
+- **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
-- **Not started:** one-ear audio. Left and right are still carried by pan alone.
+- **One ear:** the sounds don't serve it yet. Left and right are carried by pan alone.
+- **After a game patch** walking and combat can be off until their fingerprints are renewed; the title screen says what is.
 - **Installed in the owner's game (2026-12-31):** 637dd8df. Backups: `d2r-access-backup` in their user folder.
-
-## Next
-
-[Jobs](docs/jobs.md) has them in order. In short: the pool of test games, then the rest of the timers, then what is counted in updates.
-Waiting for the owner's yes: merging `fork-foundation` into `main`.
-
-## Known issues
-
-- The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
-- Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
-  combat until they are updated; the title screen then says what is off.
-- We can't make a release yet: upstream's packaging script and its installer are gone, and we have none of our own. Before
-  the first one, decide whether to have an installer at all, and check that we may redistribute D2RLoader.
-
-Reported in upstream's notes or found by reading, not reproduced here:
-
-- The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
-- With voiced dialogue left unread, a single line that has no recording is silent too; backslash reads it.
-- `NativeQuestFlags` may lag the real quest flags for some readers.
-- "Placed in ..." can be cut off when an item is put down.
-- An occupied inventory cell whose tooltip never draws is silent.

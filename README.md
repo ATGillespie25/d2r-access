@@ -14,7 +14,7 @@ on. It goes its own way, so please don't report its problems there.
 
 - [The player's guide](GUIDE.md): how to play, and the keys to start with.
 - [Every key](docs/keyboard-keys.md).
-- [Status](STATUS.md): where things stand and what is next.
+- [Status](STATUS.md): where things stand. [Jobs](docs/jobs.md): what is next. [Bugs](docs/live-bugs.md).
 
 ## Install
 

@@ -19,7 +19,7 @@ before touching scanning, movement, combat, input or cues.
 
 ## Read first
 
-- [STATUS.md](STATUS.md): where things stand. [Jobs](docs/jobs.md): what is being done and what is next.
+- [STATUS.md](STATUS.md): where things stand. [Jobs](docs/jobs.md): what is next. [Bugs](docs/live-bugs.md): what is broken.
 - [Architecture](docs/architecture.md): services, threads, game interfaces.
 - [Engine facts](docs/engine-facts.md): what we know about the game and loader that is expensive to relearn.
 - [Speech design](docs/speech-design.md): what the mod says, in what order, and when it stays quiet. Read it
@@ -146,7 +146,14 @@ Where to look, under `src/` unless noted:
 
 ## Keeping docs true
 
-- STATUS.md is a dashboard under 4 KB. When a line there wants to become a paragraph, it belongs in `docs/`.
+- Each page answers one question, and a fact stands in one of them only:
+  - CLAUDE.md: how do we work here? Rules and pointers that will still hold in a month. No dates of work, no state, no tasks.
+  - STATUS.md: what works, how far is it proven, what is installed? Under 4 KB. No tasks, no bugs.
+  - `docs/live-bugs.md`: what is broken? A bug leaves when it is fixed.
+  - `docs/jobs.md`: what do we do next, in what order, and what waits for the owner? A job leaves when it is done; one that
+    mends a bug links to it.
+  - `docs/live-checks.md`: what is built but still has to be heard?
+  - Decisions about the design stand in the design documents and the devlog, never in these five.
 - One fact, one place. Edit rather than append, and delete what proved wrong; git keeps the history.
 - A design decision goes in two places: the rule in the target design or speech design, in the same commit as the code,
   and the reasons in `docs/devlog/`, one file for each date and subject. Say who decided, and whether it has been played.

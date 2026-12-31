@@ -46,6 +46,12 @@ been agreed. Dates are when a decision was made.
     Shift+S (left-hand list), K and L (tutorial messages). The skill keys displace the quest log (Q), run
     toggle (R) and character screen (C), and whatever E and G do. All of these need new keys.
 
+## Decided by the owner, 2026-12-29
+
+- Other players get no sound of their own; semicolon finds them.
+- The place of death is forgotten on leaving the game, since the game moves the body to town.
+- When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that.
+
 ## Menus, decided 2026-12-30
 
 How we got here is in [the devlog](devlog/2026-12-30-menus.md).

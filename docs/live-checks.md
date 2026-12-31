@@ -1,11 +1,20 @@
 # Live checks waiting for a listener
 
 Things proven only by automated tests. Each says what to do and what should be heard. Delete an entry once it
-has been heard in the game, and turn a failure into a known issue in [STATUS.md](../STATUS.md).
+has been heard in the game, and turn a failure into a [bug](live-bugs.md).
 
 "script: <name>" means that [a check script](testing.md#check-scripts) passed for it in the background. It has not been heard.
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
+
+## The faster build, 2026-12-31
+
+Scripts have played it (637dd8df). By ear, or by hand where a script can't:
+
+1. "Cannot equip" or "Refused" just before the thing works after all: a wait was cut too short. And whether "Cannot equip" lands on the character's own "I can't use this yet".
+2. Ctrl+A and Shift+A tapped quickly in the bag. A window opens as its key goes down now.
+3. Yes held in the question whether to delete a character: only a held key may delete. On a character made for it.
+4. With a dozen characters or more, Up from the first: the last is named.
 
 ## In play, from the runs in the background, 2026-12-31
 

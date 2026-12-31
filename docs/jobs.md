@@ -1,7 +1,6 @@
 # Jobs
 
-What is being done and what comes next, in order. One line or two for each; the reasons and details are behind the links. A finished job leaves this page. Bugs are in [live bugs](live-bugs.md), and what waits for
-a player's ear in [live checks](live-checks.md).
+What we do next, in order, and what waits for the owner. One line or two for each, with the reasons behind the links. A finished job leaves this page. Bugs are described in [bugs](live-bugs.md) and only linked here.
 
 ## Being done
 
@@ -29,19 +28,15 @@ a player's ear in [live checks](live-checks.md).
    - Walking, last: the stops on a long way, which [the first try](answer-times.md#walking-up-and-acting-since-they-look-when-something-changed) did not take out, and [circling](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31); "can't read the world", a walk that gets nowhere, who stands in the way.
 3. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
 4. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
-5. **Hear the faster build** (637dd8df), by hand, since scripts can't:
-   - "Cannot equip" or "Refused" just before the thing works after all: a wait was cut too short. And whether "Cannot equip" lands on the character's own "I can't use this yet".
-   - Ctrl+A and Shift+A tapped quickly in the bag. A window opens as its key goes down now.
-   - Yes held in the question whether to delete a character: only a held key may delete. On a character made for it.
-6. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
-7. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, once the two jobs above have landed.
+5. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
+6. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, once the two jobs above have landed.
 
 ## Later
 
 - **A debug menu** in a separate sandbox game, for fun: the set-ups of the check scripts behind a menu. Never in the owner's own game.
 - **One-ear audio.** Left and right still rest on pan alone.
 - **The rest of the [architecture rework](architecture-review.md#the-order-of-work).**
-- **Our own packaging,** before any release.
+- **Our own packaging,** before any release: upstream's script and installer are gone. First decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 - **Playing as a guest,** with a friend: everything over TCP/IP is untried by us.
 
 ## Waiting for the owner
