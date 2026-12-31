@@ -109,11 +109,11 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service` (commands and speech), `map_survey_catalogue`, `map_survey_reach`, `map_survey_log`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`, `look_due` (when a walk or a fight looks again), `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
+  `explore_goal`, `look_due` (when a walk or a fight looks again), `walk_leg`, `look_due` (when a walk looks again), `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
   `standing_units` (who is in the way), `warp_guard`
 - What the player dropped or carries: `own_drops*`, `player_items`. The game's own keys, such as the belt's: `game_keys*`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`
-- Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
+- Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `answer_wait` (when an order was refused), `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities*` (one file for each kind of thing), `native_ground_items`,
   `collision_world`, `terrain_service`, `exploration_store_service`, `place_discovery`
@@ -121,7 +121,7 @@ Where to look, under `src/` unless noted:
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
 - Test mode: `test_driver`, `owed_answers` (the waits `settle` asks about; a new silent wait needs a row), `situation_*` (set-ups), `game_turns`, and for [measuring](docs/answer-times.md) `stopwatch`, `answer_log`, `command_log`
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
-  `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
+  `keyboard_menu`, `menu_answer` (how long a menu waits), `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
 - Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,
   `item_lists`, `sort_report`, `gold_moved` (dropped gold)
 - Whether the game refused: `answer_wait` (for all), `equip_attempt`, `inventory_moves`, `swap_answer`, `weapon_swap_order` (the swap key)
