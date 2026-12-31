@@ -24,7 +24,7 @@ Not covered yet: the right click on a cell with another item ([live bugs](live-b
 
 The game never says that it refuses. But a host's game has handled an order before the next turn of its own thread, and shows
 the outcome in the update after ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). So `answer_wait.h`, which
-the bag, the slots and the [weapon swap](weapon-swap.md#refused) share, calls it a refusal when nothing has changed after:
+D on a potion, the slots, the belt's keys and the [weapon swap](weapon-swap.md#refused) share, calls it a refusal when nothing has changed after:
 
 1. for a click, two updates and 30 ms from the button coming up, in which the game takes the click;
 2. one turn of the game's thread;
@@ -34,8 +34,11 @@ Both updates and time are asked for in 1 and 3, as nothing signals either and an
 makes no turns, the wait ends after 3 s: a wrong refusal is worse than a late one.
 
 A guest sees no turns. What the mod knows by itself it says after 1 and 3 there too: an item whose requirements its tooltip
-draws in red, on the player's own slots, and D on a thing no right click uses. For the rest a guest waits as long as
-before: 0.5 s for a slot or belt key, 0.7 s for the swap, 1 s for D on a potion and for Ctrl+A and Shift+A.
+draws in red, on the player's own slots, and D on a thing no right click uses (what is worn, charms and what goes in sockets). For the rest a guest waits as long as
+before: 0.5 s for a slot or belt key, 0.7 s for the swap, 1 s for D on a potion.
+
+Ctrl+A and Shift+A have their second on a host too. Tests can't hold those keys, so nobody has measured whether the turn holds
+for a sale, a drop or a move.
 
 A refusal can still be wrong, on a slow line above all. What comes after it is told like any other outcome. For that the bag goes
 on watching a refused item until it moves, another key is pressed on it or the window shuts.
@@ -59,7 +62,7 @@ by `InventoryArrivalService` every 100 ms, and in each update while a key is to 
 - **Dropped, name:** its id is on the ground, or falling to it.
 - **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum
   that can't be told apart, so each is only "Sold, name". A dropped or sold item is named without "Unidentified".
-- **Refused, name:** the player pressed Ctrl+A or Shift+A and it lies where it lay [once the game has answered](#when-an-answer-is-over). Shift asks only of what
+- **Refused, name:** the player pressed Ctrl+A or Shift+A and a second later it lies where it lay. Shift asks only of what
   is carried or worn, since on a stack in the stash it splits and the stack stays. "No room" follows when the item was to
   come off the body or out of the stash and the backpack has no free place of its size.
 - **Drunk, name:** the player pressed D on a potion and it is gone, said at the first look that misses it. **Used, name** of

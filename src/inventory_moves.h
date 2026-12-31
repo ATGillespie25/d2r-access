@@ -43,8 +43,8 @@ struct Seen {
 
 class Watch {
 public:
-	// Policy, for a guest and for what may work and stay: nothing changed within a second is a refusal. A host sees its game
-	// answer, and what no right click uses is known without (answer_wait.h).
+	// Policy, for a guest, for what may work and stay, and for all that is asked with Ctrl or Shift: nothing changed within a
+	// second is a refusal. Of a potion a host sees its game answer, and what no right click uses is known without (answer_wait.h).
 	static constexpr uint64_t GuestMs = 1000;
 	// Policy: long enough for the server to put it on the ground or pay for it.
 	static constexpr uint64_t GoneMs = 1500;

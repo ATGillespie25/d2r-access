@@ -110,8 +110,11 @@ void Refusals() {
 	(void)bag.Tick();
 	bag.game.frameMs = 16;
 	uint64_t at = bag.game.ms;
+	bag.watch.Asked(Potion, at, Ask::Use);
+	Check(Is(bag.Until(), Potion, Outcome::Refused, true, 0, Ask::Use) && bag.game.ms - at <= 130, "a potion that never went was refused, a turn of the game and a few updates after the press");
+	at = bag.game.ms;
 	bag.watch.Asked(Ring, at);
-	Check(Is(bag.Until(), Ring, Outcome::Refused, true) && bag.game.ms - at <= 130, "one that never moved was refused, a turn of the game and a few updates after the press");
+	Check(Is(bag.Until(), Ring, Outcome::Refused, true) && bag.game.ms - at >= Watch::GuestMs, "what was to be sold, dropped or moved has a second, on a host too");
 	Check(bag.Until().empty() && !bag.watch.Asks() && !bag.watch.Busy(), "said once, and nothing is owed any more");
 	bag.watch.Asked(Ring, bag.now);
 	(void)bag.Tick();
@@ -120,8 +123,8 @@ void Refusals() {
 
 	bag.game.host = false;
 	at = bag.game.ms;
-	bag.watch.Asked(Ring, at);
-	Check(Is(bag.Until(), Ring, Outcome::Refused, true) && bag.game.ms - at >= Watch::GuestMs, "a guest sees no turns, and waits a second");
+	bag.watch.Asked(Potion, at, Ask::Use);
+	Check(Is(bag.Until(), Potion, Outcome::Refused, true, 0, Ask::Use) && bag.game.ms - at >= Watch::GuestMs, "a guest sees no turns, and waits a second");
 	at = bag.game.ms;
 	bag.watch.Asked(Ring, at, Ask::Use, Kind::Useless);
 	Check(Is(bag.Until(), Ring, Outcome::Refused, true, 0, Ask::Use) && bag.game.ms - at <= 100, "but not for what no right click uses");

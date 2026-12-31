@@ -30,13 +30,13 @@ Unit tested only.
 
 ## What the bag refuses, 2026-12-31
 
-Played by scripts, in the log. As a guest nothing of it was tried.
+An earlier build of that day was played by scripts, as a host. As a guest nothing of it was tried.
 
-1. A on a worn item, or on a potion in the belt: "In hand", and nothing after it. (script: 09-off-and-in-hand)
+1. A on a worn item, or on a potion in the belt: "In hand", and nothing after it. (script: 09-off-and-in-hand, not yet passed)
 2. An item you can't wear, A on its slot: "Cannot equip" and why, as soon as you let go of the key. The character's own "I can't use this
    yet" comes in the game's voice at the same moment: does the one get in the way of the other?
 3. Y in the middle of a blow: "Refused", at once. Y with no weapon in either set: "Weapon set 2, no weapons", at once.
-4. Ctrl+A on a worn item and Shift+A on one there is no room for, with the backpack full: the outcome once, and no "Refused" before it.
+4. Alone in a game, D on a potion that the game won't let you drink, if you find one: "Refused" and its name, almost at once.
 5. As a friend's guest, on a slow line if there is one: Y, A on a slot and D on a potion. If "Refused" is followed by the thing
    done after all, keep the log: we don't wait long enough for the host.
 

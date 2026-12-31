@@ -12,14 +12,14 @@ Three things that hold for all of it:
 
 ## A. From the key to the words
 
-The slowest answers are refusals, and nearly all of their time is ours. Milliseconds, middle / worst. "Ours" is the part spent in waits of our own; the rest is the game, walking or the next update.
+The rows of the bag and the swap are of the build [that waits for the game's turn](#before-and-after), the others from before it. Milliseconds, middle / worst. "Ours" is the part spent in waits of our own; the rest is the game, walking or the next update.
 
 | Key | Words | Ours | Seen |
 |---|---|---|---|
-| D on a thing that can't be used | 1134 / 1168 | all | 3 |
-| Swap in a blow, refused | 701 / 716 | 685 / 700 | 5 |
-| Put on, refused | 667 / 700 | all | 15 |
-| Swap, no weapons in either set | 651 / 686 | 634 / 668 | 32 |
+| D on a thing that can't be used | 184 / 202 | all | 3 |
+| Swap in a blow, refused | 83 / 102 | 67 / 86 | 14 |
+| Put on, refused | 200 / 201 | all | 15 |
+| Swap, no weapons in either set | 22 | 0 | 1 |
 | Next menu: the bag | 500 / 517 | about 480 | 16 |
 | Stash, 5 yards off | 452 / 467 | 124 | 3 |
 | Quest log: title | 118 / 120 | 100 | 6 |
@@ -34,11 +34,11 @@ The slowest answers are refusals, and nearly all of their time is ours. Millisec
 | Stat point spent | 192 / 234 | about 125 | 12 |
 | Skill point spent | 183 / 184 | about 108 | 6 |
 | Body taken up | 135 / 250 | 116 / 232 | 7 |
-| Drink | 133 / 168 | 115 / 150 | 9 |
+| Drink | 100 / 102 | 83 / 85 | 9 |
 | Arrow to an item, skill or stat | 118 / 152 | 101 / 135 | 131 |
 | Take in hand | 117 / 136 | 100 / 118 | 31 |
 | Lay down, put on | 117 / 135 | 100 / 118 | 24 |
-| Swap, weapons change | 101 / 119 | 83 / 100 | 28 |
+| Swap, weapons change | 18 / 20 | 0 | 30 |
 | Game menu by Escape | 35 / 53 | 17 / 35 | 38 |
 | Arrow to an empty slot | 17 / 36 | 13 / 32 | 57 |
 | Arrow in the main or game menu | 17 / 35 | 16 / 34 | 167 |
@@ -64,10 +64,6 @@ Slowest first: the constant, the key it is felt on, and the fact that could repl
 
 | Wait | Middle / worst | Seen |
 |---|---|---|
-| `RefusedMs` 1000, `inventory_moves.h` | 1034 / 1068 | 3 |
-| `SwapAnswerMs` 700, `keyboard_service.cpp` | 685 / 700 | 5 |
-| `ItemMoveGraceMs` 500, `weapon_swap.h` | 634 / 668 | 32 |
-| `AnswerMs` 500, `equip_attempt.h` | 567 / 600 | 15 |
 | Scrolling: `SettleMs` 60 several times, `menu_mouse.cpp` | 316 / 333 | 34 |
 | `SettleMs` 150, `quest_progress.h`, after a click | 274 / 349 | 6 |
 | `AfterClickMs` 250, `menu_model.h` | 267 / 268 | 3 |
@@ -77,19 +73,14 @@ Slowest first: the constant, the key it is felt on, and the fact that could repl
 | `LookMs` 100, `act_watch.cpp`, `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
 | `SettleMs` 90, `menu_landing.cpp` | 101 / 135 | 131 |
 | `SettleMs` 60 and `HoldMs` 40, `menu_mouse.cpp` | 100 / 103 | over 100 |
-| `SampleMs` 100, `weapon_swap_service.cpp` | 83 / 100 | 28 |
 | `LookMs` alone | 51 / 117 | 6 |
-| `SampleMs` 100, `inventory_arrival_service.cpp` | 32 / 83 | 9 |
 | `GrainMs` 16, `cast_gate.h` | 30 / 32 | 14 |
 | `PollMs` 33, `game_text_reader.cpp` | 17 / 35 | about 280 |
 
 What each is, and what could take its place:
 
-1. **`RefusedMs`:** D on a thing that can't be used. The game sends no order at all. *Instead:* the button came up and no order went out; or the kind of the item, which the mod can read before the click, and which works for a guest too.
-2. **`SwapAnswerMs`:** a swap in a blow. *Instead:* the order's own result, 1, which a host has after 16 ms. For a guest: none known, unless the mod asks before it sends whether the character is free.
-3. **`ItemMoveGraceMs`:** a swap with empty hands in both sets. The items moved in the same update as the set in all 28 swaps that had any. *Instead:* the other set's places (11 and 12) hold nothing, so nothing is to come. A guest can read those as well.
-4. **`AnswerMs`:** an item that can't be put on. No order is sent, and the game shows nothing but the character's own words, at the first try only (3 of 15). *Instead:* the item's own "Cannot equip", which the mod has read
-   already; else one turn after the button came up with the item still in hand.
+Numbers 1 to 4, 13 and 14 were the bag's and the swap's, and are [gone](#before-and-after).
+
 5. **Scrolling:** a step in a list to a row out of view. *Instead:* the rows are drawn elsewhere than before, looked at in each update.
 6. **Quest `SettleMs`:** the first quest as the log opens, and the click on it is part of the time. *Instead:* the game's `SelectQuest` message, which came with the click, and the pane read in the update after.
 7. **`AfterClickMs`:** what the cursor is on after a drink from the bag. With the landing after it, those words come after 368 / 368. *Instead:* the item is gone from the place.
@@ -100,8 +91,6 @@ What each is, and what could take its place:
 11. **`SettleMs` of the landing:** each arrow in the bag, the skills and the sheet, and the first place of every window. The game drew the new tooltip after 17 / 20. *Instead:* a tooltip drawn since the pointer was moved.
 12. **`SettleMs` and `HoldMs` of a click:** every click, so every window, taking, laying down, drinking and point. Going to the next menu is two clicks, 300 / 318. *Instead:* the game has the widget under its pointer, and one update has passed with
     the button down. In play the button also stays down as long as the player's key.
-13. **`SampleMs` of the swap:** *Instead:* the set in use, read in each update.
-14. **`SampleMs` of the bag:** "Drunk". *Instead:* a look in each update while an order waits.
 15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost. *Instead:* the character's mode, if that proves to end no earlier than the game takes orders; not checked.
 16. **`PollMs`, and the same 33 in `focus_tracker.cpp`:** taking, laying down, and arrows to places without a tooltip. *Instead:* a look in the update after a key.
 
@@ -118,6 +107,26 @@ What isn't ours: a blow under way (0.5 s here), the walk itself, 50 to 66 ms bet
 - `HandMs` (`skill_cast_plan.h`), `FreeMs`, `WalkMs`, `DryMs` (`skill_press.h`): only spent when something fails, and nothing did.
 - `UnsentMs`, `AnswerMs` (`progress_watch.h`), `TurnMs` (`menu_cursor_service.cpp`), `NamesItemMs` (`tooltip_match.cpp`), `PointsWaitMs` (`character_stats_reader.cpp`): likewise.
 - `RuntimeTitleDelayMs` (`window_announcer.cpp`), `FocusedDelayMs` (`question_reader.cpp`): windows and questions that did not come up.
+
+### Before and after
+
+Refusals of the bag and the swap [wait for the game's turn](inventory.md#when-an-answer-is-over) since 2026-12-31. From the key to the words, in milliseconds, middle / worst and how often seen, all as a host at 60 updates a second.
+Nothing is slower, and the click, about 100 of every row but the swap's, is still in it.
+
+| Key | Before | After |
+|---|---|---|
+| D on a thing that can't be used | 1134 / 1168 (3) | 184 / 202 (3) |
+| Swap in a blow, refused | 701 / 716 (5) | 83 / 102 (14) |
+| Put on, refused by its requirements | 667 / 700 (15) | 200 / 201 (15) |
+| Swap, no weapons in either set | 651 / 686 (32) | 22 (1) |
+| Drink | 133 / 168 (9) | 100 / 102 (9) |
+| Swap, weapons change | 101 / 119 (28) | 18 / 20 (30) |
+| A false refusal after "In hand" | 12 of 12 | 0 of 22 |
+
+- The after is of ec6c4cab. What was changed since doesn't touch these ways, but the build that is handed in was not played.
+- **To be measured:** a refusal that only the turn tells, on a slot (arrows on the head) and on a belt key (`measure/17-refused-in-hand`); more swaps without weapons (`measure/01-scanner-swap`); swaps at any moment of a blow and a
+  cast (`measure/16-swap-at-any-moment`); a potion refused; Ctrl+A and Shift+A, by hand, which still have their second.
+- **A guest** was not measured. By the code: red requirements, D on a useless thing, a swap in a blow and a swap without weapons as fast as here, the rest as before.
 
 ## B. What the game answers to an order
 

@@ -34,7 +34,9 @@ The game says nothing when it refuses a swap, as in the middle of a blow, so the
 - **As a host** the swap is always sent, and is refused if the set in use is the same [after the game's next
   turn](inventory.md#when-an-answer-is-over).
 - **As a guest,** in the middle of a blow or a cast (`SkillKeyService::Casting`), it isn't sent: the host would refuse it, and
-  "Refused" is true at once. MEASURED as a host, which sends it all the same: NUMBERS. The game's own handler asks too whether
+  "Refused" is true at once. MEASURED as a host, which sends it all the same, with a plain blow of 520 ms: 14 swaps
+  sent 463 to 531 ms after the blow's order were refused, one at 550 ms and 30 with no blow were not. The mod counts a blow as over
+  after its length and 16 ms. Not tried: a skill's cast, and a real guest. The game's own handler asks too whether
   the character is free (`0x14B380`), but [says yes in the middle of the swing](skill-hotkeys.md#how-a-cast-is-known).
   At any other moment it is sent and has `GuestMs` (700 ms).
 - A swap that comes after its "Refused" is still named, as any change of the set is.

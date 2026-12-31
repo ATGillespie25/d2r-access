@@ -43,8 +43,9 @@ bool Watch::Look(const Seen& seen, bool down, const AnswerClock& now) {
 			waiting.wait.Start(AnswerWait::Given::Click, now);
 			continue;
 		}
-		// One that may work and stay is given its time on a host too: the game's turn would tell nothing of it.
-		const auto clock = waiting.kind == Kind::Stays ? AnswerClock{.ms = now.ms} : now;
+		// Of one that may work and stay the game's turn would tell nothing, and of a sale, a drop or a move nobody has yet
+		// measured that it does, as tests can't hold Ctrl or Shift. Both are given their time on a host too.
+		const auto clock = waiting.kind == Kind::Stays || waiting.asked == Ask::Move ? AnswerClock{.ms = now.ms} : now;
 		if (!waiting.over) waiting.over = waiting.wait.Over(clock, GuestMs, waiting.kind == Kind::Useless);
 		answered |= waiting.over;
 	}

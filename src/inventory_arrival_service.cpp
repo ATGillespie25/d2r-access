@@ -172,13 +172,15 @@ void AnnounceStashed(const D2RL::PluginContext* context, const std::vector<Item>
 }
 bool IsPotion(const Item& item) { return NativeGroundItems::ClassIsType(item.classId, D2RL::Items::MakeItemCode("poti")); }
 // An item that lies where it lay may have been used all the same: a scroll that asks what to identify, a tome, the cube, a
-// quest's. Of any other but a potion a right click makes nothing.
+// quest's. Things to wear and to put in sockets no right click uses. Any other kind may be used up like a potion.
 InventoryMoves::Kind KindOf(const Item& item) {
 	using D2RL::Items::MakeItemCode;
-	if (IsPotion(item)) return InventoryMoves::Kind::Plain;
 	for (const uint32_t type : {MakeItemCode("scro"), MakeItemCode("book"), MakeItemCode("ques")})
 		if (NativeGroundItems::ClassIsType(item.classId, type)) return InventoryMoves::Kind::Stays;
-	return item.code == MakeItemCode("box") ? InventoryMoves::Kind::Stays : InventoryMoves::Kind::Useless;
+	if (item.code == MakeItemCode("box")) return InventoryMoves::Kind::Stays;
+	for (const uint32_t type : {MakeItemCode("weap"), MakeItemCode("armo"), MakeItemCode("ring"), MakeItemCode("amul"), MakeItemCode("char"), MakeItemCode("sock")})
+		if (NativeGroundItems::ClassIsType(item.classId, type)) return InventoryMoves::Kind::Useless;
+	return InventoryMoves::Kind::Plain;
 }
 // What a right click came to.
 std::string UseWords(const Item& item, bool gone, bool shift, const std::string& name) {
