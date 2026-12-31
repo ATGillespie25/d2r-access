@@ -33,6 +33,7 @@ _enum = bind(user32, 'EnumWindows', W.BOOL, _EnumProc, W.LPARAM)
 _open = bind(kernel32, 'OpenProcess', W.HANDLE, W.DWORD, W.BOOL, W.DWORD)
 _close = bind(kernel32, 'CloseHandle', W.BOOL, W.HANDLE)
 _wait = bind(kernel32, 'WaitForSingleObject', W.DWORD, W.HANDLE, W.DWORD)
+_program = bind(kernel32, 'QueryFullProcessImageNameW', W.BOOL, W.HANDLE, W.DWORD, W.LPWSTR, C.POINTER(W.DWORD))
 _terminate = bind(kernel32, 'TerminateProcess', W.BOOL, W.HANDLE, W.UINT)
 _snapshot = bind(kernel32, 'CreateToolhelp32Snapshot', W.HANDLE, W.DWORD, W.DWORD)
 _key = bind(user32, 'GetAsyncKeyState', W.SHORT, C.c_int)
@@ -48,7 +49,7 @@ SW_SHOWNOACTIVATE = 4
 HWND_BOTTOM = W.HWND(1)
 # SWP: no size, no move, no activation, the owner stays, and don't wait for the window's own thread.
 STAY_PUT = 0x1 | 0x2 | 0x10 | 0x200 | 0x4000
-SYNCHRONIZE, PROCESS_TERMINATE = 0x100000, 0x1
+SYNCHRONIZE, PROCESS_TERMINATE, PROCESS_QUERY_LIMITED_INFORMATION = 0x100000, 0x1, 0x1000
 VK_SHIFT, VK_TAB, VK_MENU = 0x10, 0x09, 0x12
 DIALOG = '#32770'  # the class of every message box
 
@@ -87,6 +88,27 @@ def processes():
 def named(names):
     """The processes with one of these file names, given in lower case."""
     return {pid for pid, _, name in processes() if name.lower() in names}
+
+
+def program(pid):
+    """The path of the program that this process runs, or None if Windows doesn't say."""
+    handle = _open(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None
+    path, size = C.create_unicode_buffer(32768), W.DWORD(32768)
+    found = _program(handle, 0, path, C.byref(size))
+    _close(handle)
+    return path.value if found else None
+
+
+def programs(names):
+    """{pid: path of the program} of the processes with one of these file names. None is the path of one that Windows says
+    nothing of, but not of one that ended while we asked."""
+    found = {pid: program(pid) for pid in named(names)}
+    if None in found.values():
+        still = named(names)
+        found = {pid: path for pid, path in found.items() if path or (pid in still and not ended(pid))}
+    return found
 
 
 def family(known, names):

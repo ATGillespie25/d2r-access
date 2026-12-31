@@ -2,29 +2,46 @@
 
   run.py start [--saves FOLDER] [--with-pid PID] [--desktop shared]   starts the game; FOLDER holds characters to copy in
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
-  run.py status                                    whether a run is under way
-  run.py stop                                      ends the game and puts everything back
-  run.py check SCRIPT_OR_FOLDER [--saves [NAME]]   plays check scripts; with --saves in games it starts and ends,
-                                                   one for all of them unless --fresh
-  run.py restore                                   the same after a guard that was itself ended
+  run.py status                                    whether a run is under way, in the owner's installation or a test copy
+  run.py stop                                      ends every game and check and puts everything back
+  run.py check SCRIPT_OR_FOLDER ...                plays check scripts in the run that "start" began
+  run.py check SCRIPT_OR_FOLDER ... --saves        plays them in test copies of the game, several at once, and leaves
+                                                   the owner's installation alone
+  run.py restore                                   the same as stop, after a guard that was itself ended
 """
 import argparse
 import contextlib
+import functools
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 
 import audio
 import client
 import desktop
 import guard
+import lock
 import log_tail
 import own_desktop
 import session as run
 
 HERE = Path(__file__).resolve().parent
 LOOK_SECONDS = 0.2
+CHECK_LOCK = 'check.lock'  # held for as long as a check that starts games
+STOP_CHECK = 'stop-check'  # tells it to start no more
+
+
+def copy_home(home, copy):
+    """Where the run in this test copy is written down."""
+    return Path(home) / f'copy-{copy}'
+
+
+def homes(home):
+    """(what to call it, folder) of the run in the owner's installation and of each test copy's."""
+    numbers = sorted(int(folder.name[5:]) for folder in Path(home).glob('copy-*') if folder.name[5:].isdigit())
+    return [('', Path(home))] + [(f'Copy {number}', copy_home(home, number)) for number in numbers]
 
 
 def launch_guard(home, characters, own=None):
@@ -59,7 +76,7 @@ def start(session, home, characters=None, out=print):
         raise run.Refused('an earlier run was not put back; "run.py restore" does it')
     if characters and not Path(characters).is_dir():
         raise run.Refused(f'there is no folder {characters}')
-    run.check(session, desktop.named(session.names))
+    run.check(session, desktop.programs(session.names))
     home.mkdir(parents=True, exist_ok=True)
     for old in ('stop', 'seen.json', 'guard.log'):
         (home / old).unlink(missing_ok=True)
@@ -132,6 +149,67 @@ def stop(home, out=print):
     out('\n'.join(said_by_guard(home)))
 
 
+def stop_all(home, out=print):
+    """Ends the check that is under way, and every run."""
+    home, stopped, found = Path(home), {}, False
+    while True:
+        checking, alive = lock.held(home, CHECK_LOCK), [(name, each) for name, each in homes(home) if guard.alive(each)]
+        if not checking and not alive:
+            break
+        found = True
+        if checking:
+            (home / STOP_CHECK).write_text('')
+        for name, each in alive:
+            (each / 'stop').write_text('')
+            stopped[name] = each
+        time.sleep(LOOK_SECONDS)
+    if not found:
+        raise run.Refused('no run is under way' + ('; "run.py restore" puts back what one left' if any(run.load(each) for _, each in homes(home)) else ''))
+    for name, each in stopped.items():
+        out('\n'.join([f'{name}:'] * bool(name) + said_by_guard(each)))
+
+
+def status(home, out=print):
+    alive, left = [], []
+    for name, each in homes(home):
+        under_way = guard.alive(each)
+        owed = not under_way and run.load(each) is not None
+        alive += [name or "the owner's installation"] * under_way
+        left += [name or "the owner's installation"] * owed
+        if not name or under_way or owed:
+            out('\n'.join([f'{name}:'] * bool(name) + said_by_guard(each)))
+    if alive:
+        out(f'A run is under way: {", ".join(alive)}.')
+    if left:
+        out(f'An earlier run was not put back: {", ".join(left)}.')
+    if not alive and not left:
+        out('No run.')
+
+
+def restore_all(home):
+    """Whatever guards that were ended have left, each in a thread of its own: a thread joins the run's desktop, and only
+    one."""
+    owed = [(name, each) for name, each in homes(home) if run.load(each) and not guard.alive(each)]
+    if not owed:
+        restore(home)  # which says why there is nothing to do
+        return
+    trouble = []
+
+    def one(name, each):
+        try:
+            if name:
+                print(f'{name}:')
+            restore(each)
+        except Exception as problem:  # the others are put back all the same
+            trouble.append(f'{name}: {problem}' if name else str(problem))
+    for each in owed:
+        thread = threading.Thread(target=one, args=each)
+        thread.start()
+        thread.join()
+    if trouble:
+        raise run.Refused('\n'.join(trouble))
+
+
 def restore(home):
     home = Path(home)
     session, say = run.load(home), guard.Say(home)
@@ -140,12 +218,12 @@ def restore(home):
     if not session:
         print('There is nothing to put back.')
         return
-    lock = guard.Lock(home)
-    lock.take()
+    ours = lock.Lock(home, guard.LOCK)
+    ours.take()
     try:
         _restore(session, home, say)
     finally:
-        lock.close()
+        ours.close()
     print('\n'.join(said_by_guard(home)))
 
 
@@ -160,8 +238,10 @@ def _restore(session, home, say):
             own.unmute()
         run.undo(session, home, say)
     if session.muted:
-        mute.silence(desktop.named(session.names))
-        if mute.held and mute.give_back():
+        mute.silence(session.of_its_folder(desktop.programs(session.names)))
+        if mute.held and mute.give_back() or session.copy:
+            # Windows keeps a mute for a program by its path. That of a test copy is only ever a test's, and the next
+            # one there takes hold of it and gives it back.
             session.muted = False
         else:
             session.ended = session.ended or 'the guard was ended'
@@ -175,12 +255,14 @@ def main():
     parser.add_argument('--home', type=Path, default=run.HOME, help='where the run is written down')
     actions = parser.add_subparsers(dest='action', required=True)
     starting = actions.add_parser('start')
-    starting.add_argument('--game', type=Path, default=run.GAME)
+    starting.add_argument('--game', type=Path, default=run.GAME, help='the installation to start; the owner\'s if not given')
     starting.add_argument('--saves', help='a folder whose files are copied to the test\'s characters, or the name of a prepared character')
     checking = actions.add_parser('check')
-    checking.add_argument('path', type=Path, help='a script, or a folder of them')
+    checking.add_argument('paths', nargs='+', type=Path, help='scripts, and folders of them')
     checking.add_argument('--saves', nargs='?', const='', help='start and end the game; a folder or prepared character instead of the one each script names')
-    checking.add_argument('--game', type=Path, default=run.GAME)
+    checking.add_argument('--build', help='a folder that build.ps1 -GameDir staged the mod into, or "installed" for the one in the owner\'s game; the newest staged one if not given')
+    checking.add_argument('--copies', type=int, help='how many games play at once')
+    checking.add_argument('--game', type=Path, help='with --saves, play in this installation, one game at a time, and not in test copies')
     for each in (starting, checking):
         each.add_argument('--desktop', choices=('shared', 'own'), default='own', help='own: on a desktop nobody sees, where the game can\'t take the front and Alt+Tab doesn\'t lead')
         each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
@@ -202,17 +284,19 @@ def main():
             start(session, asked.home, saves)
             print('The game runs in the background and the mod listens.')
         elif asked.action == 'check':
-            import check  # here, for it imports this module
-            note = lambda line: print(line, file=sys.stderr)
-            return 0 if check.check(asked.path, asked.home, asked.saves, asked.characters, asked.game, note=note, desktop=asked.desktop, fresh=asked.fresh) else 1
+            import lanes  # here, for it imports this module
+            out, note = (functools.partial(print, file=where, flush=True) for where in (sys.stdout, sys.stderr))
+            if asked.saves is None:
+                return 0 if lanes.play_here(asked.paths, asked.home, out, note) else 1
+            return 0 if lanes.play_in_copies(asked.paths, asked.home, saves=asked.saves, characters=asked.characters, game=asked.game, build=asked.build,
+                                             number=asked.copies, out=out, note=note, desktop_kind=asked.desktop, fresh=asked.fresh) else 1
         elif asked.action == 'send':
             commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
             return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all, loader=asked.loader) else 1
         elif asked.action == 'status':
-            print('\n'.join(said_by_guard(asked.home)))
-            print('A run is under way.' if guard.alive(asked.home) else 'An earlier run was not put back.' if run.load(asked.home) else 'No run.')
+            status(asked.home)
         else:
-            {'stop': stop, 'restore': restore}[asked.action](asked.home)
+            {'stop': stop_all, 'restore': restore_all}[asked.action](asked.home)
     except (run.Refused, client.NotThere, ConnectionError, RuntimeError, ValueError) as problem:
         print(problem, file=sys.stderr)
         return 2

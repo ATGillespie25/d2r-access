@@ -161,18 +161,18 @@ class SessionTests(Folders):
 
     def test_does_not_start(self):
         self.session.command[0] = sys.executable
-        run.check(self.session, set())
-        with self.assertRaisesRegex(run.Refused, 'running'):
-            run.check(self.session, {4})
+        run.check(self.session, {})
+        with self.assertRaisesRegex(run.GameRunning, 'running'):
+            run.check(self.session, {4: None})
         for key, folder in self.session.folders().items():
             with self.subTest(key):
                 folder.mkdir(parents=True)
                 with self.assertRaisesRegex(run.Refused, 'there already'):
-                    run.check(self.session, set())
+                    run.check(self.session, {})
                 folder.rmdir()
         (self.game / 'd2rloader/plugins/d2rl-d2r-access.dll').write_bytes(b'an older build')
         with self.assertRaisesRegex(run.Refused, 'no test mode'):
-            run.check(self.session, set())
+            run.check(self.session, {})
 
 
 class LogTests(Folders):
@@ -470,7 +470,7 @@ class NoWindowTests(unittest.TestCase):
     def test_no_program_is_started_with_a_console_window(self):
         """On 2026-12-30 the stand-in's console windows took the focus from the owner, who was working."""
         here = Path(__file__).resolve().parent
-        for source in (Path(__file__), here / 'check_script_tests.py', here / 'background_front_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
+        for source in (Path(__file__), here / 'check_script_tests.py', here / 'background_front_tests.py', here / 'test_copies_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
             for call in ast.walk(ast.parse(source.read_text(encoding='utf-8'))):
                 if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and ast.unparse(call.func.value) == 'subprocess' \
                         and call.func.attr in ('Popen', 'run', 'call', 'check_call', 'check_output'):

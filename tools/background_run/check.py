@@ -1,7 +1,7 @@
 """Plays check scripts in the game in the background: gets the game to where each one starts, sends its commands and
 judges what the mod said. docs/testing.md, "Check scripts"."""
+from dataclasses import dataclass
 import itertools
-import os
 from pathlib import Path
 import re
 import shutil
@@ -11,7 +11,7 @@ import client
 from front import STOLEN
 import guard
 from log_tail import LogTail
-import roster
+from pace import PUMP
 import run as runner
 import script as scripts
 import session as run
@@ -293,19 +293,38 @@ class Game:
             before = stable
 
 
+class NoGame(Exception):
+    """No game could be started, which says nothing of the script; the message says why."""
+
+
+@dataclass
+class Shared:
+    """What a game is started with that many scripts are played in: a folder with a copy of its character for each of them,
+    and (the copy's name, the prepared character's) in the order in which the game's list gives them best (roster.py)."""
+    folder: Path
+    names: list
+
+
 class Checker:
-    """Runs scripts in the order given. With `characters` it starts and ends games itself; without, it uses the run
-    there is."""
-    def __init__(self, home, characters=None, make_session=None, out=print, note=lambda line: None, fresh=False):
+    """Plays one script after another. With `characters` it starts and ends games itself; without, it uses the run there
+    is. `halted` says why no other game may be started, if so, and `halt` tells it to the others."""
+    def __init__(self, home, characters=None, make_session=None, out=print, note=lambda line: None, now=None, shared=None, logs=None,
+                 halt=lambda why: None, halted=lambda: ''):
         self.home, self.characters, self.make_session = Path(home), characters, make_session
         self.out, self.note = out, note
-        self.fresh = fresh  # a game of its own for every script
+        self.now = now or note  # for what can't wait until the script is over
+        self.shared, self.free = shared, []  # `free`: the names not yet played in this game
+        self.logs, self.halt, self.halted = Path(logs or self.home / 'logs'), halt, halted
         self.game, self.character, self.ours, self.clean = None, None, False, True
-        self.stolen = False  # a game of ours took the front: no other is started
         self.used = False    # the game of ours has had set-ups done to it
-        self.copies = {}     # script's name: the character made for it alone, in the one game that they share
         self.left = 0.0      # seconds this script has spent getting out of the game before
-        self.started = 0.0   # seconds this script has spent starting games and getting to its start
+        self.played = 0.0    # seconds that the last script's own steps took
+        self.updates, self.milliseconds, self.slowest = 0, 0, None  # of all games so far, by the mod's own count
+
+    @property
+    def shares(self):
+        """Whether the game is ours and one that scripts share."""
+        return self.ours and self.character is None
 
     def connect(self):
         session = run.load(self.home)
@@ -320,41 +339,37 @@ class Checker:
                     raise
                 time.sleep(runner.LOOK_SECONDS)
 
-    def prepare(self, paths):
-        """A copy of its character for every script that can share a game. None can if a file is not understood."""
-        sharing = []
-        for path in paths:
-            try:
-                script = scripts.parse(path.read_text(encoding='utf-8-sig'), path.stem)
-            except (OSError, UnicodeError, scripts.Mistake):
-                continue  # told when its turn comes
-            if not script.fresh and script.start != 'title' and (self.characters(script.character) / f'{script.character}.d2s').is_file():
-                sharing.append(script)
-        if len(sharing) < 2:
-            return
-        try:
-            names = roster.build(self.home / 'copies', [(each.character, self.characters(each.character)) for each in sharing])
-        except (OSError, ValueError) as problem:
-            self.note(f'each script gets a game of its own: {problem}')
-            return
-        self.copies = {script.name: name for script, name in zip(sharing, names)}
-
     def begin(self, character):
-        """A game with the folder of `character`, or with the copies for None."""
-        folder = self.characters(character) if character else self.home / 'copies'
+        """A game with the folder of `character`, or with the shared one for None."""
+        folder = self.characters(character) if character else self.shared.folder
         if character and not (folder / f'{character}.d2s').is_file():
             raise run.Refused(f'there is no {character}.d2s in {folder}')
         try:
-            runner.start(self.make_session(), self.home, folder, self.note)
-        except run.Refused:
-            self.stolen = STOLEN in '\n'.join(runner.said_by_guard(self.home))
+            runner.start(self.make_session(), self.home, folder, self.now)
+        except run.GameRunning:
             raise
-        self.ours, self.character = True, character
+        except run.Refused as problem:
+            self.look_for_theft(runner.said_by_guard(self.home))
+            raise NoGame(str(problem)) from problem
+        self.ours, self.character, self.free = True, character, list(self.shared.names) if self.shared else []
         self.connect()
+
+    def look_for_theft(self, said):
+        if any(STOLEN in line for line in said):
+            self.halt('a game before it took the front from whoever is at the computer, so no other is started')
+
+    def count_updates(self):
+        for line in LogTail(self.game.session.log, offset=0).lines():
+            if (pump := PUMP.match(line)) and int(pump[2]):
+                self.updates, self.milliseconds = self.updates + int(pump[1]), self.milliseconds + int(pump[2])
+                rate = int(pump[1]) * 1000 / int(pump[2])
+                self.slowest = rate if self.slowest is None else min(rate, self.slowest)
 
     def end(self):
         """Ends a game of our own, and tells what the guard could not put back."""
         if self.game:
+            if self.ours:
+                self.count_updates()
             self.game.connection.close()
             self.game = None
         if not self.ours:
@@ -363,7 +378,7 @@ class Checker:
         if guard.alive(self.home):
             runner.stop(self.home, out=lambda text: None)
         said = runner.said_by_guard(self.home)
-        self.stolen = self.stolen or any(STOLEN in line for line in said)
+        self.look_for_theft(said)
         trouble = [line for line in said if 'CHANGED' in line or 'PROBLEM' in line or 'ERROR' in line]
         if run.load(self.home):
             trouble.append('not everything is put back; "run.py restore" goes on')
@@ -376,8 +391,8 @@ class Checker:
         if not self.game:
             return
         try:
-            (self.home / 'logs').mkdir(exist_ok=True)
-            shutil.copyfile(self.game.session.log, self.home / 'logs' / f'{name}.log')
+            self.logs.mkdir(exist_ok=True)
+            shutil.copyfile(self.game.session.log, self.logs / f'{name}.log')
         except OSError as problem:
             self.note(f'{name}: its log could not be kept: {problem}')
 
@@ -385,14 +400,13 @@ class Checker:
         over = [line.split(' over: ', 1)[1] for line in runner.said_by_guard(self.home) if ' over: ' in line]
         return f'the game has gone ({over[-1]})' if over else 'the game has gone'
 
-    def ready(self, script):
+    def ready(self, script, shares):
         """A game with the script's character, at the script's start."""
-        copy = self.copies.get(script.name)
-        holds = None if copy else script.character  # what the game must have been started with
+        holds = None if shares else script.character  # what the game must have been started with
         if self.characters:
-            if self.ours and (self.character != holds or not copy and (self.used or script.own_game or script.fresh)):
+            if self.ours and (self.character != holds or not shares and (self.used or script.own_game or script.fresh)):
                 self.end()
-            if self.ours and copy:
+            if self.ours and shares:
                 self.leave()
             fresh = not self.ours
             if fresh:
@@ -404,19 +418,25 @@ class Checker:
             if script.own_game or script.fresh:
                 self.note(f'{script.name}: it goes on top of what is in your run')
         self.game.alias = None
-        name = copy or script.character
+        name = self.next_name(script.character) if shares else script.character
         if not self.game.has_character(name):
             raise CannotGet(f'the run has no character {name}')
         try:
-            if copy:
-                self.game.choose(copy, len(self.copies))
-                self.game.alias = copy, script.character
+            if shares:
+                self.game.choose(name, len(self.shared.names))
+                self.game.alias = name, script.character
             self.game.reach(script.start, self.note)
         except CannotGet:
             if fresh or not self.ours:
                 raise
             self.end()  # a game of our own that a script left somewhere there is no way back from
-            self.ready(script)
+            self.ready(script, shares)
+
+    def next_name(self, character):
+        """The first copy of it that this game has not played: all are alike, and the list is one step from this one."""
+        name = next(name for name, known in self.free if known == character)
+        self.free.remove((name, character))
+        return name
 
     def leave(self):
         """Saves and leaves the game that the last script played in. A game with no way out is ended."""
@@ -429,92 +449,55 @@ class Checker:
             self.end()
         self.left = time.monotonic() - began
 
-    def one(self, path):
-        """Whether the script passed. What was wrong has been told."""
-        if self.stolen:
-            self.out(f'not run {path.stem}: a game before it took the front from whoever is at the computer, so no other is started')
-            return False
+    def one(self, path, name, shares=False):
+        """'passed', 'failed' or 'not run'. What was wrong has been told. NoGame and GameRunning are for the caller, for
+        another may still play it."""
         try:
-            script = scripts.parse(path.read_text(encoding='utf-8-sig'), path.stem)
+            script = scripts.parse(path.read_text(encoding='utf-8-sig'), name)
         except (OSError, UnicodeError, scripts.Mistake) as problem:
-            self.out(f'FAILED {path.stem}: {problem}')
-            return False
-        began, times, self.left = time.monotonic(), None, 0.0
+            self.out(f'FAILED {name}: {problem}')
+            return 'failed'
+        began, self.left = time.monotonic(), 0.0
         try:
-            self.ready(script)
+            self.ready(script, shares)
             self.used = script.own_game
-            times = self.game, self.game.waited, time.monotonic()
+            waited, ready = self.game.waited, time.monotonic()
             self.game.arrange(script)
             arranged = time.monotonic()
             failed = self.game.play(script)
-            self.keep_log(script.name)
-            game, waited, ready = times
-            ended = time.monotonic()
-            waited = game.waited - waited
-            self.note(f'time {script.name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
+            self.keep_log(name)
+            ended, waited = time.monotonic(), self.game.waited - waited
+            self.played = ended - ready
+            timing = (f'time {name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
                       f'start {ready - began - self.left:.0f}, set-ups {arranged - ready:.0f}, '
                       f'waiting for speech {waited:.0f}, the rest {max(0.0, ended - arranged - waited):.0f}')
         except NotArranged as problem:
-            self.keep_log(script.name)
-            self.out(f'not run {script.name}: the situation did not come about: {problem}')
-            if self.ours:
-                self.end()
-            return False
+            self.keep_log(name)
+            return self.not_run(name, f'the situation did not come about: {problem}')
+        except run.GameRunning:
+            raise
         except (CannotGet, run.Refused) as problem:
-            self.out(f'not run {script.name}: {problem}')
-            if self.ours:
-                self.end()
-            return False
+            return self.not_run(name, problem)
         except (ConnectionError, client.NotThere):
-            self.keep_log(script.name)
-            self.out(f'not run {script.name}: {self.why_gone()}')
-            self.end()
-            return False
+            self.keep_log(name)
+            return self.not_run(name, self.why_gone())
         if not failed:
-            self.out(f'passed {script.name}')
+            self.out(f'passed {name}')
             for text in itertools.chain(*self.game.besides.values()):
                 self.note(f'  also told: {text}')
-            return True
+            self.note(timing)
+            return 'passed'
+        if (why := self.halted()) and (self.home / 'stop').exists():  # the game was ended under it
+            return self.not_run(name, why)
         for line in failed:
             self.out(line)
+        self.note(timing)
         if self.ours:
             self.end()  # the next script gets a game that this one has not touched
-        return False
+        return 'failed'
 
-    def all(self, paths):
-        """Whether all passed and everything was put back."""
-        began = time.monotonic()
-        try:
-            if self.characters and not self.fresh:
-                self.prepare(paths)
-            good = [self.one(path) for path in paths]
-        finally:
+    def not_run(self, name, why):
+        self.out(f'not run {name}: {self.halted() or why}')
+        if self.ours:
             self.end()
-        self.note(f'time all: {time.monotonic() - began:.0f} s for {len(paths)} scripts')
-        return all(good) and self.clean
-
-
-def found(path):
-    """The scripts of a file or a folder, in the order of their names."""
-    path = Path(path)
-    paths = sorted(path.glob('*.txt')) if path.is_dir() else [path]
-    if not paths or not paths[0].is_file():
-        raise run.Refused(f'there is no script in {path}')
-    return paths
-
-
-def check(path, home, saves=None, characters=None, game=None, out=print, note=lambda line: None, desktop='shared', fresh=False):
-    """`saves` None: in the run there is. Else in runs of its own, with each script's prepared character for '', else
-    with the folder or the prepared character named."""
-    paths = found(path)
-    if saves is None:
-        return Checker(home, out=out, note=note).all(paths)
-    if guard.alive(home):
-        raise run.Refused('a run is under way; "run.py stop" ends it, or leave --saves away to check in it')
-
-    def folder(name):
-        return run.character_folder(saves or name, characters)
-    # The run ends with this process, however this one ends.
-    make = lambda: run.Session(game=str(game or run.GAME), until=os.getpid(), desktop=run.desktop_name(desktop))
-    return Checker(home, folder, make, out, note, fresh).all(paths)
-
+        return 'not run'

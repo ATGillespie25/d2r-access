@@ -41,6 +41,7 @@ when you work in their area.
 - `.\test.ps1` runs every suite in parallel; `-Filter <name>` narrows it. Run it after each code change,
   but build first: it tests whatever was built last.
 - [In the background](docs/testing.md#in-the-background): `tools/background_run/run.py` plays the game behind the owner's windows. No need to ask first, but never while the owner is playing.
+  `check <folder> --saves` plays check scripts in copies of the game, with the newest staged build, and needs no install.
 - Log: `<game>\d2rloader\logs\d2r-access.log`. The last `d2r-access loaded.` line starts the latest session.
 - Developer console: Ctrl+grave in game, if `enable_console` is on in the loader's `d2rloader.toml`; it is off in the
   owner's game. Commands start with `access-`; the README lists them.

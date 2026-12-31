@@ -14,6 +14,7 @@ import background_run_tests as base  # takes the stand-in from the command line,
 import check
 import desktop
 import guard
+import lanes
 import roster
 import script as scripts
 import session as run
@@ -79,9 +80,10 @@ class FormatTests(unittest.TestCase):
 
     def test_the_scripts_that_come_with_it(self):
         scripted = Path(check.__file__).parent / 'scripts'
-        paths = check.found(scripted)
+        paths = lanes.found([scripted])
         self.assertEqual(len(paths), 3)
-        situations = check.found(scripted / 'situations')
+        situations = lanes.found([scripted / 'situations'])
+        self.assertEqual(lanes.found([scripted, scripted / 'situations']), paths + situations)
         self.assertEqual(len(situations), 7)
         paths += situations
         for path in paths:
@@ -393,11 +395,15 @@ class CheckTests(base.Folders):
             check.runner.stop(self.home, out=self.said.append)
         super().tearDown()
 
-    def checker(self):
-        def make():
-            self.starts += 1
-            return run.Session(**vars(self.session) | {'token': run.Session().token, 'until': os.getpid(), 'pids': [], 'made': []})
-        return check.Checker(self.home, lambda name: self.home / 'characters' / name, make, self.out.append)
+    def play(self, *texts, desktop_kind='own'):
+        """In the made-up installation, one game at a time. What was told, without the total."""
+        def make(**given):
+            self.starts += 'until' in given
+            return run.Session(**vars(self.session) | {'token': run.Session().token, 'pids': [], 'made': []} | given)
+        self.starts = -1  # one is made only to look whether a game is running
+        good = lanes.play_in_copies(self.scripts(*texts), self.home, game=self.game, characters=self.home / 'characters', out=self.out.append, make_session=make, desktop_kind=desktop_kind)
+        self.assertRegex(self.out.pop() if good else ' '.join((self.out.pop(-2), self.out.pop())), r'^\d+ scripts? in 0 min \d+ s: \d+ passed')
+        return good
 
     def scripts(self, *texts):
         paths = [self.home / f'{place}.txt' for place in range(len(texts))]
@@ -406,7 +412,7 @@ class CheckTests(base.Folders):
         return paths
 
     def test_passes_in_one_game_and_puts_it_back(self):
-        self.assertTrue(self.checker().all(self.scripts(self.ACT, self.ACT)))
+        self.assertTrue(self.play(self.ACT, self.ACT))
         self.assertEqual(self.out, ['passed 0', 'passed 1'])
         self.assertEqual(self.starts, 1)
         self.assertPutBack()
@@ -414,7 +420,7 @@ class CheckTests(base.Folders):
     def test_a_failure_does_not_reach_the_next_script(self):
         texts = (self.ACT + 'queued nothing of the sort\n', HEADER + 'do nothing-such\n', HEADER + 'do act\ninterrupts act\n',
                  self.ACT.replace('play', 'main menu'), self.ACT.replace('claudetest', 'nobody'), 'nonsense', self.ACT)
-        self.assertFalse(self.checker().all(self.scripts(*texts)))
+        self.assertFalse(self.play(*texts))
         self.assertEqual([line for line in self.out if not line.startswith(' ')], [
             'FAILED 0: line 3, "do act": something expected did not come',
             'FAILED 1: line 3, "do nothing-such": the command was not done',
@@ -430,9 +436,9 @@ class CheckTests(base.Folders):
         check.runner.start(self.session, self.home)
         base.write(self.session.folders()['saves'] / 'claudetest.d2s', 'test')
         paths = self.scripts(self.ACT + 'queued nothing of the sort\n', self.ACT)
-        self.assertFalse(check.check(paths[0], self.home, out=self.out.append))
-        self.assertTrue(check.check(paths[1], self.home, out=self.out.append))
-        self.assertEqual(self.out[-1], 'passed 1')
+        self.assertFalse(lanes.play_here(paths[:1], self.home, self.out.append, self.said.append))
+        self.assertTrue(lanes.play_here(paths[1:], self.home, self.out.append, self.said.append))
+        self.assertEqual(self.out[-2], 'passed 1')
         self.assertTrue(guard.alive(self.home), 'a run it did not start goes on')
         check.runner.stop(self.home, out=self.said.append)
         self.assertPutBack()
@@ -440,7 +446,7 @@ class CheckTests(base.Folders):
     def test_set_ups(self):
         given = HEADER + 'given clear\ndo act\ninterrupts act\nqueued something later\n'
         texts = (given, given, HEADER + 'given dead\ndo act\n', HEADER + 'make dead\n', self.ACT)
-        self.assertFalse(self.checker().all(self.scripts(*texts)))
+        self.assertFalse(self.play(*texts))
         self.assertEqual([line for line in self.out if not line.startswith(' ')], [
             'passed 0', 'passed 1',
             'not run 2: the situation did not come about: line 3, "given dead": error: dead did not show; before 0, now 0',
@@ -459,7 +465,7 @@ class CheckTests(base.Folders):
             return real(game, command)
         check.Game.do = do
         self.addCleanup(setattr, check.Game, 'do', real)
-        self.assertFalse(self.checker().all(self.scripts(self.ACT)))
+        self.assertFalse(self.play(self.ACT, desktop_kind='shared'))  # where this thread finds its window
         self.assertTrue(self.out[0].startswith('FAILED 0: line 3, "do act": '), self.out)
         self.assertPutBack()
 

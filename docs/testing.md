@@ -46,9 +46,9 @@ The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session star
 ## In the background
 
 The game can run behind the other windows, silent, and be played by name while somebody else uses the computer. The owner asked for this on 2026-12-30, after a
-live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner). It still
-starts the owner's game, but needs no yes of its own: the owner said on 2026-12-30 not to worry about asking, and that they will say when they don't want it.
-The same goes for installing a build of ours, after a backup. If the game is running, somebody is playing: leave it and try later.
+live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner).
+`run.py start` starts the owner's game, and [check scripts](#check-scripts) play in [test copies](#test-copies) of it. Neither needs a yes of its own: the owner said on 2026-12-30 not to worry about
+asking, and that they will say when they don't want it. The same goes for installing a build of ours, after a backup. If the owner's game is running, they are playing: leave it and try later.
 **With `--desktop shared`, start a run only while the display is off,** which means that nobody is at the computer: that way isn't proven to keep the front. On its own desktop, the default, a run can start at any time.
 
 Seen in the game on 2026-12-30: the title, the menus, entering a level, the scanner, and the stash with its lists. Everything was put back after each run.
@@ -102,7 +102,7 @@ for what the game says unasked, which nothing announces. A settle that does not 
 `[test] settle still waits for equip`, and a script that fails there repeats the line.
 
 **The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
-once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off
+once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints for a run under way, when the display goes on or off
 and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
 
 ### Set-ups by the loader
@@ -167,11 +167,12 @@ A check script holds commands and what the mod should say to each, so that a rou
 
 ```powershell
 python -B tools/background_run/run.py check tools/background_run/scripts
-python -B tools/background_run/run.py check tools/background_run/scripts --saves
+python -B tools/background_run/run.py check tools/background_run/scripts tools/background_run/scripts/situations --saves
 ```
 
-The first plays in the run that `run.py start` began. The second starts and ends games itself. A folder's `.txt` files run in the order of their names.
-It prints `passed <name>` for each that passed. For a failed one it gives the step, what was expected and what came:
+The first plays in the run that `run.py start` began, a folder's `.txt` files in the order of their names. The second starts and ends games itself, several at once in [test copies](#test-copies), and says first
+which build of the mod it plays. It takes any number of scripts and folders, and what comes of a script is printed together once it is over, so the order varies.
+It prints `passed <name>` for each that passed, and at the end the number of each outcome, the time, and the names of those that did not pass. For a failed one it gives the step, what was expected and what came:
 
 ```text
 FAILED 03-stash: line 30, "press tab": more was said than expected
@@ -182,7 +183,7 @@ FAILED 03-stash: line 30, "press tab": more was said than expected
 
 What the mod tells as news, which nobody asked for, never fails a script that doesn't name it: a passed script prints it as `also told: ...`. The mod's log marks it (`[news] ... after <n> ms`). `never` still forbids it.
 
-The exit code is 0 only if every script passed and everything was put back, 1 if one failed or was not run, and 2 if nothing could begin.
+The exit code is 0 only if every script passed and everything was put back, 1 if one failed or was not run, and 2 if nothing could begin, as when the owner is playing.
 
 A script is plain text, one command or expectation to a line. A line starting with `#` is a comment.
 
@@ -223,13 +224,13 @@ these). `<name:this|that>` is one of these and is kept, and `<=name>` in a later
 All else is taken literally, capitals included. What is said while a key is held is expected after its `release`.
 
 **Waiting.** A step waits for the mod to settle. If a phrase or `log` line is still missing, it settles again for as long as the mod said something or opened or shut a window in the last round.
-No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait.
+No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait, and the whole check.
 
 **Where a script starts.** The runner gets there from the title (Space), from the main menu with the cursor on a character (Enter) and from a level with a window open (Escape). It knows no way from a level back to the main
 menu to the title. Then, in a run of its own, it starts a new game; in yours, it says `not run` and why, and goes on with the next script.
 
-**One game for many scripts.** With `--saves` and more than one script, the runner copies in one character for each, made from its prepared one under a name of its own (the name with two letters after
-it; `roster.py`), and reads that name back as the prepared one, so scripts are written for `claudetest` whichever copy they get. Between scripts it saves and leaves by the game's menu and picks the next
+**One game for many scripts.** With `--saves` and more than one script, the runner puts one character for each into every game, made from its prepared one under a name of its own (the name with two letters after
+it; `roster.py`), and reads that name back as the prepared one, so scripts are written for `claudetest` whichever character they get. Between scripts it saves and leaves by the game's menu and picks the next
 copy from the list. What the scripts still share is the process: the shared stash, the settings and whatever the mod holds in memory. A script that starts at the title or says `fresh` gets a game of its
 own, and after a script that failed or a game that ended the rest go on in a new one. `--fresh` gives every script its own, as before; on 2026-12-31 both ways gave the same results on ten scripts, 937 s
 together against 968 s for each alone.
@@ -241,6 +242,26 @@ The scripts in `tools/background_run/scripts/situations` make their own situatio
 run tells the time each script took, on the error output.
 
 The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.
+
+### Test copies
+
+`check --saves` plays in folders of its own, `D:\d2r-test\1` and so on, and leaves the owner's installation alone: it is only read. A copy has hard links to the game's large data files, 8 MB and more, and real
+copies of the rest, 218 MB in half a second. The files of the owner's play, the logs, the loader's `state.json` and the dumps of the code are left out. A copy is made when it is missing and made anew when a file of the owner's game or
+the build of the mod has changed. The code is `copies.py`.
+
+- **A build is tested without installing it.** The mod comes from the newest folder under `C:\temp` that `build.ps1 -GameDir` staged into, or from the one that `--build <folder>` names; `--build installed` takes the one
+  in the owner's game. The first line of the output says which it was and of what time. With several worktrees at work the newest may be another's, so name it when it matters.
+- **A linked file is the owner's own file under a second name,** so nothing may write to it. The game doesn't, as far as seen. The guard compares size and time of the originals after each game and reports a difference as `CHANGED`.
+  Deleting a copy removes only the names. `D:\d2r-test` can go at any time while no test runs; until then, the space of a data file that Steam replaces isn't free.
+- **Scripts are shared out as copies get free** (`sharing.py`): the longest known one first, by the times of earlier checks in `times.json`. A script that needs a game of its own goes before those that share one,
+  and a copy starts another game only if that is sooner than leaving the rest to the others.
+- **`--copies <n>`** sets how many play at once. The default is 4, the most that was tried: it was still the fastest, and no game was slower for it. All 18 scripts took 3 min 0 s with 2 copies, 2 min 14 s with 3 and 1 min 47 s with 4, each at 58 updates a second and 40 or more in the
+  slowest five seconds, about 3 GB of memory a copy (2026-12-31, 32 threads, 64 GB, an RTX 5090). A start takes about 35 s with several at once, and that is what more copies can't shorten.
+- **A copy whose game doesn't start** tries once more and then leaves its scripts to the others. The rest go on, and what nobody could play is `not run`.
+- **While the owner's Diablo runs, no test starts,** also not in the middle of a check. A game counts as the owner's by the path of its program: every one outside `D:\d2r-test`, and one whose path Windows won't tell.
+- `--game <folder>` plays in an installation instead, one game at a time, and so does `--desktop shared` in one test copy. Only one check with `--saves` can be under way.
+
+Each copy has its own run, guard and `guard.log`, in `%LOCALAPPDATA%\d2r-access-test\copy-<n>`. The mod's log of each script is in `logs` beside them. `run.py status`, `stop` and `restore` are for all of them and the owner's installation at once.
 
 ### What it keeps its hands off
 
@@ -266,17 +287,18 @@ The scripts expect the prepared character as it was on 2026-12-30: a paladin of 
 A process of its own, the guard, does all that changes something and undoes it, also when the runner or its terminal is gone. It writes each thing down before doing it, in
 `%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest.
 
-- A `-mod` folder, `d2ra-test`, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
-  VSync is switched off in the first copy, against [the slow pace](engine-facts.md#about-7-updates-a-second), and the frame cap set to 60, the pace of play. All 18 scripts took 6 min 51 s with it and 26 min 22 s before (2026-12-31).
+- A `-mod` folder, `d2ra-test`, or `d2ra-test-<n>` in a test copy, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
+  VSync is switched off in the first copy, against [the slow pace](engine-facts.md#about-7-updates-a-second), and the frame cap set to 60, the pace of play. All 18 scripts took 6 min 51 s with it, one game at a time, and 26 min 22 s before (2026-12-31).
 - A folder `d2r-access\test` beside the mod's own files, for the settings, explored maps and tutorial of the test.
-- The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\d2ra-test`: removed only if they weren't there before.
+- The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\<the mod folder's name>`: removed only if they weren't there before.
+- The folders `mods` and `D2RLoader Backups` in the owner's save folder, if they weren't there. Runs at the same time share them, so `shared.json` says who still needs them, and the last run removes them.
 - The game's sound is muted for the run. Windows remembers a mute when a program ends, so the guard gives it back after the end.
   So never run `run.py start` or `check` under a time limit of the shell: on 2026-12-31 one killed the runner and the guard in the middle, and the game stayed
   muted for the owner. Then move `%LOCALAPPDATA%\d2r-access-test\run.json` aside, start a run and stop it, and look for "unmuted the game" in `guard.log`.
-  To break off a check, end the `run.py check` process first and then `run.py stop`, or it starts the next game.
+  To break off a check, use `run.py stop`, which also keeps it from starting the next game. A check that is killed takes its games with it, and they put everything back.
 
 At the end the owner's saves, the mod's data and the loader's settings are compared with copies made before. A difference is reported, and the copies stay in `before`; nothing is
-overwritten. A run doesn't start if the game is running, if one of its folders is there already, or if the installed build has no test mode.
+overwritten. A run doesn't start if the owner's game is running, if one of its folders is there already, or if the installed build has no test mode.
 
 ### How it is switched on
 
