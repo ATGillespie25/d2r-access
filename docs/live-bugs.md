@@ -15,6 +15,11 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
   right to end so. A fix has to keep shut rooms with the explored ones, in a new version of that file, and only those no way can ever lead to: a river's
   far bank is shut too, seen from this side. Now the line `no way on foot` counts the room's cells seen and open. All seen and none open: safe to keep.
 
+### In menus and windows
+
+- Typing or deleting in the middle of a text reads the whole text again, not just the letter. Read in the code.
+- J on Extensions, in a game's details, says "Extension. Version / Role" twice.
+
 ## Decided by the owner, 2026-12-29
 
 - Other players get no sound of their own; semicolon finds them.
