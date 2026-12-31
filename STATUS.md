@@ -34,10 +34,10 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, built 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
    files are split. What menus say has one owner. Routes go round whoever stands still.
-2. **[Bugs from live play](docs/live-bugs.md):** three small ones, and four questions for the owner. Most fixes of 2026-12-30 are not in the owner's game yet.
+2. **[Bugs from live play](docs/live-bugs.md):** three small ones, and four questions for the owner. The fixes aren't in the owner's game yet.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
-4. [Testing in the background](docs/testing.md), asked for by the owner.
+4. [Testing in the background](docs/testing.md): built, not yet tried in the game.
 
 Waiting for the owner's yes: merging `fork-foundation` into `main`.
 
