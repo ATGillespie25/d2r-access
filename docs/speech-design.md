@@ -616,8 +616,7 @@ for anything but the target, buffs renewing.
   "Typing stopped" when it no longer does, "Out of the text box" after Escape. After Enter the next control is all that is
   said. A letter the box refuses is "Not accepted", an empty paste "Nothing pasted". Unratified.
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
-  With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11". The owner, 2026-12-31: it needn't say "Stash",
-  since the player knows they opened it. The words above still do ([live bugs](live-bugs.md)).
+  With the stash open its tab leads the first words: "Personal. Inventory, items: 11", without "Stash", since the player knows they opened it (the owner, 2026-12-31).
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
   item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.

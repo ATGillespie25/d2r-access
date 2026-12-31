@@ -22,8 +22,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- The stash says "Stash" as it opens, "Stash, Personal. Inventory, items: N", which the owner decided on 2026-12-31 it needn't. The question put to
-  them said it started with the tab; the word was added later that day (`item_lists.cpp`).
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.

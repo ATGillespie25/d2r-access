@@ -478,8 +478,8 @@ int main() {
 		auto crowded = Open(Bagged(Full(), true, Held1x1));
 		Check(crowded.menu.Next(crowded.at, false).kind == MenuLayer::Usable::Kind::NoRoom, "or says there is none");
 
-		Check(Open(Stashed(Some)).heading == "Stash, Personal. Inventory, items: 4", "with the stash open its tab is said first");
-		Check(Open(Stashed(Some, {}, Held1x1)).heading == "Stash, Personal. Inventory, items: 4", "with an item in hand too");
+		Check(Open(Stashed(Some)).heading == "Personal. Inventory, items: 4", "with the stash open its tab is said first");
+		Check(Open(Stashed(Some, {}, Held1x1)).heading == "Personal. Inventory, items: 4", "with an item in hand too");
 		// An empty slot's words are the readers': the slot's name, then "Empty".
 		auto worn = Open(Bagged(Some));
 		(void)worn.Press(Key::NextList);

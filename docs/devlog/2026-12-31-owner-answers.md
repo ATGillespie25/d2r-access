@@ -2,8 +2,8 @@
 
 None of this has been played.
 
-- **The stash needn't say "Stash" as it opens,** since the player knows they opened it. The question said it began with the tab. By the time it was
-  answered the first words had gained "Stash," ahead of the tab, so the code and the answer differ ([live bugs](../live-bugs.md)).
+- **The stash needn't say "Stash" as it opens,** since the player knows they opened it. It opens with the tab, "Personal. Inventory, items: 11".
+  Moving left from the inventory still says "Stash, Personal": there it names the list one has come to.
 - **The Ctrl+Numpad scanner keys are removed.** Page Up, Page Down and both with Ctrl do the same in play. A binding the loader saved for them is
   ignored, as for any action no longer registered.
 - **Townsfolk are not named in passing** ([speech design](../speech-design.md), 10.8), arriving in town included: it is the same announcement, with the

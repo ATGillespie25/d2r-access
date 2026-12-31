@@ -10,7 +10,7 @@ do jump-object-next
   interrupts Your Private Stash, <direction>, <n>
 
 do act
-  interrupts Stash, Personal. Inventory, items: <n>. Cracked Javelin. Quantity: <n> of <n>
+  interrupts Personal. Inventory, items: <n>. Cracked Javelin. Quantity: <n> of <n>
 
 # Down and up in the inventory.
 press down

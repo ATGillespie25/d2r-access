@@ -33,4 +33,3 @@ a player's ear in [live checks](live-checks.md).
 
 - Merging `fork-foundation` into `main`.
 - A look at decisions 73 to 83 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
-- The questions at the end of [live bugs](live-bugs.md).
