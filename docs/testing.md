@@ -86,6 +86,68 @@ These are the commands. Every one is answered when it is over, and a test should
 once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off
 and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
 
+### Check scripts
+
+A check script holds commands and what the mod should say to each, so that a routine check takes minutes and only what differed needs looking at.
+
+```powershell
+python -B tools/background_run/run.py check tools/background_run/scripts
+python -B tools/background_run/run.py check tools/background_run/scripts --saves
+```
+
+The first plays in the run that `run.py start` began. The second starts and ends games itself, and copies in each script's prepared character. A folder's `.txt` files run in the order of their names.
+It prints `passed <name>` for each that passed. For a failed one it gives the step, what was expected and what came:
+
+```text
+FAILED 03-stash: line 30, "press tab": more was said than expected
+  expected: interrupts Belt
+  came: interrupts Belt
+  came, not expected: queued Key 1, Empty
+```
+
+The exit code is 0 only if every script passed and everything was put back, 1 if one failed or was not run, and 2 if nothing could begin.
+
+A script is plain text, one command or expectation to a line. A line starting with `#` is a comment.
+
+```text
+start main menu
+character claudetest
+
+press enter
+  interrupts Loading
+  queued Rogue Encampment
+  queued <any>, <direction>, <n>
+
+until playing=1 loading=0
+```
+
+It first says where it starts (`start title`, `start main menu` or `start play`) and which character it needs (`character <name>`). The commands are those of the table above, and one more:
+`until <words of the status>` settles until the status has them all. Do not write `settle` after `do` or `press`: the runner sends it, and judges the step when the mod is at rest.
+
+After a command stand its expectations:
+
+- `interrupts <phrase>`, `queued <phrase>`: the whole phrase, spoken that way. `says <phrase>`: either way. Phrases must come in the order written.
+- `allow <phrase>`: may also be said, any number of times. **Anything said that is neither expected nor allowed fails the step**, for doubled lines are a common fault of this mod. `allow <any>` switches that off.
+- `log <text>`: some line of the mod's log contains it, spoken or not: `log command="OpenPanel" text="BankExpansionLayout"`.
+- `never <text>`: no line of the step contains it.
+- `answer <text>`: the command's answer contains it. Without this, `error`, `refused` and `not taken` fail the step, so `answer refused` tests a refusal.
+
+`allow` and `never` written before the first command hold for every step. What varies is written `<n>` (a number), `<direction>` (up, down left and the others), `<any>` (a name, or anything) or `<Personal|Shared>` (one of
+these). All else is taken literally, capitals included. What is said while a key is held is expected after its `release`.
+
+**Waiting.** A step waits for the mod to settle. If a phrase or `log` line is still missing, it settles again for as long as the mod said something or opened or shut a window in the last round.
+No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait.
+
+**Where a script starts.** The runner gets there from the title (Space), from the main menu with the cursor on a character (Enter) and from a level with a window open (Escape). It knows no way from a level back to the main
+menu, or from there to the title. Then, in a run of its own, it starts a new game; in yours, it says `not run` and why, and goes on with the next script. After a failed script, a run of its own is ended too, so that the next
+starts fresh.
+
+**Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
+game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
+
+The scripts in `tools/background_run/scripts` were written from one run of 2026-12-30 and expect its character: a paladin of level 5 with a corpse in the camp and its javelins, bolts and arrows in the inventory. **They have not been
+played in the game yet.**
+
 ### What it keeps its hands off
 
 - **No real click, wheel or key is ever sent**, by any route. What the mod would do with one goes to the game's window alone or is left out, and the log then says
@@ -121,8 +183,7 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
 
 ### Still wanted
 
-- **Scripts with the lines expected.** In the first 37 minutes of the live run of 2026-12-30, 44% of the time was silences of over 5 seconds in the mod's log. Many were probably
-  the assistant deciding on its next step, though quiet walking counts too. An assistant is only needed for what fails and for what is new.
+- **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
 - **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
 
