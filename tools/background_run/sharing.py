@@ -38,6 +38,10 @@ class Queue:
         self.sharers = {}  # copy whose game is one that scripts share: when it should be done with its job
         self.changed = threading.Condition()
 
+    def expect(self, copy, seconds):
+        """This copy has a game that scripts share from the start, and it is ready after so long."""
+        self.sharers[copy] = self.clock() + seconds
+
     def take(self, copy, shares=False, running=False):
         """The next job for this copy, or None. `running`: it has a game, and with `shares` one that scripts share. With
         a game running, None says that there is nothing for that game: end it and ask again. Without one, all is over;

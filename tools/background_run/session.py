@@ -54,6 +54,9 @@ class Session:
     copy: int = 0                              # which test copy it plays in; 0 for the owner's installation
     copies: str = str(COPIES)                  # the folder of all test copies
     until: int = 0                             # a process whose end ends the run; 0 for none
+    warm: bool = False                         # kept loaded between checks (warm.py)
+    build: str = ''                            # the folder that a warm one's build of the mod came from
+    built: float = 0                           # and when that was built
     made: list = field(default_factory=list)   # keys of folders()
     there: list = field(default_factory=list)  # the loader's backups, if they were there before and stay
     pids: list = field(default_factory=list)
@@ -92,7 +95,7 @@ class Session:
         at once may need the same: `_shared_folders`."""
         return [Path(self.game) / 'mods', Path(self.saves) / 'mods', self.backups.parent]
 
-    def owners(self):
+    def must_stay(self):
         """What a run must leave as it was: name, folder, and what tells the parts of it that are a run's own. In the
         save folder those are of every run, for others may come and go meanwhile."""
         shared = [Path(self.saves) / 'mods', self.backups.parent]
@@ -103,11 +106,14 @@ class Session:
     def of_its_folder(self, running):
         return {pid for pid, path in running.items() if path and Path(path).is_relative_to(self.program_folder)}
 
+    def owners(self, running):
+        """Those of `running`, {pid: path of the program or None}, that are the owner's: every game that isn't in a test
+        copy, and one whose path Windows won't tell."""
+        return {pid for pid, path in running.items() if path is None or not Path(path).is_relative_to(self.copies)}
+
     def in_the_way(self, running):
-        """Those of `running`, {pid: path of the program or None}, beside which this run may not start: another in its own
-        folder, and every game that isn't in a test copy, for that is the owner's."""
-        return {pid for pid, path in running.items()
-                if path is None or Path(path).is_relative_to(self.program_folder) or not Path(path).is_relative_to(self.copies)}
+        """Those of `running` beside which this run may not start: another in its own folder, and the owner's."""
+        return self.owners(running) | self.of_its_folder(running)
 
 
 def desktop_name(asked):
@@ -127,23 +133,23 @@ def save(session, home):
     """All of it or nothing: a reader never meets half a file."""
     new = Path(home) / 'run.json.new'
     new.write_text(json.dumps(asdict(session), indent=1), encoding='utf-8')
-    _shared(lambda: os.replace(new, Path(home) / 'run.json'))
+    patiently(lambda: os.replace(new, Path(home) / 'run.json'))
 
 
 def load(home):
     try:
-        return Session(**json.loads(_shared(lambda: (Path(home) / 'run.json').read_text(encoding='utf-8'))))
+        return Session(**json.loads(patiently(lambda: (Path(home) / 'run.json').read_text(encoding='utf-8'))))
     except FileNotFoundError:
         return None
 
 
 def forget(home):
-    _shared(lambda: (Path(home) / 'run.json').unlink(missing_ok=True))
+    patiently(lambda: (Path(home) / 'run.json').unlink(missing_ok=True))
 
 
-def _shared(use):
-    """The guard and the runner both use run.json, and Windows refuses the one while the other has it open, which is for
-    a moment. Refused this often, it is something else."""
+def patiently(use):
+    """For a file that two programs use, such as run.json by the guard and the runner: Windows refuses the one while the other
+    has it open, which is for a moment. Refused this often, it is something else."""
     for _ in range(200):
         try:
             return use()
@@ -230,7 +236,7 @@ def keep_copies(session, home):
         os.replace(old, Path(home) / f'before-{int(old.stat().st_mtime)}')
     half = Path(home) / 'before.half'
     shutil.rmtree(half, ignore_errors=True)
-    for name, root, ours in session.owners():
+    for name, root, ours in session.must_stay():
         (half / name).mkdir(parents=True)
         for file in list(_files(root, ours)):
             to = half / name / file
@@ -243,7 +249,7 @@ def changed(session, home):
     """The owner's files that are not what they were, as 'name: file'. None are put back by themselves: something else
     may have had a reason to write them."""
     different = []
-    for name, root, ours in session.owners():
+    for name, root, ours in session.must_stay():
         kept = Path(home) / 'before' / name
         before, after = set(_files(kept)), set(_files(root, ours))
         different += [f'{name}: {file}' for file in sorted(before | after)
@@ -297,8 +303,9 @@ def _remove_made(folder):
         raise Refused(f'{folder} does not bear the mark of a run, so it was left')
 
 
-def undo(session, home, say):
-    """Takes away what prepare made and what the game added to it. The game must be over. Safe to repeat."""
+def undo(session, home, say, owner_plays=False):
+    """Takes away what prepare made and what the game added to it. The game must be over. Safe to repeat. Gives back which
+    of the owner's files have changed. With `owner_plays` their own game runs, and what that may have written is only said."""
     for key in list(session.made):
         folder = session.folders()[key]
         if folder.exists():
@@ -312,10 +319,14 @@ def undo(session, home, say):
     _leave(session, home, say)
     if not (Path(home) / 'before').exists():
         return []  # it never came to changing anything, or this is the second time
-    different = changed(session, home) + copies.touched(session.game)
+    different, linked = changed(session, home), copies.touched(session.game)
+    unsure = different if owner_plays else []
+    if unsure:
+        say(f'the owner\'s own game has started and may have written these: {", ".join(unsure)}. As they were: {Path(home) / "before"}')
+    different = linked if unsure else different + linked
     for file in different:
         say(f'CHANGED during the run, {file}. As it was: {Path(home) / "before"}')
-    if not different:
+    if not different and not unsure:
         shutil.rmtree(Path(home) / 'before', ignore_errors=True)
         say("the owner's saves, the mod's data and the loader's settings are byte for byte what they were"
             + ("; the owner's game files that the copy has links to have their size and time" if session.copy else ''))

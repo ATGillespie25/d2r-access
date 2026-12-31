@@ -34,6 +34,8 @@ _open = bind(kernel32, 'OpenProcess', W.HANDLE, W.DWORD, W.BOOL, W.DWORD)
 _close = bind(kernel32, 'CloseHandle', W.BOOL, W.HANDLE)
 _wait = bind(kernel32, 'WaitForSingleObject', W.DWORD, W.HANDLE, W.DWORD)
 _program = bind(kernel32, 'QueryFullProcessImageNameW', W.BOOL, W.HANDLE, W.DWORD, W.LPWSTR, C.POINTER(W.DWORD))
+_exit_code = bind(kernel32, 'GetExitCodeProcess', W.BOOL, W.HANDLE, C.POINTER(W.DWORD))
+_times = bind(kernel32, 'GetProcessTimes', W.BOOL, W.HANDLE, C.c_void_p, C.c_void_p, C.c_void_p, C.c_void_p)
 _terminate = bind(kernel32, 'TerminateProcess', W.BOOL, W.HANDLE, W.UINT)
 _snapshot = bind(kernel32, 'CreateToolhelp32Snapshot', W.HANDLE, W.DWORD, W.DWORD)
 _key = bind(user32, 'GetAsyncKeyState', W.SHORT, C.c_int)
@@ -51,6 +53,7 @@ HWND_BOTTOM = W.HWND(1)
 STAY_PUT = 0x1 | 0x2 | 0x10 | 0x200 | 0x4000
 SYNCHRONIZE, PROCESS_TERMINATE, PROCESS_QUERY_LIMITED_INFORMATION = 0x100000, 0x1, 0x1000
 VK_SHIFT, VK_TAB, VK_MENU = 0x10, 0x09, 0x12
+STILL_ACTIVE = 259  # what GetExitCodeProcess gives for a process that hasn't begun to end
 DIALOG = '#32770'  # the class of every message box
 
 
@@ -85,9 +88,10 @@ def processes():
     return found
 
 
-def named(names):
-    """The processes with one of these file names, given in lower case."""
-    return {pid for pid, _, name in processes() if name.lower() in names}
+def named(names, everything=None):
+    """The processes with one of these file names, given in lower case. `everything` is what processes() gave, for one who
+    looks often and asks more than one thing of it."""
+    return {pid for pid, _, name in everything or processes() if name.lower() in names}
 
 
 def program(pid):
@@ -101,19 +105,20 @@ def program(pid):
     return path.value if found else None
 
 
-def programs(names):
+def programs(names, everything=None):
     """{pid: path of the program} of the processes with one of these file names. None is the path of one that Windows says
-    nothing of, but not of one that ended while we asked."""
-    found = {pid: program(pid) for pid in named(names)}
+    nothing of, but not of one that has ended or is about to: a large game takes 40 to 110 ms to go (2026-12-31), is listed
+    until then, and has no path any more."""
+    found = {pid: program(pid) for pid in named(names, everything)}
     if None in found.values():
         still = named(names)
-        found = {pid: path for pid, path in found.items() if path or (pid in still and not ended(pid))}
+        found = {pid: path for pid, path in found.items() if path or (pid in still and not ended(pid) and not ending(pid))}
     return found
 
 
-def family(known, names):
+def family(known, names, everything=None):
     """Those of `known` that still run, and what they started, as long as it has one of the names."""
-    everything = processes()
+    everything = everything or processes()
     found = {pid for pid, _, name in everything if pid in known and name.lower() in names}
     parents = set(known)
     while True:
@@ -132,6 +137,41 @@ def ended(pid):
     result = _wait(handle, 0)
     _close(handle)
     return result == 0
+
+
+def began(pid):
+    """When this process was started, on a clock that is good for comparing only; None if Windows doesn't say."""
+    handle, times = _open(PROCESS_QUERY_LIMITED_INFORMATION, False, pid), [C.c_ulonglong() for _ in range(4)]
+    if not handle:
+        return None
+    known = _times(handle, *(C.byref(each) for each in times))
+    _close(handle)
+    return times[0].value if known else None
+
+
+def ancestors(pid):
+    """(pid, file name) of the process that started this one, of the one that started that, and so on. It ends where one of
+    them is gone: its number may be another's by now, which shows in that one being younger."""
+    everything = {each: (parent, name) for each, parent, name in processes()}
+    found, since = [], began(pid)
+    while pid in everything:
+        parent = everything[pid][0]
+        when = began(parent) if parent in everything else None
+        if when is None or since is None or when > since:
+            break
+        found.append((parent, everything[parent][1]))
+        pid, since = parent, when
+    return found
+
+
+def ending(pid):
+    """Whether this process has its exit code already, though it may not have gone yet."""
+    handle, code = _open(PROCESS_QUERY_LIMITED_INFORMATION, False, pid), W.DWORD(STILL_ACTIVE)
+    if not handle:
+        return False
+    _exit_code(handle, C.byref(code))
+    _close(handle)
+    return code.value != STILL_ACTIVE
 
 
 def terminate(pid):
