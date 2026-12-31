@@ -8,8 +8,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **The character stops on the way** on a long walk up to something: 148 ms in the middle, several times. What is left of the sluggishness the owner reported on 2026-12-31, with the time the voice takes to
-  start, which isn't measured. [The rest](answer-times.md) is mended.
 - H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere. The cause: 73 of
   that map's 84 rooms were explored in an earlier game, which is kept on disk, and the other 11 are the column at its right edge (x 5380) with no way
   in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is

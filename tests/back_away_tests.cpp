@@ -109,6 +109,7 @@ struct Chase {
 		AutoWalk::Settings settings;
 		settings.layer = Layer::Movement;
 		settings.headwayMs = 0;
+		settings.againBlocks = settings.atOnce = false; // as steer_service has them
 		if (Struck()) return;
 		if (!walker.Active()) walker.Start();
 		const auto walked = walker.Tick(world, turn.way->leg, now, settings, -1, !running);

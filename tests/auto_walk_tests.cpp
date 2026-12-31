@@ -177,8 +177,9 @@ int main() {
 		Check(walker.Tick(world, path, 1400, settings, -1, true).event == Event::Order, "for so long, and no longer");
 		World gone = world;
 		gone.player.x += 3;
-		Check(walker.Tick(gone, path, 1600, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1650, "no faster than orders may be");
-		Check(walker.Tick(gone, path, 1650, settings, -1, true).event == Event::Order, "but as soon, once it went and is seen to stand");
+		Check(walker.Tick(gone, path, 1410, settings, -1, true).event == Event::Order, "once it went and is seen to stand, at once");
+		Check(walker.Tick(gone, path, 1420, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1810,
+			"pinned there, it has not set out again, and no order goes out at every look");
 		Check(walker.Tick(gone, path, 1700, settings).event == Event::None, "one not seen to stand is left to it");
 		for (uint64_t now = 1700; now < 9700; now += 50) walker.Lose(now);
 		const auto after = walker.Tick(world, path, 9700, settings);
@@ -188,6 +189,42 @@ int main() {
 		while (last != Event::Blocked && now < 30000) last = walker.Tick(world, path, now += 50, settings, -1, true).event;
 		Check(last == Event::Blocked, "ground that is refused to a character free to act is still blocked");
 		Check(now - 9700 + 700 >= settings.stallMs * settings.stallOrders, "after the full patience, the blows left out");
+	}
+	{
+		// Pinned: it went a little and stands for good. One order at once, then no more than to one that never set out.
+		const World world = Field({20, 60});
+		World pinned = world;
+		pinned.player.x += 2;
+		const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
+		AutoWalk::Walker walker;
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings);
+		std::vector<uint64_t> orderedAt;
+		Event last = Event::None;
+		for (uint64_t now = 1007; now < 4000 && last != Event::Blocked; now += 7) {
+			last = walker.Tick(pinned, path, now, settings, -1, true).event;
+			if (last == Event::Order) orderedAt.push_back(now);
+		}
+		// About 290 updates: one order at once, then every `unstartedMs`, and the stall's own.
+		Check(!orderedAt.empty() && orderedAt.front() == 1007, "one at once");
+		Check(orderedAt.size() <= 7, "and not one at every update");
+		Check(last == Event::Blocked, "and it ends blocked");
+	}
+	{
+		// A corner of short legs: at each it stands one update and no longer.
+		for (const uint64_t step : {7, 16, 33}) {
+			World world = Field({20, 60});
+			AutoWalk::Walker walker;
+			walker.Start();
+			uint64_t now = 1000;
+			(void)walker.Tick(world, {{22, 60}}, now, settings);
+			for (int leg = 1; leg <= 5; ++leg) {
+				now += step;
+				world.player = {20.0 + 2 * leg, 60};
+				const std::vector<Position> next{{22.0 + 2 * leg, 60}};
+				Check(walker.Tick(world, next, now, settings, -1, true).event == Event::Order, "a short leg is followed at once");
+			}
+		}
 	}
 	{
 		// Slow progress is progress: no block while ground is covered.

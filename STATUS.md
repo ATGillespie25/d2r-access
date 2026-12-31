@@ -23,7 +23,7 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
 - **Testing behind the owner's windows, 2026-12-31:** 19 scripts play in up to seven copies of the game, which all worktrees share by
   turns, in about a minute. All pass but one that [often fails](docs/live-bugs.md). They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
-  weapon swap and the blow; long walks still stop on the way. Played by scripts, not yet heard.
+  weapon swap and the blow; long walks go on without stopping. Played by scripts, not yet heard.
 - **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.

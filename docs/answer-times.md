@@ -131,6 +131,25 @@ In the unit tests the blow goes out within two updates of being in reach, at 7, 
   the middle, and up to 12 walk orders go out where 4 were the most before.
 - **Out of reach** is told as before, after 3.3 to 5.5 s. Both builds walked in circles there.
 
+**The stops and the circle,** 2026-12-31. The first try did not take the stops out: the look came as soon as the character stood, and the walker answered it with
+nothing till its 250 ms between orders were over. The wait had only moved. Now one that went and then stands is ordered at once, and a walk that comes round
+[to the same short order](keyboard-play.md#barricades-refused-steps-and-circling-walks) is blocked. Before and after, one game at a time, 60 updates a second:
+`measure/18-long-walks` five times, and `measure/16-step-off` nine times, which circles before its fifth enemy. `answer_times.py --walks`; milliseconds, middle / worst.
+
+| What | Before | After |
+|---|---|---|
+| A stop, long walks | 77 / 220 | 17 / 19 |
+| A stop, step-off | 99 / 302 | 16 / 236 |
+| Circle: to the next word | 3254 / 5670 | 1787 / 3620 |
+| Circle: to the end | 5954 / 7584 | 3617 / 3620 |
+| Circle: walk orders | 17 to 27 | 12 to 15 |
+| Orders on a long walk | up to 10 | up to 5 |
+
+- There were 33 stops on the long walks before and 30 after, each now one update.
+- **The 236 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before. Not mended.
+- **One play of nine** walked another circle, every order ending where it was asked, so no pair came back short: "Out of reach" at 3.6 s, by `wanderMs`.
+- The 8 subtile walk down ended in its blow after 600 in the middle, 500 before, a few plays each. Not explained; the other five walks were as fast or faster.
+
 ### The cost of a look
 
 Why not everything is read in every update: nearly all of a look is the map of the ground. Milliseconds for one, at 60 updates a second with few monsters about; an update has 16.7 there and 6.9 at 144.

@@ -96,8 +96,11 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 			return step;
 		} else before->left = left;
 	}
-	const bool due = !ordered_ || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
-	const bool stands = standing && (now < orderMs_ || now - orderMs_ >= Interval(settings));
+	// One that went and now stands has nothing left to interrupt: no interval. Its next order clears `setOut_`, so
+	// a pinned character still gets no order at every update.
+	const bool gone = settings.atOnce && standing && setOut_;
+	const bool due = !ordered_ || gone || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
+	const bool stands = gone || (standing && (now < orderMs_ || now - orderMs_ >= Interval(settings)));
 	const bool obstructed = ordered_ && (std::exchange(renew_, false)
 		|| (settings.layer == CollisionWorld::Layer::Movement && !Straight(world, world.player, order_, settings.layer)));
 	const bool stalled = ordered_ && now >= anchorMs_ && now - anchorMs_ >= settings.stallMs;

@@ -13,7 +13,8 @@ Unit tested, and measured in the background as a host. Not heard, and nothing wa
 
 1. F on an enemy that stands behind something, so that the game will not walk the way there: within a few seconds "Blocked, going round", or "Out of reach" and its
    name. The character does not walk to and fro in silence.
-2. A crowd, a doorway with somebody in it, and an enemy that runs off: no "Blocked, going round" or "Out of reach" where there was a way.
+2. A long walk up to an enemy or a chest, round corners: the character goes on without halting on the way.
+3. A crowd, a doorway with somebody in it, and an enemy that runs off: no "Blocked, going round" or "Out of reach" where there was a way.
 
 ## The faster build, 2026-12-31
 

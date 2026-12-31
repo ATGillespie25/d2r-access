@@ -94,6 +94,7 @@ std::function<Position(Position)> gamesPath; // where the game's own path for an
 uint64_t lagMs = 0; // from an order to the character setting out: a guest's line
 std::optional<std::pair<uint64_t, Position>> onItsWay;
 std::vector<uint64_t> orderedAt;
+std::vector<bool> stoodBefore; // of each order: the character stood when it was given
 int stoodOnTheWay = 0; // updates in which it neither walked nor struck, since it first moved
 int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
 std::vector<Foe> foes;
@@ -144,6 +145,7 @@ bool MoveTo(Position cell, bool, bool) {
 	if (gamesPath) cell = gamesPath(cell);
 	++orders;
 	orderedAt.push_back(now);
+	stoodBefore.push_back(!moving);
 	if (now < actingUntil) ++dropped;
 	else if (lagMs) { if (!onItsWay) onItsWay = {now + lagMs, cell}; }
 	else heading = cell;
@@ -320,6 +322,7 @@ void NewGame() {
 	lagMs = 0;
 	onItsWay.reset();
 	orderedAt.clear();
+	stoodBefore.clear();
 	foes.clear();
 	dead.clear();
 	strikes.clear();
@@ -524,7 +527,8 @@ void AtAnyPace() {
 		Check(RunOut(8000) && strikes.size() == 1 && dropped == 0, "one blow, and no order is lost" + where);
 		Check(strikes[0].waited <= 2 * step, "within two updates of being there" + where);
 		for (size_t i = 1; i < orderedAt.size(); ++i)
-			Check(orderedAt[i] - orderedAt[i - 1] >= AutoWalk::Settings{}.orderIntervalMs, "orders keep their distance" + where);
+			Check(orderedAt[i] - orderedAt[i - 1] >= AutoWalk::Settings{}.orderIntervalMs || stoodBefore[i],
+				"orders keep their distance, except where the character stood in between" + where);
 		Check(orders <= 8, "and are few" + where);
 		if (!lag && step < 100) Check(stoodOnTheWay <= 1, "without standing on the way" + where);
 	}

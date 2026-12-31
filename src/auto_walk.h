@@ -19,7 +19,7 @@ struct Settings {
 	CollisionWorld::Layer layer = CollisionWorld::Layer::Terrain; // S and a retreat test live blockers as well as terrain
 	double reach = 20;  // the farthest an order is given from the player
 	double renew = 6;   // a new order once the player is this near the last one
-	uint64_t orderIntervalMs = 250; // orders are never given faster than this
+	uint64_t orderIntervalMs = 250; // to a character on its way, orders are given no faster than this
 	// GUESS: nor is one given again this soon to a character that hasn't moved since it: a guest's may still be on its way, and
 	// nothing tells it from one the game dropped.
 	uint64_t unstartedMs = 400;
@@ -44,6 +44,8 @@ struct Settings {
 	// A loop is known by its coming round: the same order ending short on the same cell a second time, the way left no
 	// shorter by `wanderSteps`, is blocked. The lap covers ground, so no stall sees it. Off for S, which has its own refusals.
 	bool againBlocks = true;
+	// A character that went and now stands is ordered at once, with no interval. Off for S, which keeps to the interval.
+	bool atOnce = true;
 };
 
 // Whether the body walks from one cell to the other in a straight line.
@@ -72,7 +74,7 @@ public:
 	// the caller as often as it likes; an empty one gives no order. `remaining`
 	// is the whole walk's length in steps when `path` is only its first leg.
 	// `standing`: the character is seen to stand, free to act, so the last order was dropped or is carried
-	// out: it is given again as soon as orders may be, not only after a stall.
+	// out: the next is given at once if it has moved since that order, after `unstartedMs` if not, and not only after a stall.
 	Step Tick(const CollisionWorld::World& world, const std::vector<Position>& path, uint64_t now, const Settings& settings,
 		double remaining = -1, bool standing = false);
 	// The character cannot act now, in the middle of a blow say, when the game drops an order. That time
@@ -81,7 +83,8 @@ public:
 	// Somebody has come to stand on the way to the last order: the next Tick may give another at once.
 	void Renew() { renew_ = true; }
 	bool Ordered() const { return ordered_; }
-	// From when on it may give one again to a character that stands; 0 before the first.
+	// From when on an order may be due with nothing changed; 0 before the first. One that went and stands is due already,
+	// and the look that sees it stand gives the order.
 	uint64_t OrderFrom(const Settings& settings) const { return ordered_ ? orderMs_ + Interval(settings) : 0; }
 	Position LastOrder() const { return order_; }
 private:

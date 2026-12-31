@@ -270,6 +270,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	walking.layer = CollisionWorld::Layer::Movement;
 	walking.headwayMs = 0; // there is no end to come nearer to
 	walking.againBlocks = false; // nor one order to come round to: it has its own refusals
+	walking.atOnce = false;
 	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking, -1, g_hold.Standing());
 	g_hold.At(scene.world.player);
 	if (walked.event == AutoWalk::Event::Blocked) {
