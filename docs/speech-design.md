@@ -18,9 +18,8 @@ a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's 
 the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 A changed value alone in the settings list (10.7).
 
-**Written here and not built yet,** the speech fixes of 2026-12-30: the player's own voiced lines (8), which
-nothing yet tells apart from a line of chat; and the wording of
-decisions 55 and 56, with the loot filter's count (10.1).
+**Written here and not built yet,** of the speech fixes of 2026-12-30: the player's own voiced lines (8), which
+nothing yet tells apart from a line of chat.
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
@@ -513,7 +512,7 @@ for anything but the target, buffs renewing.
 - **The heartbeat** at 25 percent stays, since it works at any speech rate.
 - **Mana:** falling through 20 is news, "Mana 18", rearmed at 30. Casting empties it by design.
 - **Mercenary:** falling through 25 is news, "Mercenary 22", then "Dead, Mercenary."
-- **Asked:** "Life 23, 47 of 203." The full report adds effects, stamina if not full, and the mercenary. When the orb can't be read: "Life
+- **Asked:** "Life 23, 47 of 203." The full report adds, in this order: effects, broken or low gear, ammunition, stamina if not full, the mercenary, minions, running skills and experience. When the orb can't be read: "Life
   unknown", then what to switch on.
 - **Effects:** "Poisoned", "Frozen", "Stunned". A curse is its name alone. Endings are digest, or in verbose
   "Ended, Amplify Damage."

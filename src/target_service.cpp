@@ -100,6 +100,9 @@ void SayStart(const EntityModel::Entity& entity) {
 }
 
 std::string OutcomeText(const EntityModel::Entity& entity, const char* format) {
+	// Ground not explored yet has no name worth hearing: "Arrived" alone.
+	const auto& strings = Strings::Current();
+	if (format == strings.walkArrived && entity.category == EntityModel::Category::UnexploredRoom) return strings.arrived;
 	return JustNamed(entity) ? Phrase::Bare(format) : Phrase::Formatted(format, Play::NameOf(entity));
 }
 void NoteOutcome(const EntityModel::Entity& entity, const char* format, News::Kind kind) {

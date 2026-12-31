@@ -84,6 +84,7 @@ UiText::Snapshot Menu() {
 }
 }
 
+namespace D2RAccess::ClickWords { bool Keyboard() { return false; } }
 std::string levelName; // as the level table has it; empty when unreadable
 namespace D2RAccess::NativeEntities { std::string LevelName(uint32_t) { return levelName; } }
 namespace D2RAccess::NativeUi {

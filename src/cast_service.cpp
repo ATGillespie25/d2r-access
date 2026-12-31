@@ -111,7 +111,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		target.name.c_str(), target.position.x, target.position.y, world.player.x, world.player.y, outcome, aim.aim.x, aim.aim.y,
 		aim.aim.x - world.player.x, aim.aim.y - world.player.y, Distance(aim.aim, target.position), Distance(world.player, target.position));
 	const std::string name = way ? target.name : Play::NameOf(target);
-	if (aim.outcome == Outcome::Close) { ScreenReader::Speak(Format(strings.teleportClose, name.c_str()), true); return false; }
+	if (aim.outcome == Outcome::Close) { ScreenReader::Speak(name + strings.listSeparator + strings.scanAdjacent, true); return false; }
 	if (aim.outcome == Outcome::NoGround) {
 		ScreenReader::Speak(Format(way ? strings.walkBlocked : strings.teleportNoGround, name.c_str()), true);
 		return false;
@@ -119,7 +119,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken(way ? NativeSkillBar::SkillName(skill) : name);
 	HopWatch::Cast(world.player, aim.aim, "toward " + target.name);
 	const std::string cast = NativeSkillBar::SkillName(skill);
-	ActWatch::StartHop(state, cast, skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, cast.c_str()), world.player, now);
+	ActWatch::StartHop(state, cast, Format(strings.outcomeRefused, cast.c_str()), world.player, now);
 	return true;
 }
 }
@@ -130,7 +130,7 @@ bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
 		return NativeActions::SkillOn(hand, Unit::Monster, *corpse) || NotTaken(NativeSkillBar::SkillName(skill));
 	}
 	AsyncLog::InfoF(g_context, "[keyboard] skill %d: no usable corpse on screen", skill);
-	ScreenReader::Speak(Format(Strings::Current().usableCorpses, 0), true);
+	ScreenReader::Speak(Strings::Current().noCorpses, true);
 	return false;
 }
 

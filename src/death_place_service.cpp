@@ -52,8 +52,9 @@ std::vector<EntityModel::Entity> Landmarks(uint32_t seed, int level, CollisionWo
 	const auto step = DeathPlace::NextStep(level, death->level, known, player);
 	if (!step) return {};
 	auto entity = step->landmark;
-	entity.name = DeathPlace::StepName(*step, death->level, NativeEntities::LevelName(static_cast<uint32_t>(death->level)),
-		NativeEntities::LevelName(static_cast<uint32_t>(step->next)), strings);
+	const auto next = NativeEntities::LevelName(static_cast<uint32_t>(step->next));
+	// A way out is called after where it leads, as the scanner's exit keys have it.
+	entity.name = DeathPlace::StepName(*step, step->waypoint || next.empty() ? step->landmark.name : next, next, strings);
 	entity.nameKey.clear(); // composed, not a game string
 	entity.category = EntityModel::Category::Corpse;
 	return {entity};

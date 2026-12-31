@@ -10,6 +10,7 @@
 #include "map_survey_service.h"
 #include "movement_service.h"
 #include "native_rooms.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -96,13 +97,17 @@ bool InOrder(const Lifecycle& state, std::vector<Landmark>& found, KnownGround::
 }
 
 // Everything of the kind, nearest first but for the player's own death; false when the world could not be read.
-bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
+// `hidden`: how many of the kind the loot filter keeps out of it.
+bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found, int& hidden) {
 	if (kind == Kind::Enemy) return Enemies(state, found);
 	std::vector<Landmark> known;
 	if (!MapSurveyService::Known(known)) return false;
 	const bool filter = kind == Kind::Loot && GroundItems::LootFilter::Active();
-	for (auto& landmark : known)
-		if (Jump::Offers(kind, landmark.entity) && !(filter && landmark.entity.filtered)) found.push_back(std::move(landmark));
+	for (auto& landmark : known) {
+		if (!Jump::Offers(kind, landmark.entity)) continue;
+		if (filter && landmark.entity.filtered) ++hidden;
+		else found.push_back(std::move(landmark));
+	}
 	if (kind == Kind::Object) Jump::OwnDeathFirst(found);
 	KnownGround::Ids enterable;
 	return kind != Kind::Unexplored || InOrder(state, found, enterable);
@@ -130,7 +135,8 @@ void LogEnemy(const EntityModel::Entity& entity) {
 bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto& strings = Strings::Current();
 	std::vector<Landmark> found;
-	if (!Gather(state, kind, found)) {
+	int hidden = 0;
+	if (!Gather(state, kind, found, hidden)) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: the world could not be read", static_cast<int>(kind));
 		ScreenReader::Speak(strings.worldUnread, true);
 		return false;
@@ -143,7 +149,11 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
 		if (kind == Kind::Enemy) KillNotice::SayNone();
-		else ScreenReader::Speak(None(kind), true);
+		else {
+			std::string text = None(kind);
+			if (hidden) Phrase::Append(text, Play::Format(strings.lootFiltered, hidden));
+			ScreenReader::Speak(text, true);
+		}
 		return false;
 	}
 	const auto& chosen = found[*pick];

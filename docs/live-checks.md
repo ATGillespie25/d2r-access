@@ -158,7 +158,7 @@ Not seen yet:
 1. Hold a skill key at an enemy behind a barrel or in a crowd: "Blocked, going round" and you get there, or "Out of reach". You never run off the screen
    or change enemy while the chosen one lives.
 2. Hold Attack with a spear or polearm, then with a short weapon: `[keyboard] fight: melee range N` changes with the weapon, and the blows land.
-3. Tap Teleport at open ground: silence. Hold it where it can't land: "Teleport did not move you", once, and never "Refused" as well.
+3. Tap Teleport at open ground: silence. Hold it where it can't land: "Refused, Teleport", once.
 4. The hand gets its skill back about half a second after a cast. Is that too late for an aura?
 
 ## One owner of the game session, 2026-12-29
@@ -209,7 +209,7 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
 6. With several monsters moving, press Tab again and again. Each is named once before the first is named again. Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
-7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived, Unexplored". H
+7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived". H
    alone must not move you. Compare with the automap or a sighted friend: is it the ground they would go to first?
 8. In the Arcane Sanctuary, use H and F until nothing is left on foot. H then names ground past a teleport pad, F goes to
    the pad, and F there uses it.
@@ -544,7 +544,9 @@ Upstream recorded these as built and not tried in the game, or not measured. How
 2. A walk past a barricade goes round it, and one the game refuses ends in "Blocked" and the name without circling.
 3. In the Arcane Sanctuary, F on a pad at a walkway's end, from the walkway: it takes you across.
 4. Use a townsperson with an item in hand: you hear "Holding" and its name.
-5. A gray item, on the ground and in the inventory: "socketed", "ethereal" or both, never "silver".
-6. Walk into areas, a terror zone too: the area's name alone, without "Entering", and never the area you just left. In a language
+5. Home on an unexplored target the list no longer has: its direction and distance. After you die, K elsewhere: "where you died, Blood
+   Moor". With the loot filter hiding all that lies there, J: "No loot. Filtered: 3". The full report: life, mana, effects first.
+6. A gray item, on the ground and in the inventory: "socketed", "ethereal" or both, never "silver".
+7. Walk into areas, a terror zone too: the area's name alone, without "Entering", and never the area you just left. In a language
    other than English too.
 

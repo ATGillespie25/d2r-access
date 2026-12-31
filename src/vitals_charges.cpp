@@ -108,7 +108,7 @@ std::string RunningSkills() {
 		for (size_t i = 0; charges && i < ChargeRows.size(); ++i) if (ChargeRows[i] == index) held = charges->values[i];
 		char phrase[160]{};
 		if (held > 0) std::snprintf(phrase, sizeof(phrase), strings.chargesHeld, name.c_str(), held);
-		else std::snprintf(phrase, sizeof(phrase), entry.aura ? strings.skillAuraActive : strings.skillActive, name.c_str());
+		else std::snprintf(phrase, sizeof(phrase), strings.skillActive, name.c_str());
 		Append(text, phrase);
 	}
 	return text;

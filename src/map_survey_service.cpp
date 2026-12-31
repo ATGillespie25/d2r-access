@@ -126,12 +126,24 @@ std::string Said(const MapSurvey::Landmark& landmark) {
 	return text;
 }
 
+// A thing that stays where it is can still be pointed at when the scanner no longer lists it.
+std::optional<std::string> LastSeen(const EntityModel::Entity& entity) {
+	using EntityModel::Kind;
+	if (entity.kind != Kind::Room && entity.kind != Kind::Exit && entity.kind != Kind::Object && entity.kind != Kind::Item) return std::nullopt;
+	const auto state = GameSession::Now();
+	CollisionWorld::World world;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
+	const auto landmarks = MapSurvey::Survey(world, grid, {entity}, FullAssistance());
+	return landmarks.empty() ? std::nullopt : std::optional(Describe(landmarks.front()));
+}
+
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when
 // there is none, and the scanner answers for itself.
 bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks) {
 	const auto* target = TargetService::Held().Get();
 	if (!target) return false;
-	const std::string name = target->entity.name;
+	const std::string name = Play::NameOf(target->entity);
 	const auto loss = target->loss;
 	std::string text;
 	const bool enemy = target->entity.kind == EntityModel::Kind::Enemy;
@@ -147,7 +159,10 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 		TargetService::Clear("lost, and said so");
 	} else {
 		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });
-		if (listed == landmarks.end()) text = Format(Strings::Current().targetOutOfReach, name.c_str());
+		if (listed == landmarks.end()) {
+			const auto seen = LastSeen(target->entity);
+			text = seen ? *seen : Format(Strings::Current().targetOutOfReach, name.c_str());
+		}
 		else {
 			DetourService::Chosen(listed->entity);
 			TutorialService::Scanned(listed->entity);

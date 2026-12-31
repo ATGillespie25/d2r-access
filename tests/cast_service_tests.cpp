@@ -256,7 +256,7 @@ void Repeats() {
 	cancelled = 0;
 	for (const int skill : {TeleportAim::Skill, Leap}) {
 		Check(CastService::Cast(play, Hand::Right, skill, {Go::Way, {1, 0}}, true, 2000) && hopped && !watched, "a hop has one outcome, and is not looked for as a cast too");
-		Check(hopped->from.x == standing.x && hopped->still == (skill == Leap ? Play::Format(Strings::Current().outcomeRefused, "Leap") : Strings::Current().teleportStill),
+		Check(hopped->from.x == standing.x && hopped->still == Play::Format(Strings::Current().outcomeRefused, "Leap"),
 			"with its own words when it moves nobody");
 	}
 	Check(cancelled == 1, "the first gives up the order before it, the second not the hop before it");

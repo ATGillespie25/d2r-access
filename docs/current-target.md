@@ -102,7 +102,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
 | Enemy, by F or the first strike of a skill key | [any sign of the blow or cast](skill-hotkeys.md#how-a-cast-is-known), or the enemy is dead | nothing |
-| A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Teleport did not move you" or "Refused, Leap" |
+| A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Refused, Teleport" or "Refused, Leap" |
 | A skill cast at nobody, a buff say | any sign of the cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the

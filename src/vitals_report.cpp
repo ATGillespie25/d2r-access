@@ -100,15 +100,12 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 	if (mana) Append(text, VitalsText::Asked(strings.vitalsMana, *mana, strings));
 	// Read now, not from the tracker: the report answers with the announcements off too.
 	Append(text, Status::ActiveEffects());
-	if (StatusSupported() && g_skillReport) Append(text, Charges::RunningSkills());
+	Append(text, Equipment::DurabilityReport(context));
+	Append(text, Equipment::AmmoReport(context));
 	if (const auto movement = StatusSupported() ? NativeStatus::PlayerMovement() : std::nullopt) {
 		const int stamina = Movement::StaminaPercent(*movement);
 		if (stamina >= 0 && stamina < 100) Append(text, VitalsText::Percent(strings.staminaPercent, stamina));
 	}
-	Append(text, Equipment::AmmoReport(context));
-	// The bar between the orbs a sighted player always sees (a tester, 2026-10-13).
-	if (g_experienceReport) Append(text, ExperienceSentence(context));
-	Append(text, Equipment::DurabilityReport(context));
 	if (StatusSupported() && g_mercenaryReport) {
 		const auto mercenary = NativeStatus::MercenaryLife();
 		if (mercenary) {
@@ -117,6 +114,9 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 		}
 	}
 	Append(text, Minions(context));
+	if (StatusSupported() && g_skillReport) Append(text, Charges::RunningSkills());
+	// The bar between the orbs a sighted player always sees (a tester, 2026-10-13).
+	if (g_experienceReport) Append(text, ExperienceSentence(context));
 	// Asked for, so it interrupts: the player is waiting for this answer.
 	// With nothing at all to report, what could not be read is the answer.
 	if (text.empty() && missing) Append(text, missing & 1U ? strings.lifeUnknown : strings.manaUnknown);

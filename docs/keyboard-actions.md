@@ -220,7 +220,7 @@ worked because the game's own aim picks the corpse.
 The right and left hand's keys send 0x0D / 0x06 with type 1 and the id of the nearest usable corpse on screen, which is
 what a click on it sends. READ: the client walks up first for `h2h` skills and queues the cast; for
 the rest there is no walk and no client range test, and the server's cap is 50 subtiles on either
-axis. With none on screen the mod says "Usable corpses nearby: 0". The corpses are read for every
+axis. With none on screen the mod says "No corpses". The corpses are read for every
 class now; the rattle and the count stay the Necromancer's.
 
 "Usable" is the core rule ([corpses](summons-and-corpses-re.md#4-usable-corpses)). Raise Skeleton also

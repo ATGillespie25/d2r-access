@@ -123,17 +123,10 @@ void WaypointOnlyWithoutAWalkingRoute() {
 void TheWaySaysEachPlaceOnce() {
 	const auto& strings = Strings::For(Strings::Language::enUS);
 	Step step{Exit(1, 8, 0, 0), 8, false};
-	step.landmark.name = "To The Den of Evil";
-	const auto said = [&](const char* next = "") { return StepName(step, 8, "Den of Evil", next, strings); };
-	Check(said() == "way to where you died, Den of Evil", "an exit straight into the level died on names it once");
-	step.landmark.name = "Blood Moor";
-	step.next = 2;
-	Check(said() == "way to where you died, Den of Evil: Blood Moor", "one level further off, the exit to take is said too");
-	step.landmark.name = "Waypoint";
+	const auto said = [&](const char* way, const char* next) { return StepName(step, way, next, strings); };
+	Check(said("Blood Moor", "Blood Moor") == "where you died, Blood Moor", "the way out to take, not the area died in");
 	step.waypoint = true;
-	Check(said("Cold Plains") == "way to where you died, Den of Evil: Waypoint, choose Cold Plains", "a waypoint says which level to pick");
-	step.next = 8;
-	Check(said("Den of Evil") == "way to where you died, Waypoint, choose Den of Evil", "and names the level died on once when that is the one");
+	Check(said("Waypoint", "Dark Wood") == "where you died, Waypoint, Dark Wood", "a waypoint says which level to pick");
 }
 
 void DeathPlaceIsACorpseLandmark() {
