@@ -711,6 +711,7 @@ struct Table {
 	const char* sorted; // the game sorted a grid of items
 	const char* sortRefused; // the game did not
 	const char* itemEquipped; // %s = an item put on without passing through the hand
+	const char* itemDrunk;    // %s = a potion drunk from the bag or the belt with a right click
 };
 
 // Visits every phrase of a table, single fields and array entries alike, in
@@ -773,7 +774,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportNoGround, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.newsOn, t.newsOff,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint,
-		t.itemsHeading, t.cellFree, t.cellOver, t.roomFor, t.roomShape, t.roomFreeCells, t.roomFull, t.noRoom, t.sorted, t.sortRefused, t.itemEquipped}) visit(s);
+		t.itemsHeading, t.cellFree, t.cellOver, t.roomFor, t.roomShape, t.roomFreeCells, t.roomFull, t.noRoom, t.sorted, t.sortRefused, t.itemEquipped, t.itemDrunk}) visit(s);
 	each(t.lootEquipment);
 	each(t.dropSpeech);
 	each(t.manaAlerts);

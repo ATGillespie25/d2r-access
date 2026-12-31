@@ -7,6 +7,7 @@
 #include "game_session.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
+#include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
 #include "menu_actions.h"
@@ -357,13 +358,14 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 		const auto& book = PlaceSpeech::Shared();
 		// Where the cursor stayed, what the place holds may have changed. The readout calls an item by its tooltip's
 		// name, "Magic, Sturdy Buckler", where the cursor knows only "Buckler".
-		named = stayed ? book.Named(there, Name(*entry, place))
+		named = stayed ? book.IsSpokenFor(there) || book.Named(there, Name(*entry, place))
 			|| book.Named(there, ItemHandReader::RecallName(NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, place)))) : book.Named(there);
 	}
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
 	if (!named && (place == g_place || returned)) FocusTracker::Reannounce();
 	(void)Land(context, now, place, named, !entering);
+	if (!entering && !returned) PlaceSpeech::Shared().ByItself();
 	if (named) CursorVoice::Settled();
 }
 
@@ -546,6 +548,8 @@ void NameAgain(uint64_t now) {
 }
 
 void NameIfSilent(const D2RL::PluginContext* context, uint64_t now) {
+	// The answer to a key on an item comes before the name of what the cursor is on after it.
+	if (InventoryArrivalService::Owes()) CursorVoice::Hold(now);
 	CursorVoice::Tick(context, now, Here());
 	if (const std::string rest = g_engaged ? MenuParts::Follow(g_place, now) : std::string{}; !rest.empty()) {
 		AsyncLog::InfoF(context, "[cursor] the rest of the question: \"%s\"", rest.c_str());

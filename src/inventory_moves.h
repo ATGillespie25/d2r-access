@@ -16,10 +16,13 @@ enum class Outcome {
 	Dropped,
 	Sold,
 	Refused, // the player asked, and it still lies where it lay
+	Used,    // the player asked for it to be used, and it is no longer theirs
 	Gone,    // no longer the player's, and no more was seen
 	Quiet,   // in another place of the player's or in hand, which has its own notice
 };
-struct Result { Item item; Outcome outcome = Outcome::Quiet; bool asked = false; int gold = 0; }; // `gold`: what it brought, 0 when that can't be told
+// What the player asked for with a key: that the item goes somewhere, or that it is used.
+enum class Ask : uint8_t { Nothing, Move, Use };
+struct Result { Item item; Outcome outcome = Outcome::Quiet; Ask asked = Ask::Nothing; int gold = 0; }; // `gold`: what it brought, 0 when that can't be told
 
 struct Seen {
 	const std::vector<Item>* before = nullptr; // the player's items at the last look, null when that can't be compared
@@ -39,16 +42,19 @@ public:
 	static constexpr uint64_t GoneMs = 1500;
 	// Policy: gold and item change a look or two apart; an older rise belongs to something else.
 	static constexpr uint64_t PaidMs = 500;
-	// The player pressed the key that sells, moves or drops `item`.
-	void Asked(const Item& item, uint64_t now);
+	// The player pressed the key that sells, moves or drops `item`, or the one that uses it.
+	void Asked(const Item& item, uint64_t now, Ask ask = Ask::Move);
 	bool Asks(uint32_t id) const;
+	bool Asks() const; // about any item
+	// The key is still down: the game answers a click as the button is let go, so the wait is counted from then.
+	void Held(uint64_t now);
 	// Another notice says what became of it.
 	void Forget(uint32_t id);
 	bool Busy() const { return !waiting_.empty(); }
 	std::vector<Result> Tick(const Seen& seen, uint64_t now);
 	void Reset() { *this = {}; }
 private:
-	struct Waiting { Item item; bool asked = false; uint64_t since = 0; bool gone = false; };
+	struct Waiting { Item item; Ask asked = Ask::Nothing; uint64_t since = 0; bool gone = false; };
 	void Look(const Seen& seen, uint64_t now);
 	std::vector<Waiting> waiting_;
 	int gold_ = -1, rise_ = 0;

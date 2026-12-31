@@ -76,7 +76,11 @@ void Fill(const D2RL::PluginContext* context, MenuView::Control& control, const 
 		control.chosen = rows && rows->chosen == rows->row;
 	}
 	control.grid = target.grid;
-	const auto unit = [&](GridJump::Cell cell) { return NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(entry, {entry.widget, cell, cell})).id; };
+	const auto unit = [&](GridJump::Cell cell) {
+		const auto item = NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(entry, {entry.widget, cell, cell}));
+		ItemHandReader::NoteItem(item);
+		return item.id;
+	};
 	for (const auto& item : control.grid.items) control.units.push_back(unit({item.x, item.y}));
 	if (entry.kind == Kind::InventorySlot) control.units.push_back(unit({}));
 	if (entry.kind == Kind::Tabs) {

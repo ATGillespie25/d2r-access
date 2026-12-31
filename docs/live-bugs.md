@@ -27,13 +27,11 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - A failed join is never told: "Loading", then "Main menu", while the screen shows "Failed to join game". The log gets a FatalErrorPanel line every frame.
 - Drop Gold: Home shuts it and opens the character screen, and Tab is silent. Deposit: Up and Down change the amount as well as the place.
 - Enter in the bag opens the game's chat, and the letters typed into it are obeyed by the mod as well.
-- The outcome of a bag key is sometimes cut off by the next item's name: "Equipped: Boots", "Placed in Row 3, column 8".
-- D on a potion in the bag says only the next item's name, not that it was drunk.
-- Silent keys: A on two items with one in hand, A and Ctrl+A on an empty equipment slot, Ctrl+Down in the multiplayer window, Tab in character
+- Silent keys: Ctrl+Down in the multiplayer window, Tab in character
   creation, Left, Home, End and an empty Backspace while typing, Up and Down while a townsperson's text runs.
 - "Browse Games" is cut by the character behind the window. Coming back from character creation, the character is named before "Create New".
 - Wording: "Unlisted,, checkbox"; "Max Player Count, 8, unavailable" at the maximum; "Normal, Vanilla" without saying what it is; "Skill Tree closed" and
-  others after a key that closes; "Unequipped: Club, low quality" for "Crude Club"; hints of J run together; a stray 0 in skill texts.
+  others after a key that closes.
 
 ## Decided by the owner, 2026-12-29
 

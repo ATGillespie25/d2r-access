@@ -442,7 +442,11 @@ Acted Menu::Act(Spot at, const MenuPart::Press& press) {
 		}
 	}
 	question_.Drop();
-	const auto found = GridAt(at) ? std::nullopt : Find(at);
+	const auto grid = GridAt(at);
+	// The game lays an item over one other at most, and says nothing of a press over more.
+	if (grid && press.button == MenuPart::Button::Left && MenuCells::Under(GridOf(rows_[*grid]), hand_, at.cell).size() > 1)
+		return {Kind::NoRoom};
+	const auto found = grid ? std::nullopt : Find(at);
 	if (!found) return {};
 	const auto& row = rows_[found->row];
 	const auto& own = opens_[row.open];

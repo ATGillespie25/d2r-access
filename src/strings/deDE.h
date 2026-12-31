@@ -650,6 +650,7 @@ inline constexpr Table deDE {
 	.sorted = "Sortiert",
 	.sortRefused = "Nicht sortiert",
 	.itemEquipped = "Angelegt: %s",
+	.itemDrunk = "Getrunken, %s",
 };
 
 }

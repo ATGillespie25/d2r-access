@@ -35,9 +35,10 @@ struct Usable {
 	Spot to;
 	std::string say;
 };
-// What became of a press: the plain click is to follow, or the part has done with it, or `say` is said and no more.
+// What became of a press: the plain click is to follow, or the part has done with it, or `say` is said and no more, or a
+// held item lies over more than the one other it can change places with.
 struct Acted {
-	enum class Kind : uint8_t { Click, Done, Say } kind = Kind::Click;
+	enum class Kind : uint8_t { Click, Done, Say, NoRoom } kind = Kind::Click;
 	std::string say;
 };
 // Where the cursor is after the menu was read again. `same`: on the thing it was on.

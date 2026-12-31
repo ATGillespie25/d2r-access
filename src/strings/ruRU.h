@@ -650,6 +650,7 @@ inline constexpr Table ruRU {
 	.sorted = "Отсортировано",
 	.sortRefused = "Не отсортировано",
 	.itemEquipped = "Надето: %s",
+	.itemDrunk = "Выпито, %s",
 };
 
 }

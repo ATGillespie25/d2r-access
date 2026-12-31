@@ -650,6 +650,7 @@ inline constexpr Table zhCN {
 	.sorted = "已整理",
 	.sortRefused = "未整理",
 	.itemEquipped = "已装备：%s",
+	.itemDrunk = "已喝下，%s",
 };
 
 }

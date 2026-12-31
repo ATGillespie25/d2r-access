@@ -650,6 +650,7 @@ inline constexpr Table esMX {
 	.sorted = "Ordenado",
 	.sortRefused = "Sin ordenar",
 	.itemEquipped = "Equipado: %s",
+	.itemDrunk = "Bebido, %s",
 };
 
 }

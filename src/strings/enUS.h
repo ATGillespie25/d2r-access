@@ -650,6 +650,7 @@ inline constexpr Table enUS {
 	.sorted = "Sorted",
 	.sortRefused = "Not sorted",
 	.itemEquipped = "Equipped: %s",
+	.itemDrunk = "Drunk, %s",
 };
 
 }

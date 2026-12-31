@@ -236,7 +236,8 @@ pointer is retained. This lookup is needed only while a grid's current descripti
 is absent. It works through the widget owner for vendor, player and storage grids.
 
 An occupied cell waits silently for the rendered tooltip. Once available, its
-description replaces the coordinate option; name, stats and footer remain intact.
+description replaces the coordinate option; name, stats and footer remain intact. The footer is a line for each hint
+(`TooltipText::Footer`), with the keyboard's keys for the clicks.
 Empty/unknown cells retain the existing 20 ms coordinate fallback. Equipment slot
 names and action labels are unaffected. If an occupied cell never renders text,
 it remains silent. The user confirmed the new behavior on 2026-09-15:

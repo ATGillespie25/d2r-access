@@ -51,6 +51,10 @@ private:
 class Names {
 public:
 	void Remember(uint32_t id, const std::string& base, uint32_t quality, const std::string& name);
+	// The same, unless the item has a name already: for one that says less than its tooltip.
+	void Offer(uint32_t id, const std::string& base, uint32_t quality, const std::string& name) {
+		if (Recall(id, base, quality).empty()) Remember(id, base, quality, name);
+	}
 	std::string Recall(uint32_t id, const std::string& base, uint32_t quality) const;
 	void Clear() { names_.clear(); }
 

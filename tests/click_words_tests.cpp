@@ -50,9 +50,8 @@ int main() {
 	Strings::Select(Language::enUS);
 	Check(ClickWords::Spoken("Right Click to Use") == "D to Use", "the key is named while it does");
 	using ClickWords::OnEmpty;
-	Check(OnEmpty(true, true, false, false), "a right click on an empty cell is answered");
-	Check(!OnEmpty(false, true, false, false) && !OnEmpty(true, false, false, false) && !OnEmpty(true, true, true, false) && !OnEmpty(true, true, false, true),
-		"a left click, a button, an item and a full hand are not");
+	Check(OnEmpty(true, false, false), "a click on an empty cell or slot is answered");
+	Check(!OnEmpty(false, false, false) && !OnEmpty(true, true, false) && !OnEmpty(true, false, true), "a button, an item and a full hand are not");
 	Passed();
 	return 0;
 }

@@ -114,6 +114,7 @@ alone; before a game, where only the focus reader runs, that reader says the con
   rectangles include the scroll (MEASURED). Where several lists stand side by side, a bar belongs to the list it is drawn nearest to
   (`list_bars.h`). A scroll bar is no place where the list has rows; an idle one in a panel
   with other controls is dropped (`IdleScrollBars`).
+- **A click on a place for an item with nothing in it** says "Empty", with an empty hand.
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
 - **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. Where the skill tree goes by the nearest thing, a

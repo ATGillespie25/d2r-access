@@ -650,6 +650,7 @@ inline constexpr Table jaJP {
 	.sorted = "整理しました",
 	.sortRefused = "整理できません",
 	.itemEquipped = "装備しました: %s",
+	.itemDrunk = "飲みました、%s",
 };
 
 }

@@ -14,6 +14,8 @@ namespace D2RAccess::CursorVoice {
 void Expect(uint64_t now, std::string name);
 // The same for a tab a key turned to: any heading said from now on names it.
 void ExpectTab(uint64_t now, std::string name);
+// Something else is to be said first: the wait begins again.
+void Hold(uint64_t now);
 // Nothing is waited for: it was named, or there is nothing there any more.
 void Settled();
 // A tab turned to is still waited for.

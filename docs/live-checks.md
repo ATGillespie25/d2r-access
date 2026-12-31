@@ -11,6 +11,15 @@ Unit tested only.
 
 1. Multiplayer, Browse, with a game in the list: open PLAYERS, then Extensions, and go back to the list. The game's name each time, never "unavailable".
 2. With a point to spend, Enter on a skill twice, holding the second for two seconds: "Name, level N" after you let go, and no "unavailable".
+3. In the bag, on items with others about, each time without pressing anything else: Shift+A, "Equipped: Buckler", then the next item. Ctrl+A, "Dropped,
+   Buckler", then the next. Shift+A on something worn: "Unequipped: Crude Club, Inventory". Nothing is cut off, and the outcome always leads.
+4. The same, and an arrow at once after the key: the arrow's item, then the outcome.
+5. D on a potion: "Drunk, Minor Healing Potion", then the next item. On a scroll of town portal: "Used", and its name. On a buckler, after a second:
+   "unavailable". On a scroll or tome of identify, and the cube: nothing of ours.
+6. Take an item in hand with A and lay it down with A: "Placed in Row 3, column 8", whole, and its name does not follow.
+7. With an item in hand, A over two others: "No room". A, Shift+A, Ctrl+A and D on an empty slot: "Empty". An item you can't wear, A on its slot:
+   "Cannot equip" and why.
+8. J on an item: a pause between the hints, and keys in them, "Hold Shift to Compare. Ctrl + A to Drop. Shift + A to Equip". On a skill, no "0" by itself.
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 

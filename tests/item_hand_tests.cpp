@@ -72,6 +72,10 @@ int main() {
 	Check(names.Recall(Sword, "Mandoble", 6) == "Filo de la tormenta. raro", "a tooltip name is recalled for the same item");
 	Check(names.Recall(Sword, "Hacha", 6).empty(), "a recycled id on a different base is not misnamed");
 	Check(names.Recall(Sword, "Mandoble", 4).empty(), "a recycled id of another quality is not misnamed");
+	names.Offer(Sword, "Mandoble", 6, "Mandoble tosco");
+	Check(names.Recall(Sword, "Mandoble", 6) == "Filo de la tormenta. raro", "what is offered does not take the tooltip's place");
+	names.Offer(Sword + 1, "Garrote", 1, "Garrote tosco");
+	Check(names.Recall(Sword + 1, "Garrote", 1) == "Garrote tosco", "and names an item no tooltip was read of");
 	names.Remember(0, "Mandoble", 6, "x");
 	Check(names.Recall(0, "Mandoble", 6).empty(), "an unknown id is never remembered");
 	names.Clear();
