@@ -60,6 +60,8 @@ constexpr uint64_t QuietMs = 300;
 // And at least so many updates, for one that takes long, as while a level loads, is no silence. Policy: more than a
 // key needs to pass through the services.
 constexpr unsigned QuietUpdates = 5;
+unsigned long long WindowsClock() { return GetTickCount64(); }
+ClockFn g_clock = WindowsClock;
 constexpr unsigned TellAfter = 120; // updates a settle waits on one thing before the log names it
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
 constexpr const char* Greeting = "d2r-access test 5"; // the number is this protocol's
@@ -294,7 +296,7 @@ void Settle(const D2RL::PluginContext* context) {
 	// News that only waits for a silence is given one: the pretended line is heard out below.
 	const bool news = waited && std::string_view(waited) == OwedAnswers::News;
 	const auto spoken = ScreenReader::LastSpoken();
-	const uint64_t now = GetTickCount64();
+	const uint64_t now = g_clock();
 	if ((waited && !news) || spoken != run.spoken || !run.quietSince) { run.quiet = 0; run.quietSince = now; }
 	run.spoken = spoken;
 	if (++run.quiet < QuietUpdates || now - run.quietSince < QuietMs) return;
@@ -543,6 +545,8 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (g_running && !g_running->outcome) Step(context);
 }
+
+void UseClock(ClockFn clock) { g_clock = clock ? clock : WindowsClock; }
 
 void AfterUpdate(const D2RL::PluginContext* context) {
 	if (!g_running || g_inConsole) return;

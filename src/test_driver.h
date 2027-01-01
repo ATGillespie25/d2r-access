@@ -14,6 +14,10 @@ void Tick(const D2RL::PluginContext* context);
 // Once every other service has had its turn: lets go of a tapped key, and answers what is done.
 void AfterUpdate(const D2RL::PluginContext* context);
 void Unregister();
+// What `settle` measures its silence with, in milliseconds: Windows' tick count, unless a unit test sets its own, so that
+// what it checks doesn't hang on how busy the computer is. None gives Windows' back.
+using ClockFn = unsigned long long (*)();
+void UseClock(ClockFn clock);
 // Says in the log why test mode does not start, for the runner. At once: the log's own thread may be about to end.
 void Refuse(const D2RL::PluginContext* context, const char* why) noexcept;
 }

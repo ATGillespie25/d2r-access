@@ -54,6 +54,7 @@ unsigned g_lost = 0;
 bool g_walking = false, g_talking = false, g_playing = true;
 int g_heardOut = 0; // how often the pretended reader was told that it has finished
 unsigned long long g_spoken = 0;
+unsigned long long g_clock = 0; // for the silence, where a check is about many updates in little time
 std::vector<Play::Command> g_posted;
 // The loader's console and its items.
 std::vector<std::string> g_console;
@@ -449,9 +450,13 @@ void On() {
 		for (int i = 0; i < 300; ++i) Update();
 		g_walking = false;
 		Check(!Logged("settle: settled"), "a walk is waited for, however long");
+		// One update each millisecond by the test's clock, though the computer is so busy that they take longer.
+		g_clock = GetTickCount64();
+		TestDriver::UseClock([] { return g_clock; });
 		g_talking = true;
-		for (int i = 0; i < 300; ++i) Update();
+		for (int i = 0; i < 300; ++i) Update([i] { if (i == 150) Sleep(400); if (i) ++g_clock; });
 		Check(!Logged("settle: settled") && !g_heardOut, "a fast game's many updates are not silence yet, and a phrase begun takes its time");
+		TestDriver::UseClock(nullptr);
 		Check(runner.Next().ends_with(" settled") && g_heardOut == 1, "with nothing else under way it isn't waited out, and then it is settled");
 		// What waited for the silence is said, and counts as anything said does.
 		g_talking = true;
