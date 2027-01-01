@@ -128,6 +128,7 @@ add_library(d2r-access SHARED
 	src/situation_service.cpp
 	src/game_turns.cpp
 	src/command_log.cpp
+	src/first_order.cpp
 	src/answer_log.cpp
 	src/feature_report.cpp
 	src/delete_countdown.cpp
@@ -1073,6 +1074,7 @@ if(BUILD_TESTING)
 	add_test(NAME sealed-text COMMAND sealed-text-tests)
 	# Test mode: off as every player has it, on as a runner starts it, and the seam both answer through.
 	d2r_test(test-mode-tests tests/test_mode_tests.cpp src/test_mode.cpp src/game_window.cpp src/settings_file.cpp)
+	target_link_libraries(test-mode-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-mode-off COMMAND test-mode-tests off)
 	add_test(NAME test-mode-on COMMAND test-mode-tests on)
 	d2r_test(test-command-tests tests/test_command_tests.cpp src/test_command.cpp src/situation_command.cpp src/key_bindings.cpp)

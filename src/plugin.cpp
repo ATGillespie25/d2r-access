@@ -7,6 +7,7 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "feature_report.h"
+#include "first_order.h"
 #include "focus_probe.h"
 #include "focus_tracker.h"
 #include "game_session.h"
@@ -283,6 +284,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"WindowAnnouncer", Tick<WindowAnnouncer::Tick>},
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	{"TutorialOffer", Tick<TutorialOffer::Tick>},
+	{"FirstOrder", Tick<FirstOrder::Tick>}, // before whatever a test orders; nothing without test mode
 	// Before the keys: it presses them in the name of a test. Without test mode it does nothing, not even start.
 	{"TestDriver", Tick<TestDriver::Tick>, Start<TestDriver::Register>, TestDriver::Unregister, nullptr, ServiceTable::Vital},
 	// Before every reader: a key posts the gesture a reader takes this same update.
@@ -402,6 +404,7 @@ static_assert(ServiceTable::Complete(Services, StartOrder), "StartOrder must nam
 static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader of an update stands on the input it samples");
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
+static_assert(ServiceTable::Before(Services, "FirstOrder", "TestDriver"), "nothing a test orders comes before it");
 static_assert(ServiceTable::Before(Services, "TestDriver", "KeyboardService"), "a test's key is answered in the update it is pressed in");
 static_assert(ServiceTable::Before(Services, "News", "CommandLog", "AnswerLog"), "an update is measured with all that it said");
 static_assert(ServiceTable::Before(Services, "AnswerLog", "TestAnswer"), "a test's next command belongs to the next update");
