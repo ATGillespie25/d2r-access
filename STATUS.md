@@ -20,7 +20,7 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
 - **Speech and menus rebuilt, 2026-12-30:** only keys and low life cut in, the rest is kept as facts; all menus on one layer.
   Run live by an assistant. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
 - **Testing behind the owner's windows, 2026-12-31:** 70 scripts play in up to seven copies of the game, which all worktrees share by
-  turns, in about three minutes. All pass. They read the log. [How](docs/testing.md#in-the-background).
+  turns, in about four minutes. All pass. They read the log. [How](docs/testing.md#in-the-background).
 - **S when ringed, 2026-12-31:** a gap, or whom to cut through, and ground seen before preferred. Played by scripts, not by the
   owner; [what was found](docs/devlog/2026-12-31-s-when-ringed.md).
 - **Packs on B, 2027-01-01:** a group of enemies chosen and gone through as one. Played by scripts, with the attack held and with Blood Raven

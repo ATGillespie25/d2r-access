@@ -6,7 +6,7 @@ What the two held walking keys do and how S chooses its way. The rules are the o
 look to look, pure), `steer_hold.*` (what is kept from one update to the next, pure) and `steer_keys.*` (the order the keys
 were pressed in, pure). Proved by simulated chases in `tests/back_away_tests.cpp` and `tests/away_ring_tests.cpp`, and by
 sequences of keys in `tests/steer_hold_tests.cpp`. The checks `51-ringed`, `52-gap` and `53-ringed-by-fallen` play being
-ringed in the game. The owner has played none of it.
+ringed in the game.
 
 ## Holding
 

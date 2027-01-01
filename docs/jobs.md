@@ -26,7 +26,8 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 101, and what 102 says of a shop's question, in the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- After they have fought with S and B: whether being shut in needs [a sound](devlog/2026-12-31-s-when-ringed.md#turned-down), and whether packs need [a priority](devlog/2026-12-31-packs.md#what-the-owner-decided) by what an enemy can do.
+- A look at decisions 73 to 101, what 102 says of a shop's question, and the lines for packs (110 to 112), in the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
 - Four small questions, whenever they come up in play:
   - In the stash, do you miss being told that a cube can be used beside the tab?
   - When you can't wear something, does the character's own voice get in the way of "Cannot equip"?

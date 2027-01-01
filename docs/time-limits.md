@@ -24,7 +24,7 @@ Each of these decides that something is stuck or over, so replacing one needs pl
   Instead: the game has the character standing.
 - `RefusalMs` 60 s (`walk_obstacles.h`): a blocked spot is avoided. Instead: what stood there moved, or a door opened.
 - `LingerMs` 1 s and `StandMs` 0.4 s (`standing_units.h`): the way goes round a monster that left. Instead: it still stands there.
-- `RememberMs` 3 s, `SayAgainMs` 1 s (`away_course.h`). Instead: the enemy is dead or far.
+- `RememberMs` 3 s (`away_course.h`). Instead: the enemy is dead or far.
 - `UnseenMs` 1 s (`combat_service`), `UnreadMs` 2 s (`steer_hold.h`): "can't read the world". Instead: whether the game is loading.
 
 ## 3. The rest
@@ -65,7 +65,6 @@ Whether a player's game was slow is in their log: `[pace]` gives the updates a s
   ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). `answer_wait.h` waits for the turn; D on a potion, the slots, the belt's keys and the weapon swap go by it. Ctrl+A and Shift+A don't yet: `GuestMs` 1 s of `inventory_moves.h`, until one has been measured by hand. A guest has neither, and no signal was found for it: each `GuestMs` is that wait.
 - **`NoTurnsMs` 3 s** (`answer_wait.h`): the way out when a host's game makes no turns.
 - **`ItemMoveGraceMs` 0.5 s** (`weapon_swap.h`): only when a set changed, holds weapons, and they are still to come. Never seen as a host.
-  are there ([how soon a menu answers](menus.md#how-soon-a-menu-answers)).
 - **`SettleMs` 15** (`ui_text.h`): new text is said at the second look that finds it the same, since nothing tells when a window is written. The time is less than an update at 60 a second and only counts on faster screens.
 - **`SettleMs` 150** (`quest_progress.h`), now for the quest alerts and the pad alone: with the keyboard the game's `SelectQuest` ends the wait.
 - **`PointsMs` 0.3 s** (`progress_watch.h`): a new level's points come in messages of their own after it, and nothing tells that there are more to come. Its line would name too few.

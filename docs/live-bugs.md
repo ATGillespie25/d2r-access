@@ -10,7 +10,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 - **Nova and Frost Nova may be cast where they hit nothing.** Inferred from the code, not seen: the generated table of attacks (`generated/skill_attacks.h`) has them as
   ranged, so the character walks to within 24 subtiles (`CombatTarget::RangedReach`) and casts there, while both spread only a short way from the caster.
-- What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed.
+- What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed. A monster
+  set down there by a script never shows either, so something may really stand on it (inferred).
 - **A drop the mod never saw falling is not said.** A fall takes about 0.65 s, so the game would have to stand still that long, or a friend's game show no fall to a guest, which is untried. Not seen so far (2026-12-31); the log then has
   `[items] not said, for it was never seen to fall`. The jump keys still find the item.
 
@@ -25,13 +26,7 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - With one skill point left it is now and then "1 Skill Choices Remaining", when the tree has not counted down yet and the mod words the line with the game's plural. Seen once, 2026-12-31.
 - O in play says nothing when there is no mercenary, since the game then opens nothing. Seen in one exploratory run, 2026-12-31. In a menu the same key is answered since that day (`screen_keys`).
 - Backslash on the help screen says "Rogue Encampment", the last area named, instead of the help. Seen in the same run.
-- Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31. It is the last stop of the sheet, and Down past an end says
-  the stop again, as the design has it: nothing was changed.
 - Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.
-
-### Checks that sometimes fail, 2026-12-31
-
-- `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
 ### Found in the background, 2026-12-30
 

@@ -50,7 +50,7 @@ each game, so H offered them again each time, till a walk had come near enough t
 ## Known ground
 
 Since 2026-12-26 a walk crosses only ground the player could know. The rule is in `known_ground`, the state in
-`known_ground_service`. Tested without the game; not yet heard live.
+`known_ground_service`.
 
 Known, always as whole rooms:
 
@@ -96,8 +96,8 @@ Rooms hidden from the walk are left out of the room graph too, so it is never le
 
 ### Who stands in the way
 
-Since 2026-12-29 a walk goes round whoever stands still before it runs into them, and not only after a stall. Tested without
-the game, on the four stuck walks of the log of 2026-12-27 among others; not yet heard live.
+Since 2026-12-29 a walk goes round whoever stands still before it runs into them, and not only after a stall. Its tests
+include the four stuck walks of the log of 2026-12-27.
 
 - Who stands is read from the presence markers on the collision map (`standing_units`), at every look and twice a second in
   play. A marker seen at one cell for 0.4 s stands. One that shifts about counts as standing for a second longer, so that it

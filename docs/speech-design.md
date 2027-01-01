@@ -3,7 +3,7 @@
 What the mod says from now on, in what order, and when it stays quiet. [Target design](target-design.md)
 decides how the game is played; this decides how it sounds.
 
-**Built** 2026-12-26 and tested without the game, not yet heard in it:
+**Built** 2026-12-26 ([how far it is proven](../STATUS.md)):
 
 - The tier table (2.5), its danger at 25 and 10 percent, and the quiet defaults (10.8).
 - Life, mana, mercenary, effects, gear and ammunition (10.4), boss life (10.3), drops (10.5), a party member's
@@ -218,7 +218,7 @@ One word per meaning, everywhere.
 - Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
-- Outcomes: Arrived, Blocked, Gap, Surrounded, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
+- Outcomes: Arrived, Blocked, Surrounded, Pack dead, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
 

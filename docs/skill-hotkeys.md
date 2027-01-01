@@ -137,7 +137,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 - **Telekinesis** says what came of the thing, as F does: "Picked up, Ring", "Used, Chest", or "Refused, Ring". Of a lever or a waypoint, which need show nothing,
   it says nothing when the cast went out. A kill by it is told.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground, Akara" and "Refused, Teleport" as elsewhere.
-- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Killed Fallen" (`KillWatch`). A
+- **A late kill**, by poison, a spell in the air or a quick cast, is said however late it comes, as long as the enemy is not gone: "Killed Fallen" (`KillWatch`). A
   death is said once: whoever says it tells the others (`KillNotice::Said`), and only a key that asks hears it again.
 
 ## The hand gets its skill back

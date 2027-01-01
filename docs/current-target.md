@@ -3,7 +3,7 @@
 There is one thing chosen at a time, whatever key chose it: an enemy, an item, an object, a
 townsperson, a way out, a friend, a place. The logic is `src/current_target.*` (pure,
 `tests/current_target_tests.cpp`); `src/target_service.*` holds the instance, speaks the losses and
-writes the `[target]` log lines. UI thread only. Not tried in the game yet.
+writes the `[target]` log lines. UI thread only.
 
 ## Who sets it, who reads it
 
@@ -22,7 +22,7 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 B chooses enemies that stand together: the next pack, Shift+B the one before, Ctrl+B the nearest by its nearest member. One of them is the target, as with any
 choice, but **a pack is the one exception to keeping the target**: when that one dies, is lost or goes out of reach, the next of the pack takes its place, and so
 do Shift+Home, F, W, S and the skill keys. Any other choice ends the pack. `src/pack.*` is the pure part (`tests/pack_tests.cpp`), `src/pack_service.*` holds the
-chosen pack; log lines `[pack]`. Not played by the owner.
+chosen pack; log lines `[pack]`.
 
 - **Who stands together:** within 8 subtiles of one another with a clear line, from one to the next. Who can be neither reached nor seen is left out, as is an
   immobile one that does not shoot, but never a boss. Packs of two or more come before lone monsters, each by its nearest member.
@@ -50,8 +50,8 @@ After S has said whom to cut through, the next plain Tab names that enemy first,
   already. The next plain press goes on outward from it. For H the nearest is the first by its own order, below.
 - **The ends** go round: past the last comes the nearest, back past the first the farthest, and neither is announced. A thing
   that is alone is said at every press.
-- **After 10 seconds**, on another kind or in another level, the next press starts at the nearest, whichever way it goes. What
-  another key chose less than 10 seconds ago counts as heard: Tab after an attack names the next enemy.
+- **Once the spot of the last press is off the screen** (`list_pass.h`), on another kind or in another level, or when what was said last is dead, taken or gone, the next press starts at the nearest, whichever way
+  it goes. The current target counts as heard, whichever key chose it: Tab after an attack names the next enemy.
 - **Enemies** are those on screen, as the attack keys have them. **All others** are what the scanner knows of the whole
   level, plus what is on screen and can be walked to. Something near the player that is no longer there is left out at once;
   the scanner waits out three looks. Doorways are the scanner's alone.

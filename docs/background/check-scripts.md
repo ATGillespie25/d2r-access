@@ -63,7 +63,7 @@ After a command stand its expectations:
 these). `<name:this|that>` is one of these and is kept, `<name:*>` keeps whatever came, as a name, and `<=name>` in a later step stands for what came.
 All else is taken literally, capitals included.
 
-**While a key is held** nothing settles. What is said is expected after the next `walked` or `quiet`, or after the `release`, or after an `until`, which goes on through a fight that says nothing: it ends with the character's death or after 100 looks. Other commands may come between, such as a `do` with Shift down, and only their `answer` is judged.
+**While a key is held** nothing settles. What is said is expected after the next `walked` or `quiet`, after the `release`, or after an `until`, which goes on through a fight that says nothing and is given up when the character dies or after 100 looks. `until owed=none` waits for a held attack to end; `enemies=0` may never come, since others wander in. Other commands may come between, such as a `do` with Shift down, and only their `answer` is judged.
 
 **Waiting.** A step waits for the mod to settle. If a phrase or `log` line is still missing, it settles again for as long as the mod said something or opened or shut a window in the last round.
 No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait, and the whole check.

@@ -39,7 +39,8 @@ enemies and loot being those on screen, and `?` for what can't be read. The tabl
 | `dead` | death |
 
 The ways are `up`, `up-right`, `right`, `down-right`, `down`, `down-left`, `left` and `up-left`, as the arrows walk. `n` is in subtiles, while the mod speaks yards. A count is of groups, so a script never expects an
-exact number of Fallen; a `brute1` comes alone. Of a group only the first stands still. Towns refuse `monster` and `clear`.
+exact number of Fallen; a `brute1` comes alone. Of a group only the first stands still. Towns refuse `monster` and `clear`. `monster ... still` never shows
+near 5229,6145 and 5234,6145 in the Blood Moor: something holds the ground there, [what isn't known](../live-bugs.md#in-play).
 
 A set-up that doesn't show is given up after 50 turns of the game's thread and 120 updates, never after seconds, and its answer says what was read. All of them are refused outside test mode, with another mod
 than the test's, with others in the game, as a guest and while dead. The table of them is `src/situation_command.cpp`, the waiting `src/situation_service.cpp`.

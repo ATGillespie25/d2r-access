@@ -9,7 +9,7 @@ been agreed. Dates are when a decision was made.
   only with a mouse.
 - Pathfinding is parity, not automation. A click walks around obstacles for everyone else.
 - Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
-  through ground nobody has seen. Built 2026-12-26, not yet tried in the game ([known ground](exploration.md#known-ground)).
+  through ground nobody has seen. Built 2026-12-26 ([known ground](exploration.md#known-ground)).
   The limit is open again since 2026-12-31: the owner keeps H and the maps remembered between games, and will say after playing
   whether the limit stays the default.
 - The player hears with one ear, so stereo position carries nothing on its own.
@@ -57,7 +57,7 @@ been agreed. Dates are when a decision was made.
 
 ## Decided by the owner, 2026-12-31, on packs
 
-Why is in [the devlog](devlog/2026-12-31-packs.md). Built; not played by the owner.
+Why is in [the devlog](devlog/2026-12-31-packs.md). Built.
 
 - B chooses a group of enemies, aimed at its boss or else its middle; Ctrl+B takes the group by its nearest member and stays on the nearest.
 - A chosen pack is gone through without retargeting by hand: this is the exception to keeping the target.
