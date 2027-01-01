@@ -225,6 +225,7 @@ inline constexpr Table itIT {
 	.targetNext = "Successivo",
 	.packCount = "%s: %d",
 	.packDead = "Gruppo morto",
+	.outcomeLocked = "Chiuso a chiave, %s",
 	.outcomeRefused = "Rifiutato, %s",
 	.outcomeWaiting = "In attesa, %s",
 	.auraOff = "Disattivata, %s",

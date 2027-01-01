@@ -218,7 +218,7 @@ One word per meaning, everywhere.
 - Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
-- Outcomes: Arrived, Blocked, Surrounded, Pack dead, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
+- Outcomes: Arrived, Blocked, Surrounded, Pack dead, No known way, Out of reach, Refused, Locked, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
 
@@ -547,6 +547,7 @@ asking; the lines are an assistant's proposal, not played by them.
 112. The end is one line, once: "Pack dead" while other enemies are on screen, else "No enemies"; "Gone" when the last was lost unseen; "Out of reach" once for
      a held key that can reach none.
 113. Comma describes, name first, without where it is (10.9). Decided by the owner, 2027-01-01; the lines are ours.
+114. A chest that stays shut because it is locked is "Locked, Chest" and not "Refused, Chest" (2027-01-01): the player can do something about it. Always with the name.
 
 ## 10. Phrase book
 
@@ -612,7 +613,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
-- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed: in the bag and for a weapon swap by the time the game has answered ([when](inventory.md#when-an-answer-is-over)), elsewhere within a second. What comes late after all is told too. "Refused, Chest", then the game's reason if it shows one. Always with the name. An item there is no room for: "Refused, Short Bow".
+- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed: in the bag and for a weapon swap by the time the game has answered ([when](inventory.md#when-an-answer-is-over)), elsewhere within a second. What comes late after all is told too. "Refused, Chest", then the game's reason if it shows one, and "Locked, Chest" for one still locked (114). Always with the name. An item there is no room for: "Refused, Short Bow".
   Also a weapon swap, or a skill without mana, once per hold.
 - **Got there, and no more is known:** "Arrived, Lever." For what gives no sign that can be read ([which sign for
   what](current-target.md#what-came-of-it)).

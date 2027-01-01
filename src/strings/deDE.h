@@ -225,6 +225,7 @@ inline constexpr Table deDE {
 	.targetNext = "Nächster Gegner",
 	.packCount = "%s: %d",
 	.packDead = "Gruppe tot",
+	.outcomeLocked = "Verschlossen, %s",
 	.outcomeRefused = "Abgelehnt, %s",
 	.outcomeWaiting = "Warte, %s",
 	.auraOff = "Aus, %s",

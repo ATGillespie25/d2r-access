@@ -225,6 +225,7 @@ inline constexpr Table esES {
 	.targetNext = "Siguiente",
 	.packCount = "%s: %d",
 	.packDead = "Grupo muerto",
+	.outcomeLocked = "Cerrado con llave, %s",
 	.outcomeRefused = "Rechazado, %s",
 	.outcomeWaiting = "Esperando, %s",
 	.auraOff = "Desactivada, %s",

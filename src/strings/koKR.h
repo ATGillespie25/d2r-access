@@ -225,6 +225,7 @@ inline constexpr Table koKR {
 	.targetNext = "다음",
 	.packCount = "%s, %d마리",
 	.packDead = "무리 전멸",
+	.outcomeLocked = "잠김, %s",
 	.outcomeRefused = "거부됨, %s",
 	.outcomeWaiting = "대기 중, %s",
 	.auraOff = "꺼짐, %s",

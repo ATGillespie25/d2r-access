@@ -225,6 +225,7 @@ inline constexpr Table zhTW {
 	.targetNext = "下一個",
 	.packCount = "%s，%d個",
 	.packDead = "敵群已滅",
+	.outcomeLocked = "已上鎖，%s",
 	.outcomeRefused = "被拒絕，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已關閉，%s",

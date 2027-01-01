@@ -225,6 +225,7 @@ inline constexpr Table jaJP {
 	.targetNext = "次",
 	.packCount = "%s、%d体",
 	.packDead = "群れ全滅",
+	.outcomeLocked = "施錠されています、%s",
 	.outcomeRefused = "拒否、%s",
 	.outcomeWaiting = "待機中、%s",
 	.auraOff = "オフ、%s",

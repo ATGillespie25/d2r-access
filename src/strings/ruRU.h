@@ -225,6 +225,7 @@ inline constexpr Table ruRU {
 	.targetNext = "Следующий враг",
 	.packCount = "%s: %d",
 	.packDead = "Группа убита",
+	.outcomeLocked = "Заперто, %s",
 	.outcomeRefused = "Отказ, %s",
 	.outcomeWaiting = "Ожидание, %s",
 	.auraOff = "Выключена, %s",

@@ -11,6 +11,7 @@
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
+#include "native_object_use.h"
 #include "movement_service.h"
 #include "native_status.h"
 #include "news.h"
@@ -152,7 +153,9 @@ void SayGold() {
 	}, .about = g_order.entity.id});
 }
 
-// What the last look showed of a thing that gave no sign of its use: a bed was refused once, and the next try took it (2026-12-30).
+bool Object(const Entity& thing) { return thing.unit == static_cast<uint8_t>(NativeActions::Unit::Object); }
+
+// What the last look showed of a thing that gave no sign of its use, and of an object what the game says of using it.
 void LogRefusal(const Play::Lifecycle& state) {
 	const auto& body = BodyState::Now();
 	const auto& sight = g_order.sight;
@@ -161,7 +164,10 @@ void LogRefusal(const Play::Lifecycle& state) {
 		thing.id, static_cast<unsigned long long>(sight.now - g_order.at), static_cast<int>(body.body), body.at.x, body.at.y,
 		Play::Distance(body.at, thing.position), Play::Distance(g_order.stood, thing.position), static_cast<int>(g_order.stance),
 		sight.there ? static_cast<int>(*sight.there) : -1, state.level);
+	if (Object(thing)) NativeObjectUse::Note("refused", thing.id);
 }
+// With a key the use would have taken the lock off.
+bool StillLocked() { return Object(g_order.entity) && NativeObjectUse::Locked(g_order.entity.id); }
 
 void Say(Answer answer) {
 	const auto& strings = Strings::Current();
@@ -177,7 +183,7 @@ void Say(Answer answer) {
 		else said(strings.outcomeUsed);
 		break;
 	case Answer::Refused:
-		if (g_order.still.empty()) said(strings.outcomeRefused);
+		if (g_order.still.empty()) said(StillLocked() ? strings.outcomeLocked : strings.outcomeRefused);
 		else News::Note(News::Kind::Outcome, g_order.still);
 		break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;

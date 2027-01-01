@@ -225,6 +225,7 @@ inline constexpr Table ptBR {
 	.targetNext = "Próximo",
 	.packCount = "%s: %d",
 	.packDead = "Grupo morto",
+	.outcomeLocked = "Trancado, %s",
 	.outcomeRefused = "Recusado, %s",
 	.outcomeWaiting = "Aguardando, %s",
 	.auraOff = "Desativada, %s",

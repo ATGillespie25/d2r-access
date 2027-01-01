@@ -225,6 +225,7 @@ inline constexpr Table zhCN {
 	.targetNext = "下一个",
 	.packCount = "%s，%d个",
 	.packDead = "敌群已灭",
+	.outcomeLocked = "已上锁，%s",
 	.outcomeRefused = "被拒绝，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已关闭，%s",

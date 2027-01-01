@@ -116,7 +116,7 @@ std::string OutcomeText(const EntityModel::Entity& entity, const char* format) {
 	const auto& strings = Strings::Current();
 	if (format == strings.walkArrived && entity.category == EntityModel::Category::UnexploredRoom) return strings.arrived;
 	// What was refused is always named: the player has to know what is still lying there.
-	return format != strings.outcomeRefused && JustNamed(entity) ? Phrase::Bare(format) : Phrase::Formatted(format, Play::NameOf(entity));
+	return format != strings.outcomeRefused && format != strings.outcomeLocked && JustNamed(entity) ? Phrase::Bare(format) : Phrase::Formatted(format, Play::NameOf(entity));
 }
 void NoteOutcome(const EntityModel::Entity& entity, const char* format, News::Kind kind) {
 	News::Note({.kind = kind, .words = [entity, format] { return OutcomeText(entity, format); }, .about = entity.id});

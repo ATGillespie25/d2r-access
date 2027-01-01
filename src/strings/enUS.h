@@ -225,6 +225,7 @@ inline constexpr Table enUS {
 	.targetNext = "Next",
 	.packCount = "%s: %d",
 	.packDead = "Pack dead",
+	.outcomeLocked = "Locked, %s",
 	.outcomeRefused = "Refused, %s",
 	.outcomeWaiting = "Waiting, %s",
 	.auraOff = "Off, %s",

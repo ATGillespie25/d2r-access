@@ -133,7 +133,8 @@ kind, what is read as success and what is then said; "nothing" means that the th
 With no room for it the game lifts an item and throws it down again, 0.65 s in the air (MEASURED 2026-12-30). An item in its falling mode that isn't the
 player's is "Refused, Short Bow" at once. "Refused" always has the name, since the word alone doesn't say what was refused.
 
-Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
+Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". A chest that is still locked then is "Locked, Chest": a key carried would have opened it. A bed or a
+casket may be refused though nothing is wrong: the game rolled no treasure for it, and it stays shut ([why](keyboard-actions.md#interaction-reach)). The time is 1 second with the
 character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
 seconds end it. A thing counts as gone only when two looks in a row miss it, 0.1 s apart at least. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.

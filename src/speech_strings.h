@@ -279,6 +279,7 @@ struct Table {
 	const char* targetNext;      // a held attack goes on to an enemy named as the one that died
 	const char* packCount;       // %s = the most common name in a pack, %d = how many of it are counted
 	const char* packDead;        // the pack chosen is dead, and other enemies are on screen
+	const char* outcomeLocked;   // %s = a chest that gave no sign of its use and is still locked
 	const char* outcomeRefused;  // %s = the thing; the game shows no sign of the order in time (act_outcome.h)
 	const char* outcomeWaiting;  // %s = the way out: it is taken once the last change of area has settled (way_out.h)
 	const char* auraOff; // "%s": an aura a skill key replaced and that could not be given back
@@ -764,7 +765,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff,
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
 		t.walkStopped, t.walkBlocked, t.walkGoingRound, t.walkNoRoute,
-		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.awaySurrounded, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.arrived, t.noCorpses, t.lootFiltered, t.worldUnread, t.refused, t.playerDead, t.lifeUnknown, t.manaUnknown, t.targetKilled, t.killedCount, t.nothingNear, t.targetNext, t.packCount, t.packDead, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.pickedUpCount, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
+		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.awaySurrounded, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.arrived, t.noCorpses, t.lootFiltered, t.worldUnread, t.refused, t.playerDead, t.lifeUnknown, t.manaUnknown, t.targetKilled, t.killedCount, t.nothingNear, t.targetNext, t.packCount, t.packDead, t.outcomeLocked, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.pickedUpCount, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.featuresOff, t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,

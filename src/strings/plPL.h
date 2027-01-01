@@ -225,6 +225,7 @@ inline constexpr Table plPL {
 	.targetNext = "Kolejny cel",
 	.packCount = "%s: %d",
 	.packDead = "Grupa zabita",
+	.outcomeLocked = "Zamknięte na klucz, %s",
 	.outcomeRefused = "Odmowa, %s",
 	.outcomeWaiting = "Czekam, %s",
 	.auraOff = "Wyłączona, %s",

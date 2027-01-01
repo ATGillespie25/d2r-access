@@ -130,6 +130,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | No known way | no way leads there over ground you know |
 | Out of reach | it can't be reached from here |
 | Refused | the game didn't do it, for example because your mana is low or your inventory is full |
+| Locked | the chest needs a key, and you carry none |
 | Holding | an item is in your hand. Open the inventory and put it down first |
 | No target | the key needs something chosen, and nothing is |
 | Nothing near | F found nothing on screen to use |
