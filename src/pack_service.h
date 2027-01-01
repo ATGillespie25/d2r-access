@@ -31,6 +31,10 @@ bool Follow(const Play::Scene& scene, std::span<const CombatTarget::Candidate> r
 bool Active();
 // A member of the pack the target is of, alive or just dead.
 bool Holds(uint32_t enemy);
+// A member of a pack that has had more than one: an order at it names no one, for the pack was named when it was chosen.
+bool InCrowd(uint32_t enemy);
+// A member is on the game's list of the dead that the pack has yet to notice; a test's settle waits for it.
+bool Owes();
 // Whether its death goes untold: an ordinary member, and not the boss, of a pack that has had more than one.
 bool Silences(const EntityModel::Entity& enemy);
 // How many packs have ended by death or loss: a held attack that sees it rise stops.

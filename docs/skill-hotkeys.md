@@ -70,7 +70,7 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 | Teleport, Leap | the way of the arrow held; with S held, [away from the enemies](teleport.md#away-from-the-enemies); the target, whatever it is; else "No target" |
 | Whirlwind, Leap Attack | the way of the arrow or S; else as any attack |
 | An attack, a curse, Blood Oath | the enemy of [the attack rules](current-target.md#which-enemy-an-attack-means), walked up to |
-| A ground skill, such as Blizzard | the same enemy's place, from up to 24 subtiles |
+| A ground skill, such as Blizzard | the same enemy's place, from up to 24 subtiles; with [a pack](current-target.md#packs) chosen, a skill over an area goes where it covers the most of them, the aimed one among them |
 | Taunt, Death Mark | an enemy, as an attack |
 | Telekinesis | the current target itself: an enemy, an object, an item, a waypoint; "Refused" for a portal, stairs or another way out; else "No target" |
 | Iron Golem | the item on the ground that is the target; else "No target" |
@@ -87,6 +87,7 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 - **What Telekinesis, Taunt and the rest of that part of the table need** is a list of ours too (`NeedsRows`). The generated tables know attacks and skills that need an
   enemy; the list has the other class skills whose skills.txt row (3.3: TargetItem, TargetPet, TargetAlly, SearchEnemyNear) or description
   names a thing to act on. All class skills were gone through, 2026-12-26. READ, not tried.
+- **A skill over an area** is the part of the ground skills listed as `SkillFacts::AreaSkills`. Its spot is worked out again at every cast, from 6 subtiles taken as the blast's size (a GUESS). A quick cast goes at the monster, since the game aims at the pointer.
 - **Shift with the key** casts from where the player stands, however far the enemy. With no enemy about, a skill that needs none, a trap say, is
   then cast at the player's feet; without Shift it is "No enemies" and no mana is spent. Shift counts as the key goes down, so that a
   pad can say the same.

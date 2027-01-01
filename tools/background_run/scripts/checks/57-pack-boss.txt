@@ -1,0 +1,17 @@
+# A true boss among two beasts: B names her first and leaves her out of the count, Ctrl+B takes the nearest beast and names
+# her after.
+start play
+character claudetest
+allow <any>
+given character-level 99
+given place blood-moor
+given clear
+given monster brute1 right 8 still
+given monster brute1 right 11 still
+given monster andariel right 14 still
+
+until enemies=3
+do pack-next
+  interrupts Andariel, Gargantuan Beast: <n>, <direction>, <n>
+do pack-nearest
+  interrupts Gargantuan Beast: <n>, <direction>, <n>. Andariel

@@ -1,0 +1,22 @@
+# B chooses the three beasts standing together as one. F then goes through them: no member's death is told, no turn to the
+# next, and the end is the one line.
+start play
+character claudetest
+# a brute may drop gold, which is told once no enemy is left (speech-design 2.9)
+allow <n> gold
+given place blood-moor
+given clear
+given monster brute1 right 8 still
+given monster brute1 right 11 still
+given monster brute1 right 14 still
+
+until enemies=3
+do pack-next
+  interrupts Gargantuan Beast: <n>, <direction>, <n>
+  log [pack] 1 of <n>, 3 members
+repeat do act until enemies=0
+  says No enemies
+  never Killed
+  never Dead
+  never Pack dead
+  never Gargantuan Beast

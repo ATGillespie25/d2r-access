@@ -1,5 +1,7 @@
 #include "pack_service.h"
 
+#include "game_session.h"
+
 #include "act_watch.h"
 #include "async_log.h"
 #include "body_state.h"
@@ -238,9 +240,19 @@ bool Holds(uint32_t enemy) {
 	return g_pack && held && held->source == CurrentTarget::Source::Pack && g_pack->members.Find(enemy);
 }
 
+bool InCrowd(uint32_t enemy) { return Holds(enemy) && g_pack->members.list.size() > 1; }
+
+bool Owes() {
+	Scene scene;
+	if (!Active() || !Play::Look(GameSession::Now(), scene, false)) return false;
+	return std::ranges::any_of(g_pack->members.list, [&](const CurrentTarget::Tracked& member) {
+		return member.loss == Loss::None && std::ranges::find(scene.dead, member.entity.id) != scene.dead.end();
+	});
+}
+
 bool Silences(const Entity& enemy) {
 	// A unique or better has a name worth hearing whoever else leads the pack.
-	return Holds(enemy.id) && g_pack->members.list.size() > 1 && enemy.id != g_pack->boss && Pack::BossRank(enemy) < 2;
+	return InCrowd(enemy.id) && enemy.id != g_pack->boss && Pack::BossRank(enemy) < 2;
 }
 
 uint64_t Ends() { return g_ends; }

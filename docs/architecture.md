@@ -79,6 +79,7 @@ Each piece of state has one owner, and everyone else asks it. This table names t
 |---|---|
 | The player, the game, the level | `GameSession`, the only listener to the loader's gameplay events |
 | The chosen target | `TargetService`, which holds a `CurrentTarget::Holder` |
+| The pack chosen with B, while the target is one of its members | `PackService`; `Pack`, pure, holds the rules |
 | Who has the character walking | `WalkOrders`: every order to walk and every stop goes through it in the giver's name (`By`) |
 | What the mod is doing with the character | `MovementService` (`Mode`) |
 | The walk to a thing | one `WalkLeg::Walk`, shared by the walks, the fights and W |

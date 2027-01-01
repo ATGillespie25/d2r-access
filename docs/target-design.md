@@ -52,7 +52,17 @@ been agreed. Dates are when a decision was made.
 
 - Other players get no sound of their own; semicolon finds them.
 - The place of death is forgotten on leaving the game, since the game moves the body to town.
-- When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that.
+- When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that. A pack (below) is the
+  exception.
+
+## Decided by the owner, 2026-12-31, on packs
+
+Why is in [the devlog](devlog/2026-12-31-packs.md). Built; not played by the owner.
+
+- B chooses a group of enemies, aimed at its boss or else its middle; Ctrl+B takes the group by its nearest member and stays on the nearest.
+- A chosen pack is gone through without retargeting by hand: this is the exception to keeping the target.
+- A skill over an area centres on the group.
+- No rule for a particular kind of enemy yet. A priority list the player can set is left for after they have played.
 
 ## Menus, decided 2026-12-30
 

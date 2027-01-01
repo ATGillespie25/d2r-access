@@ -23,6 +23,8 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
   turns, in about three minutes. All pass. They read the log. [How](docs/testing.md#in-the-background).
 - **S when ringed, 2026-12-31:** a gap, or whom to cut through, and ground seen before preferred. Played by scripts, not by the
   owner; [what was found](docs/devlog/2026-12-31-s-when-ringed.md).
+- **Packs on B, 2026-12-31** (branch `pack-target`): a group of enemies chosen and gone through as one. Played by scripts, not by the
+  owner; no skill over an area and no unique-led pack was tried. [Why](docs/devlog/2026-12-31-packs.md).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks go on without stopping. Played by scripts.
 - **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).

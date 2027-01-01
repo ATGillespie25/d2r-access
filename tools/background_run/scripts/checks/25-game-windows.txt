@@ -9,6 +9,9 @@ press t
   interrupts Skill Tree
   queued 0 Skill Choices Remaining. <any>
 press t
-press b
+# B is the mod's in play, and the game's only in a menu, where it shuts the bag.
+do pack-next
+  interrupts No enemies
+press i
   interrupts Inventory, items: <n>. Cracked Javelin. <any>
 press b

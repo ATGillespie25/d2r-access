@@ -1142,6 +1142,18 @@ void OnTheWay() {
 	Check(!strikes.empty() && changes == 0 && strikes[0].id == first, "Ctrl+B does not turn round on the way");
 	Release();
 
+	// F on the next of a pack says no name, as the held key says none.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 1);
+	AddFoe(2, "Fallen", {11, 0}, 1);
+	Pack(Command::PackNext);
+	said.clear();
+	Act();
+	Run(6000);
+	Act();
+	Run(6000);
+	Check(strikes.size() == 2 && said == std::vector<std::string>{"No enemies"}, "F twice through a pack of two: no name, only the end");
+
 	// F on a pack walks up and strikes once; its aim dead on the way, the blow goes on to the next.
 	NewGame();
 	AddFoe(1, "Fallen", {14, 0}, 9);
@@ -1233,7 +1245,7 @@ void HomeAndW() {
 	foes[0].life = 0;
 	Run(5000);
 	requests.Up(Command::Toward);
-	Check(Times("Fallen") == 1 && Times("Arrived, Fallen") + Times("Arrived") == 1, "W names one enemy and arrives once a hold, as the aim moves on");
+	Check(Times("Fallen") == 0 && Times("Arrived, Fallen") + Times("Arrived") == 1, "W names no member and arrives once a hold, as the aim moves on");
 }
 
 int main() {

@@ -1,0 +1,21 @@
+# Ctrl+B takes a pack by its nearest member and gives that one's distance. Once it is down the aim is the next, which
+# Home names.
+start play
+character claudetest
+allow <n> gold
+given place blood-moor
+given clear
+given monster brute1 right 13 still
+given monster brute1 right 6 still
+
+until enemies=2
+do pack-nearest
+  interrupts Gargantuan Beast: 2, <direction>, <3|4|5|6>
+  log [pack] 1 of 1, 2 members
+repeat do act until enemies=1
+  never Killed
+  never Dead
+  never Pack dead
+  log [pack] aim: id=<n> -> <n>
+do keyboard-repeat
+  interrupts Gargantuan Beast, <direction>, <n>

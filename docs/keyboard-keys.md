@@ -26,6 +26,8 @@ called comes from the order of the game's key binding screen and was not checked
 | Shift with a skill key | the same from where you stand, with no walking |
 | Y | swap weapons |
 | Tab, Shift+Tab | the next monster on screen as the target, back one. After "Surrounded, Fallen" or "Blocked, Fallen" from S, Tab names that one first |
+| B, Shift+B | the next [pack of enemies](current-target.md#packs) on screen as the target, back one: its boss, else its middle |
+| Ctrl+B | the nearest pack, by its nearest member, and it stays on the nearest |
 | H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: F or Shift+Home does |
 | J, Shift+J | the next item on the ground as the target, back one |
 | K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies. Your own corpse, or the way to where you died, comes first |
@@ -214,7 +216,8 @@ In a menu I, B, T, O, P, M, C, Q and H are "unavailable" where the game opens an
 | key | the game's action | reaches the game? |
 |---|---|---|
 | A, C | character screen | not in play: skill keys, Alt+C opens the screen. In a menu C does, and A is the mod's click |
-| I, B | inventory | yes |
+| I | inventory | yes |
+| B | inventory | in a menu, where it shuts the bag; not in play, where it chooses a pack |
 | T | skill tree | yes |
 | Q | quest log | not in play: a skill key, Alt+Q opens the log. In a menu yes |
 | O | mercenary | yes |
