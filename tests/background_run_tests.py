@@ -333,6 +333,12 @@ class RunTests(Folders):
         while guard.alive(self.home):
             time.sleep(0.05)
 
+    def wait_for_desktop_to_go(self):
+        """It goes with the run, when the last program on it has ended: a moment after the guard lets go of its lock, and
+        nothing signals it. One that stays runs into ctest's limit."""
+        while own_desktop.exists(self.session.desktop):
+            time.sleep(0.05)
+
     def test_a_whole_run(self):
         front = desktop.foreground()
         runner.start(self.session, self.home, out=self.said.append)
@@ -391,7 +397,7 @@ class RunTests(Folders):
         runner.stop(self.home, out=self.said.append)
         self.assertNotIn('did not end by itself', self.guard_says())  # so it got the message that asks it to
         self.assertPutBack()
-        self.assertFalse(own_desktop.exists(self.session.desktop), 'it goes with the run')
+        self.wait_for_desktop_to_go()
 
     def test_restore_on_a_desktop_of_its_own(self):
         self.session.desktop = own_desktop.PREFIX + f'test-{os.getpid()}'
@@ -404,7 +410,7 @@ class RunTests(Folders):
         restorer.wait()
         self.assertNotIn('did not end by itself', self.guard_says())
         self.assertPutBack()
-        self.assertFalse(own_desktop.exists(self.session.desktop))
+        self.wait_for_desktop_to_go()
 
     def test_outlives_the_runner_and_ends_with_the_process_it_was_for(self):
         host = self.helper('import time; time.sleep(600)')
