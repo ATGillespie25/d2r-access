@@ -84,16 +84,16 @@ public:
 	void Seen() { unreadSince_ = 0; }
 
 	// ---- W ----
-	// The target chosen now. True when it is another than the one W set out for.
-	bool Follow(const Entity& target);
+	// The target chosen now. True when it is another than the one W set out for. `pack`: it is a pack's aim.
+	bool Follow(const Entity& target, bool pack = false);
 	void Found(const Entity& target) { toward_ = target; } // the same one, as a fresh look has it
-	// Its name is still to be said: once for each.
+	// Its name is still to be said: once for each, but once a hold for a pack, whose aim moves on by itself.
 	bool Names();
 	// No target is chosen: true when that is to be told. One W had set out for was spoken for by whatever put an
 	// end to it, "Used" say, and is not talked over.
 	bool Untold() const { return !over_ && !toward_; }
 	// `goal`: what is walked up to now, the target or the teleport pad on the way to it. Arriving at
-	// each is told.
+	// each is told, and of a pack's enemies the first alone.
 	SteerKeys::Arrival::Step Near(const Entity& goal, double distance, double reach);
 
 	// ---- S ----
@@ -137,6 +137,7 @@ private:
 
 	std::optional<Entity> toward_; // the target as W set out for it
 	bool toName_ = false;
+	bool pack_ = false, arrived_ = false; // it is a pack's aim; one of its enemies has been arrived at
 	std::optional<Entity> goal_;  // what is walked up to
 	SteerKeys::Arrival arrival_;  // at that
 

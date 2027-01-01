@@ -8,14 +8,32 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by the skill keys, a quick cast and F, which then name the nearest thing they took. An attack that picks its own
+  by B for [a pack](#packs), by the skill keys, a quick cast and F, which then name the nearest thing they took. An attack that picks its own
   enemy takes the place of an enemy or of none; an item, a way out or a friend stays the target, so a held W walks on
   to it.
 - **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, [the spoken route](route-description.md), and
   the scanner and the jump keys, which go on from it.
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
-  not turn them. A held attack does follow the target from enemy to enemy; an item looked at
+  not turn them. A walk to a pack's aim goes on to the next aim if that one dies. A held attack does follow the target from enemy to enemy; an item looked at
   meanwhile leaves the attack alone.
+
+## Packs
+
+B chooses enemies that stand together: the next pack, Shift+B the one before, Ctrl+B the nearest by its nearest member. One of them is the target, as with any
+choice, but **a pack is the one exception to keeping the target**: when that one dies, is lost or goes out of reach, the next of the pack takes its place, and so
+do Shift+Home, F, W, S and the skill keys. Any other choice ends the pack. `src/pack.*` is the pure part (`tests/pack_tests.cpp`), `src/pack_service.*` holds the
+chosen pack; log lines `[pack]`. Not played by the owner.
+
+- **Who stands together:** within 8 subtiles of one another with a clear line, from one to the next. Who can be neither reached nor seen is left out, as is an
+  immobile one that does not shoot, but never a boss. Packs of two or more come before lone monsters, each by its nearest member.
+- **Who joins later:** one that comes into sight and stands that near a living member. One seen standing apart at the press joins only once it has come over, 3 subtiles or more from where it stood, so a pack that stands still stays another. A member off the screen
+  stays one, and one raised again is one again.
+- **The aim of B** is the boss: a true boss or superunique, then a unique, then a champion. Else it is the one with the most of the others within 6 subtiles. It
+  is kept while it lives and can be reached, unless a boss of a higher rank joins. The order is `Pack::BossRank`, where a rule for one kind of enemy would go.
+- **The aim of Ctrl+B** is the nearest by way. It turns to another only between orders, for a gain of 3 subtiles, and never from one a blow reaches.
+- **A skill over an area**, Blizzard say ([skill keys](skill-hotkeys.md#where-a-cast-goes)), is cast where it covers the most of them.
+- **A held attack** goes on through the pack and stops at its end. Which monster follows is not said, nor does F or a walk name the one it sets out for, nor are members' deaths, but a boss's is. A pack of one is
+  told as any monster.
 
 ## The jump keys
 
@@ -48,6 +66,7 @@ After S has said whom to cut through, the next plain Tab names that enemy first,
 
 There is no time limit. Out of sight it stays at its last known place.
 
+- A member of [a pack](#packs) is replaced without a word while the pack lasts; what follows is of any other target.
 - **Dead**: the game's own dead units, by id. "Killed Fallen" as it happens, "Dead, Fallen" to a key that asks.
 - **Missing**: not there on three looks in a row, 0.2 s apart at least, from within 15 subtiles, or for an enemy from where
   it would be on screen; a key that acts on it settles it with one look. "Gone, Small Charm."
@@ -57,6 +76,7 @@ There is no time limit. Out of sight it stays at its last known place.
 - An object, item or townsperson read again under a new unit id is the same one; an enemy is not,
   and neither is a look-alike that was read beside it. Whether an enemy keeps its id when its room is
   loaded again is not measured: the log says `an enemy of that name is there under a new id`.
+- **A pack's end** is said once: "No enemies" with none on screen, else "Pack dead"; "Gone" when the last was lost without being seen dead.
 - **Another level** clears it, except a friend. **Another game** clears it.
 - **Done with it**: used, picked up, taken, crossed or reached. Stairs that only fold open stay, for the next press to
   take. Walking up to an enemy, a friend or
@@ -144,7 +164,7 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 ## Which enemy an attack means
 
 `CurrentTarget::Attack`, the same for every [skill key](skill-hotkeys.md) that fights and a
-[quick cast](skill-hotkeys.md#quick-cast):
+[quick cast](skill-hotkeys.md#quick-cast). With [a pack](#packs) chosen the pack says which of its members, and the following is of any other target:
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. One the player pointed at is never
   swapped for another while it lives: off the screen it is "Out of reach, Fallen", whoever else is near.

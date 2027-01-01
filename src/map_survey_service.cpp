@@ -17,6 +17,7 @@
 #include "native_pets.h"
 #include "native_world.h"
 #include "news.h"
+#include "pack_service.h"
 #include "play_scene.h"
 #include "quest_seals.h"
 #include "play_screen.h"
@@ -165,6 +166,7 @@ std::optional<std::string> LastSeen(const EntityModel::Entity& entity) {
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when
 // there is none, and the scanner answers for itself.
 bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks) {
+	if (PackService::Say(GameSession::Now())) return true;
 	const auto* target = TargetService::Held().Get();
 	if (!target) return false;
 	const std::string name = Play::NameOf(target->entity);
@@ -302,7 +304,7 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	return text;
 }
 
-std::string Worded(const MapSurvey::Landmark& landmark) { return Said(landmark); }
+std::string Worded(const MapSurvey::Landmark& landmark, bool asked) { return Said(landmark, asked); }
 
 bool UnexploredSpread() { return g_unexploredSpread.load(); }
 void SetUnexploredSpread(bool on) { g_unexploredSpread = on; }

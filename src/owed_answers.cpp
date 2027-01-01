@@ -25,6 +25,7 @@
 #include "modal_reader.h"
 #include "multiplayer_part.h"
 #include "news.h"
+#include "pack_service.h"
 #include "panel_state.h"
 #include "progress_service.h"
 #include "quest_pane.h"
@@ -92,6 +93,7 @@ constexpr Row Table[] = {
 	{"tutorial-offer", TutorialOffer::Owes},
 	{"settings", SettingsPersist::Owes},
 	{"drops", GroundItemService::Owes},
+	{"pack", PackService::Owes},
 	{News, D2RAccess::News::WaitsForGap},
 };
 }

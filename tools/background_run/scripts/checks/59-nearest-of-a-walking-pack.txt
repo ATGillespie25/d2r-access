@@ -1,0 +1,22 @@
+# Ctrl+B among beasts that come on, with the attack held: from one to the next with no name and no death said, and the
+# attack ends with the last. Others may have come into sight by then.
+start play
+character claudetest
+allow <any>
+never Killed
+never Dead
+never Out of reach
+given character-level 40
+given place blood-moor
+given clear
+given monster brute1 right 8
+given monster brute1 right 11
+given monster brute1 right 14
+
+do pack-nearest
+  interrupts Gargantuan Beast: <n>, <direction>, <n>
+hold skill-one
+until owed=none
+  says <No enemies|Pack dead>
+  log [pack] aim: id=<n> -> <n>
+release skill-one

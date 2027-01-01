@@ -223,6 +223,8 @@ inline constexpr Table itIT {
 	.killedCount = "Uccisi: %d",
 	.nothingNear = "Niente nelle vicinanze",
 	.targetNext = "Successivo",
+	.packCount = "%s: %d",
+	.packDead = "Gruppo morto",
 	.outcomeRefused = "Rifiutato, %s",
 	.outcomeWaiting = "In attesa, %s",
 	.auraOff = "Disattivata, %s",

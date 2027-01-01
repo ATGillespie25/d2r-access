@@ -223,6 +223,8 @@ inline constexpr Table zhTW {
 	.killedCount = "已擊殺 %d 個",
 	.nothingNear = "附近沒有東西",
 	.targetNext = "下一個",
+	.packCount = "%s，%d個",
+	.packDead = "敵群已滅",
 	.outcomeRefused = "被拒絕，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已關閉，%s",

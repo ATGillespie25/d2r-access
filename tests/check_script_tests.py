@@ -305,6 +305,16 @@ class PlayTests(unittest.TestCase):
         with self.assertRaisesRegex(check.NotArranged, 'line 3, "given dead": error: dead did not show'):
             check.Game(mod, run.Session()).arrange(scripts.parse(HEADER + 'given dead\nsettle', 'it'))
 
+    def test_until_under_a_held_key(self):
+        def status(words):
+            return 'status', [], words, []
+        fight = 'hold act\nuntil enemies=0\nsays Pack dead\nrelease act'
+        # A round in which nothing is new is a fight that goes on, and the last word may come after the last death.
+        self.assertIsNone(self.play(fight, [('hold act', []), ('quiet', []), status('enemies=1'), ('quiet', []), status('enemies=1'), ('quiet', []), status('enemies=0'),
+                                            ('quiet', ['[speech] queued: Pack dead']), ('release act', []), settle(), settle()]))
+        out = self.play(fight, [('hold act', []), ('quiet', []), status('enemies=1 dead=1')])
+        self.assertEqual(out[0], 'FAILED it: line 4, "until enemies=0": the status never said it')
+
     def test_until_a_status(self):
         def status(playing, *lines):
             return 'status', list(lines), f'playing={playing} loading=0 updates={playing}.0/s focus= panels=', []

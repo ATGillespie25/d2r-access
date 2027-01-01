@@ -1,0 +1,29 @@
+# A held attack goes through the pack and stops with it, though the key stays down and another pack stands in sight. The one
+# word is that the pack is dead.
+start play
+character claudetest
+allow <n> gold
+given character-level 40
+given place blood-moor
+given clear
+given monster brute1 right 8 still
+given monster brute1 right 11 still
+given monster brute1 left 15 still
+given monster brute1 left 18 still
+
+until enemies=4
+do pack-next
+  interrupts Gargantuan Beast: 2, <up right|right|down right>, <n>
+hold skill-one
+until enemies=2
+  says Pack dead
+  never Killed
+  never Dead
+  never No enemies
+  never Gargantuan Beast
+  log [pack] aim: id=<n> -> <n>
+# still held: the other pack is left alone, which the next line counts
+quiet
+release skill-one
+do pack-next
+  interrupts Gargantuan Beast: 2, <direction>, <n>

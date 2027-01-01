@@ -20,7 +20,7 @@ namespace {
 using D2RL::Input::Modifier;
 
 // The game's default keys that keyboard play has left to it: inventory (two), party, messages, skill tree, hireling, and the skill slots.
-constexpr uint32_t Defaults[] = {'I', 'B', 'P', 'M', 'T', 'O', VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F7, VK_F8};
+constexpr uint32_t Defaults[] = {'I', 'P', 'M', 'T', 'O', VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F7, VK_F8};
 
 struct Watched { uint32_t key = 0; Modifier modifier = Modifier::None; bool down = false; };
 

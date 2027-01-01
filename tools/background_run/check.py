@@ -294,17 +294,21 @@ class Game:
 
     def until(self, script, step, words, window):
         """(failure, status): settles until the status has all these words. Given up once a round brings nothing new:
-        nothing said, no window opened or shut, and the same status."""
-        before = None
+        nothing said, no window opened or shut, and the same status. Under a held key a round without news is a fight that
+        goes on, so there it is given up with the character dead or after MOST_ROUNDS; what was waited for is then heard out."""
+        before, rounds, fighting = None, 0, step.rest == 'quiet'
         while True:
+            rounds += 1
             start = len(window)
             if before is not None:
-                self.take('settle', window)
+                self.take(step.rest, window)
             status = self.take('status', window)
             if all(word in status.split() for word in words.split()):
+                if fighting:
+                    self.take('quiet', window)
                 return None, status
             stable = re.sub(r'(updates|longest-gap|left-out)=\S+ ?', '', status)
-            if stable == before and not news(window[start:]):
+            if 'dead=1' in status.split() or rounds == scripts.MOST_ROUNDS if fighting else stable == before and not news(window[start:]):
                 said = [f'  came: {kind} {text}' for kind, text in scripts.speech(window)]
                 return [f'FAILED {script.name}: line {step.number}, "{step.command}": the status never said it',
                         f'  expected: {words}', f'  came: {status}'] + said, status

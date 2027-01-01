@@ -8,7 +8,7 @@ COMMANDS = ('do', 'hold', 'release', 'press', 'type', 'walked', 'quiet', 'settle
 BARE = ('settle', 'status', 'names', 'quiet')
 # While a key is held nothing settles, so these wait for what comes of it, and the others don't go then.
 HELD_WAITS = ('walked', 'quiet')
-NOT_HELD = ('type', 'settle', 'until', 'make', 'repeat', 'quick')
+NOT_HELD = ('type', 'settle', 'make', 'repeat', 'quick')
 SPOKEN = ('says', 'interrupts', 'queued')
 # The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
 SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'gold', 'character-level', 'dead')
@@ -97,11 +97,12 @@ class Step:
     repeat: Repeat = None
     quick: list = field(default_factory=list)  # commands sent one right after the other, with no settling between them
     held: bool = False  # a key is down once it is done, and what is said belongs to a later step
+    rest: str = 'settle'  # how "until" waits for the mod between two looks: "quiet" under a held key
 
     @property
     def sent(self):
         """What goes to the mod first."""
-        return self.quick[0] if self.quick else self.repeat.command if self.repeat else 'settle' if self.command.startswith('until ') else self.command
+        return self.quick[0] if self.quick else self.repeat.command if self.repeat else self.rest if self.command.startswith('until ') else self.command
 
     def of(self, *words):
         return [each for each in self.expects if each.word in words]
@@ -197,7 +198,7 @@ def parse(text, name):
                 setup(rest, wrong)
             script.steps.append(Step(number, line, repeat=repeated(rest, wrong) if word == 'repeat' else None,
                                      quick=quickly(rest, wrong) if word == 'quick' else [],
-                                     held=bool(held) and word not in HELD_WAITS))
+                                     held=bool(held) and word not in HELD_WAITS + ('until',), rest='quiet' if held else 'settle'))
         elif word in EXPECTATIONS:
             if not rest:
                 wrong(f'"{word}" needs a text')
@@ -214,7 +215,7 @@ def parse(text, name):
                     wrong(f'"{word}" belongs after a command')
                 script.everywhere.append(expect)
             elif script.steps[-1].held and word != 'answer':
-                wrong('what is said while a key is held is expected after its "release", or after "walked" or "quiet"')
+                wrong('what is said while a key is held is expected after its "release", or after "walked", "quiet" or "until"')
             else:
                 script.steps[-1].expects.append(expect)
         else:

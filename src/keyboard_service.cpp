@@ -15,6 +15,7 @@
 #include "input_actions.h"
 #include "input_direction.h"
 #include "jump_service.h"
+#include "pack_service.h"
 #include "kill_notice.h"
 #include "key_bindings.h"
 #include "key_watch.h"
@@ -306,6 +307,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	CombatService::Register(context);
 	SkillKeyService::Register(context);
 	JumpService::Register(context);
+	PackService::Register(context);
 	HopWatch::Register(context);
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
@@ -446,8 +448,9 @@ void Tick(const D2RL::PluginContext* context) {
 	if (arrowsTurn) SteerService::Arrows(state, SkillKeyService::Busy(), now);
 	else (void)WalkOrders::Stand(WalkOrders::By::Arrows);
 
-	JumpService::Run(state, command);
+	if (!PackService::Run(state, command)) JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
+	PackService::Tick(state, now);
 	KillNotice::Tick(state, now);
 	const bool waited = g_waiting.What() != WaitingOrder::Behind::Nothing;
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
@@ -520,6 +523,7 @@ void CancelAfterFault() noexcept {
 	(void)g_waiting.Drop();
 	TargetService::Reset();
 	JumpService::Reset();
+	PackService::Reset();
 	CombatService::Clear();
 	SkillKeyService::Clear();
 	SkillAssignService::Reset();
@@ -547,6 +551,7 @@ void Unregister() {
 	SkillKeyService::Clear();
 	SkillAssignService::Reset();
 	JumpService::Reset();
+	PackService::Reset();
 	MovementService::Reset();
 	LevelMemory::Reset();
 	KnownGroundService::Reset();

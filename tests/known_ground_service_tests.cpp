@@ -82,7 +82,7 @@ namespace D2RAccess::Play {
 std::string NameOf(const Entity& entity) { return entity.name; }
 std::string Describe(const World&, const Entity& entity, int) { return entity.name + " there"; }
 }
-namespace D2RAccess::MapSurveyService { std::string Worded(const MapSurvey::Landmark& landmark) { return landmark.entity.name; } }
+namespace D2RAccess::MapSurveyService { std::string Worded(const MapSurvey::Landmark& landmark, bool) { return landmark.entity.name; } }
 namespace D2RAccess::JumpService {
 bool Unexplored(const Play::Lifecycle& state, std::vector<MapSurvey::Landmark>& found, KnownGround::Ids& enterable) {
 	World world;

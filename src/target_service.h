@@ -19,7 +19,7 @@ CurrentTarget::Holder& Held();
 void Choose(const EntityModel::Entity& entity, CurrentTarget::Source source);
 void Observe(const CurrentTarget::Reading& reading);
 void Clear(const char* why);
-// What was to be done with `entity` is done: it is the target no longer, if it was.
+// What was to be done with `entity` is done: it is the target no longer, if it was. A member of a living pack is left.
 void Finish(const EntityModel::Entity& entity, const char* why);
 // Logs the target when it changed since the last line; for what changes it by way of Held().
 void Log(const char* why);

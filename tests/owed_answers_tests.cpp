@@ -93,6 +93,7 @@ namespace TitleScreen { bool Owes() { return Owing("title-pad"); } }
 namespace TutorialOffer { bool Owes() { return Owing("tutorial-offer"); } }
 namespace SettingsPersist { bool Owes() { return Owing("settings"); } }
 namespace GroundItemService { bool Owes() { return Owing("drops"); } }
+namespace PackService { bool Owes() { return Owing("pack"); } }
 namespace News { bool WaitsForGap() { return Owing(OwedAnswers::News); } }
 }
 

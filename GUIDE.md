@@ -35,6 +35,7 @@ Each of these keys names the nearest thing of its kind, and the next one at each
 | Key | What it chooses |
 |---|---|
 | Tab | an enemy on screen (this one is the left hand's) |
+| B | enemies that stand together, as one (also the left hand's) |
 | H | ground you haven't explored |
 | J | loot on the ground |
 | K | an object: chests, shrines, doors, levers, the stash, bodies |
@@ -46,6 +47,16 @@ Each of these keys names the nearest thing of its kind, and the next one at each
 - After the last one comes the nearest again. Going back past the first gives the farthest.
 - If there is nothing of the kind, you hear that, such as "No loot", and your earlier choice stays.
 - Home says again what you chose and where it is now.
+
+### Packs
+
+B takes a whole group: "Bishibosh, Fallen: 7, up right, 15" is a boss and seven Fallen, and you are aimed at the boss, or with no boss at the middle of the
+crowd. Press again for the next group, Shift+B to go back. Ctrl+B takes the nearest group by its nearest monster and stays on the nearest, for fighting at the
+front: "Fallen: 7, up, 5. Bishibosh".
+
+Then attack as usual and hold the key. When one falls you are on the next without a word. Only a boss's death is told. At the end you hear "Pack dead" if other
+enemies are about, else "No enemies", and the attack stops. A skill over an area, such as Blizzard, is cast where it catches the most of them. Choosing
+anything else ends the pack.
 
 The scanner lists the same things by category: Page Up and Page Down go through the things, and Ctrl with them through
 the categories. What it lands on is chosen too.
@@ -104,6 +115,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | Arrived | you are there; for some objects the mod can't tell more |
 | Gone, Dead | it left, someone else took it, or it died |
 | Killed | an enemy has died, and you did not ask. "Killed 3" when there were several |
+| Pack dead | the group you chose with B is down, and other enemies are on screen |
 | Blocked | something is in the way |
 | Blocked, going round | something is in the way, and another way is being tried |
 | Surrounded, Fallen | S found no gap: fight your way through that one. Tab picks it |

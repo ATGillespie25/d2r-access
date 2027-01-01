@@ -17,7 +17,7 @@ namespace D2RAccess::CurrentTarget {
 using EntityModel::Entity;
 using CollisionWorld::Position;
 
-enum class Source { Scanner, Step, Pick, Fight, Use, Route };
+enum class Source { Scanner, Step, Pick, Fight, Use, Route, Pack };
 const char* Name(Source source); // for the log
 // Whether the player pointed at it, as against a key taking the nearest.
 bool Deliberate(Source source);

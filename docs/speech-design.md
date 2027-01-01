@@ -536,6 +536,17 @@ direction.
 109. S says nothing while it runs, through a gap or over open ground. It was "Gap", and the direction at every turn; the
     owner, 2027-01-01: feedback, but chatter for no good reason.
 
+Of 2026-12-31, for packs of enemies ([why](devlog/2026-12-31-packs.md)). The owner decided the keys, boss or middle, and that a pack is gone through without
+asking; the lines are an assistant's proposal, not played by them.
+
+110. A pack is said as one line: "Bishibosh, Fallen: 7, up right, 15", the boss first and left out of the count. With Ctrl+B at another than the boss it is
+     "Fallen: 7, up, 5. Bishibosh". With no boss the commonest name stands for all, and a champion is counted among them, "Champion, Fallen: 4, up, 9". A pack of
+     one is said as any monster.
+111. Within a pack nothing is said of moving to the next member, or of a member's death. A boss's death is told; of champions, only the one named as the boss.
+     Nor do F or a walk name the member they set out for: the blow and the steps are heard, and the pack was named.
+112. The end is one line, once: "Pack dead" while other enemies are on screen, else "No enemies"; "Gone" when the last was lost unseen; "Out of reach" once for
+     a held key that can reach none.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -576,6 +587,12 @@ Pressing again:
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
   The old target stays. With a loot filter hiding some: "No loot. Filtered: 3."
 - Page-key browsing uses the same readouts, naming the kind when it changes. Never "2 of 5".
+
+A pack, by B (110):
+
+- "Bishibosh, Fallen: 7, up right, 15." "Fallen: 8, up right, 15." "Fallen: 7, up, 5. Bishibosh." Home says the same of those still alive, and with the boss
+  aimed at, its enchantments and immunities follow.
+- None: "No enemies", and an earlier choice stays.
 
 ### 10.2 Actions
 
@@ -622,7 +639,7 @@ Said, in order of claim on the ear:
    the death. If the name is the same: "Next, left." Several kills within a second: only the final target.
    F with nothing chosen says the same form, always with the name.
 3. **Target dead, stopping** (setting): "Killed Fallen." Several waiting: "Killed 3."
-4. None left: "No enemies", once, in place of the death.
+4. None left: "No enemies", once, in place of the death. Of a pack, 111 and 112: members' deaths are silent, no switch is said, and its end is "Pack dead".
 5. A champion, unique or boss coming on screen: "Unique, Rakanishu, up." Once each.
 6. Boss life falling through 75, 50, 25 and 10: "Andariel, 48 percent" (`bossLife`), then "Killed Andariel." A death
    is said once, by whichever part of the mod sees it first.

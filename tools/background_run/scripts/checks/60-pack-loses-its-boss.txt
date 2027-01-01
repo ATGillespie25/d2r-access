@@ -1,0 +1,19 @@
+# B on Blood Raven and the dead she brings, with the attack held: her death is told, theirs is not: by name, or as "Dead" when the line before named her. She raises more
+# while she lives, and they join.
+start play
+character claudetest
+allow <any>
+never Killed Hungry Dead
+never Dead, Hungry Dead
+given character-level 99
+given place blood-moor
+given clear
+given monster bloodraven right 6 still
+
+do pack-next
+  interrupts Blood Raven, Hungry Dead: <n>, <direction>, <n>
+hold skill-one
+until owed=none
+  says <Dead|Killed Blood Raven>
+  says <No enemies|Pack dead>
+release skill-one

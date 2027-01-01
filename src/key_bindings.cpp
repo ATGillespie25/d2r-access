@@ -36,6 +36,10 @@ constexpr Row Table[] = {
 	{{"steer-away-shift", "Back away from the enemies, with Shift down (hold)", Key::S, Modifier::Shift}, Command::Away},
 	{{"keyboard-target-next", "Next monster", Key::Tab, Modifier::None}, Command::TargetNext, Where::Play, Menu::ListNext},
 	{{"keyboard-target-previous", "Previous monster", Key::Tab, Modifier::Shift}, Command::TargetPrevious, Where::Play, Menu::ListPrevious},
+	// In a menu B is the game's, and shuts the bag.
+	{{"pack-next", "Target: next pack of monsters", Key::B, Modifier::None}, Command::PackNext},
+	{{"pack-previous", "Target: previous pack of monsters", Key::B, Modifier::Shift}, Command::PackPrevious},
+	{{"pack-nearest", "Target: the nearest pack, by its nearest monster", Key::B, Modifier::Control}, Command::PackNearest},
 	{{"jump-unexplored-next", "Target: next unexplored ground", Key::H, Modifier::None}, Command::UnexploredNext},
 	{{"jump-unexplored-previous", "Target: previous unexplored ground", Key::H, Modifier::Shift}, Command::UnexploredPrevious},
 	{{"jump-loot-next", "Target: next item on the ground; in a menu, read the description", Key::J, Modifier::None}, Command::LootNext, Where::Play, Menu::Detail},

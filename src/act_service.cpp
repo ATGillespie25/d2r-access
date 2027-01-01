@@ -1,6 +1,7 @@
 #include "act_service.h"
 
 #include "act_watch.h"
+#include "body_state.h"
 #include "async_log.h"
 #include "combat_service.h"
 #include "combat_target.h"
@@ -8,6 +9,7 @@
 #include "kill_notice.h"
 #include "movement_service.h"
 #include "own_drops_service.h"
+#include "pack_service.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -74,6 +76,9 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 		ScreenReader::Speak(Strings::Current().worldUnread, true);
 		return;
 	}
+	// F strikes a pack's aim as it is now: this press may turn to a nearer one.
+	if (PackService::Active())
+		(void)PackService::Follow(scene, Play::Monsters(scene), !MovementService::Underway() && !BodyState::Busy(BodyState::Now().body));
 	const auto* target = Play::TargetNow(state, scene);
 	std::optional<Entity> dead;
 	if (target && target->loss == CurrentTarget::Loss::Dead && target->entity.kind == EntityModel::Kind::Enemy) {

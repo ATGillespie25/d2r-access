@@ -55,6 +55,9 @@ constexpr Today Layout[] = {
 	{"steer-away-shift", Key::S, Modifier::Shift, Command::Away, Menu::None},
 	{"keyboard-target-next", Key::Tab, Modifier::None, Command::TargetNext, Menu::ListNext},
 	{"keyboard-target-previous", Key::Tab, Modifier::Shift, Command::TargetPrevious, Menu::ListPrevious},
+	{"pack-next", Key::B, Modifier::None, Command::PackNext, Menu::None},
+	{"pack-previous", Key::B, Modifier::Shift, Command::PackPrevious, Menu::None},
+	{"pack-nearest", Key::B, Modifier::Control, Command::PackNearest, Menu::None},
 	{"jump-unexplored-next", Key::H, Modifier::None, Command::UnexploredNext, Menu::None},
 	{"jump-unexplored-previous", Key::H, Modifier::Shift, Command::UnexploredPrevious, Menu::None},
 	{"jump-loot-next", Key::J, Modifier::None, Command::LootNext, Menu::Detail},
@@ -125,7 +128,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 73 + 16, "every key registered today is in the tables");
+	Check(all.size() == 76 + 16, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.

@@ -4,6 +4,7 @@
 #include "ground_items.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
+#include "pack_service.h"
 #include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -69,6 +70,8 @@ void Clear(const char* why) {
 }
 
 void Finish(const EntityModel::Entity& entity, const char* why) {
+	// A pack's own look moves on from a member that is done with.
+	if (PackService::Active() && PackService::Holds(entity.id)) return;
 	if (g_held.Holds(entity)) Clear(why);
 }
 
@@ -94,6 +97,7 @@ bool JustNamed(const EntityModel::Entity& entity) {
 
 void SayStart(const EntityModel::Entity& entity) {
 	const std::string name = Play::NameOf(entity);
+	if (PackService::InCrowd(entity.id)) return ScreenReader::Withhold(name, "order", "of the pack");
 	if (JustNamed(entity)) return ScreenReader::Withhold(name, "order", "already named");
 	ScreenReader::Speak(name, true);
 	Named(entity);
@@ -101,7 +105,7 @@ void SayStart(const EntityModel::Entity& entity) {
 
 void NoteStart(const EntityModel::Entity& entity) {
 	News::Note({.kind = News::Kind::Order, .words = [entity]() -> std::string {
-		if (!Held().Holds(entity) || JustNamed(entity)) return {};
+		if (!Held().Holds(entity) || PackService::InCrowd(entity.id) || JustNamed(entity)) return {};
 		Named(entity);
 		return Play::NameOf(entity);
 	}, .about = entity.id});

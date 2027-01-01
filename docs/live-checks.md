@@ -20,17 +20,19 @@ When something is wrong, keep `<game>\d2rloader\logs\d2r-access.log` before you 
 10. **Dying,** once with a skill key held. Wrong: the gap before "Press ESC to continue." feels like a fault, or Escape needs a second press.
 11. **The multiplayer window,** before a friend waits. Host with a password used nowhere else, typed fast. Wrong: its count is off, "Typing stopped", or some of it is in the game's name or the log. Then Direct Join where nobody hosts. Wrong: silence.
 12. **Exploring a whole level with H and F.** Wrong: it sends you back and forth, or to ground nobody can reach. Does "No known way" get in your way? If so, turn on "Walk over unexplored ground" under Navigation, and say whether you miss the limit.
-13. **Townsfolk with their voices on.** Wrong: NVDA talks over them, or you hear neither. Some lines may have no recording: note who and which topic.
+13. **B and Ctrl+B in a real fight,** then hold an attack. Wrong: the aim runs to and fro, somebody goes on hitting you, the attack never ends, or the
+    line is too long.
+14. **Townsfolk with their voices on.** Wrong: NVDA talks over them, or you hear neither. Some lines may have no recording: note who and which topic.
 
 ## With a friend
 
-14. **Trading** things neither of you would miss. Wrong: you get something other than you heard offered, or the offer changes without a word.
-15. **Hosting and joining,** both ways round, also with a wrong password. Wrong: another character goes in than the one named, or a failure is silent.
-16. **An hour as the guest,** doing all you do alone. Wrong: "Refused" and then it happens after all, loot that falls unsaid, "Gone" for something you got, or a walk that runs on after you let go.
-17. **Keeping together:** semicolon and F to your friend, also from another level, and chat in a fight. Wrong: you can't get to them, you hear too much of them, or H leads to rooms they have explored.
+15. **Trading** things neither of you would miss. Wrong: you get something other than you heard offered, or the offer changes without a word.
+16. **Hosting and joining,** both ways round, also with a wrong password. Wrong: another character goes in than the one named, or a failure is silent.
+17. **An hour as the guest,** doing all you do alone. Wrong: "Refused" and then it happens after all, loot that falls unsaid, "Gone" for something you got, or a walk that runs on after you let go.
+18. **Keeping together:** semicolon and F to your friend, also from another level, and chat in a fight. Wrong: you can't get to them, you hear too much of them, or H leads to rooms they have explored.
 
 ## With a controller
 
-18. **Menus.** In every window, dropdowns above all, it is wrong if A presses something other than what was named. A on a skill that can take a
+19. **Menus.** In every window, dropdowns above all, it is wrong if A presses something other than what was named. A on a skill that can take a
     point now asks first: wrong if holding A no longer puts such a skill on a button. No script has a pad to try it with.
-19. **The stick and the tutorial.** Push the stick the way a direction says, and begin the tutorial with the pad. Wrong: you go another way, or a lesson names a key. That the pad can't act on what it scanned is known.
+20. **The stick and the tutorial.** Push the stick the way a direction says, and begin the tutorial with the pad. Wrong: you go another way, or a lesson names a key. That the pad can't act on what it scanned is known.

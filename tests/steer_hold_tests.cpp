@@ -448,6 +448,14 @@ void Toward() {
 	Check(across.Near(Thing(3), 2, 3) == Step::Stay, "each once");
 }
 
+// A pack's aim moves on by itself: one name and one "Arrived" a hold.
+void APack() {
+	Hold hold;
+	Check(hold.Follow(Thing(1), true) && hold.Names() && hold.Near(Thing(1), 2, 3) == Step::Arrived, "the first is named and arrived at");
+	Check(hold.Follow(Thing(2), true) && !hold.Names() && hold.Near(Thing(2), 2, 3) == Step::Stay, "the next of the pack neither");
+	Check(hold.Follow(Thing(3), false) && hold.Names() && hold.Near(Thing(3), 2, 3) == Step::Arrived, "another choice is named and arrived at");
+}
+
 void Away() {
 	using From = Hold::From;
 	using Refusal = Hold::Refusal;
@@ -503,6 +511,7 @@ int main() {
 	Dying();
 	Borders();
 	Toward();
+	APack();
 	Away();
 	Unread();
 	Passed();

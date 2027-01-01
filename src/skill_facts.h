@@ -36,6 +36,17 @@ inline constexpr int GroundSkills[] = {
 };
 constexpr bool OnGround(int skill) { return std::ranges::binary_search(GroundSkills, skill); }
 
+// Those of them that reach round the spot: with a pack aimed at, they are cast where they cover the most of it (pack.h).
+// INFERRED as the list above is. A sentry, a wall round one monster, Hydra and Attract stay at the aimed monster.
+inline constexpr int AreaSkills[] = {
+	51, 56, 59,                             // Fire Wall, Meteor, Blizzard
+	66, 71, 72, 76, 77, 81, 82, 87, 91,     // the Necromancer's curses, Lower Resist
+	234, 244,                               // Fissure, Volcano
+	256, 273,                               // Shock Field, Mind Blast
+	393, 396, 400,                          // the Warlock's sigils
+};
+constexpr bool OverAnArea(int skill) { return std::ranges::binary_search(AreaSkills, skill); }
+
 // Skills that take the player to a spot. The blows among them go at an enemy unless a direction is
 // held. INFERRED like the list above. Charge and Dragon Flight need an enemy, and Blade Warp is not
 // known well enough: those are cast as any attack.

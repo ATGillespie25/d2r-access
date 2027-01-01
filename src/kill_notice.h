@@ -23,6 +23,9 @@ bool Elite(const EntityModel::Entity& enemy);
 void NoteNone();
 // The same as the answer to a key, which tells the deaths before it too.
 void SayNone();
+// A pack is dead: "Pack dead", or "No enemies" when none are left as it is told. The second is its answer to a key.
+void NotePackDead();
+void SayPackDead();
 // Such an answer has been said as part of another line.
 void NoneTold();
 void Register(const D2RL::PluginContext* context);

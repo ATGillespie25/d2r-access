@@ -107,6 +107,7 @@ void Hold::Begin() {
 	unreadSince_ = 0;
 	toward_.reset();
 	toName_ = false;
+	pack_ = arrived_ = false;
 	goal_.reset();
 	fled_ = answered_ = saidRefused_ = false;
 	refusals_ = 0;
@@ -122,11 +123,14 @@ bool Hold::Unread(uint64_t now) {
 
 // ---- W ----
 
-bool Hold::Follow(const Entity& target) {
+bool Hold::Follow(const Entity& target, bool pack) {
 	const bool another = !toward_ || !CurrentTarget::Same(target, *toward_);
+	const bool onward = pack && pack_ && toward_;
 	toward_ = target;
+	pack_ = pack;
 	if (another) {
-		toName_ = true;
+		toName_ = !onward;
+		if (!onward) arrived_ = false;
 		goal_.reset();
 		over_ = false;
 	}
@@ -138,7 +142,9 @@ bool Hold::Names() { return std::exchange(toName_, false); }
 SteerKeys::Arrival::Step Hold::Near(const Entity& goal, double distance, double reach) {
 	if (!goal_ || !CurrentTarget::Same(goal, *goal_)) arrival_ = {};
 	goal_ = goal;
-	const auto step = arrival_.Look(distance, reach);
+	auto step = arrival_.Look(distance, reach);
+	if (step == SteerKeys::Arrival::Step::Arrived && pack_ && goal.kind == EntityModel::Kind::Enemy && std::exchange(arrived_, true))
+		step = SteerKeys::Arrival::Step::Stay;
 	if (step != SteerKeys::Arrival::Step::Walk) Seen(); // no walk follows that could still fail to read the ground
 	return step;
 }

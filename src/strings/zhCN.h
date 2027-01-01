@@ -223,6 +223,8 @@ inline constexpr Table zhCN {
 	.killedCount = "已击杀 %d 个",
 	.nothingNear = "附近没有东西",
 	.targetNext = "下一个",
+	.packCount = "%s，%d个",
+	.packDead = "敌群已灭",
 	.outcomeRefused = "被拒绝，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已关闭，%s",

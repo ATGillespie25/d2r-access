@@ -223,6 +223,8 @@ inline constexpr Table deDE {
 	.killedCount = "Getötet: %d",
 	.nothingNear = "Nichts in der Nähe",
 	.targetNext = "Nächster Gegner",
+	.packCount = "%s: %d",
+	.packDead = "Gruppe tot",
 	.outcomeRefused = "Abgelehnt, %s",
 	.outcomeWaiting = "Warte, %s",
 	.auraOff = "Aus, %s",
