@@ -139,13 +139,16 @@ class Guard:
                 return 'the mod started without test mode, as in normal play'
         return self.progress.look(lines, bool(self.behind))
 
-    def trouble_with_keeping(self, everything):
-        """Why a warm copy has to go, or None."""
+    def trouble_with_owner(self, everything):
+        """The owner's game ends every game in a test copy, however that was started. A run in their own installation is
+        not judged: its game is in their folder."""
+        if not self.session.copy:
+            return None
         running = desktop.programs(self.session.names, everything)
         if theirs := self.session.owners(running):
             self.at_once = True
             return f'{warm.OWNER_PLAYS}: {self.session.describe(theirs, running, everything)}'
-        return self.rest.look()
+        return None
 
     def handed_on(self):
         """Whether a loaded game stays, now that the process it was for has ended, because another uses the pool."""
@@ -173,9 +176,10 @@ class Guard:
                 return STOLEN if self.front.stolen else 'the game ended by itself'
             self.silence(pids)
             self.pace.look()
-            if reason := self.trouble_with_windows(pids) or self.trouble_with_mod():
+            # The owner's first: whatever else is wrong by then, their game is not kept waiting by ours.
+            if reason := self.trouble_with_owner(everything) or self.trouble_with_windows(pids) or self.trouble_with_mod():
                 return reason
-            if self.rest and (reason := self.trouble_with_keeping(everything)):
+            if self.rest and (reason := self.rest.look()):
                 return reason
             if (self.home / 'stop').exists():
                 return 'asked to stop'
