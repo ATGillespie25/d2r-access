@@ -62,6 +62,9 @@ The mod speaks the game's text language. D2RLoader starts the game in English un
 - **After a game patch,** some of the mod may be off until it is updated. It says so at the title screen, for example
   "Mod: off, walking, fighting".
 
+Comma says more about what you chose, and held with a skill key what that skill does ([the guide](GUIDE.md)). The owner has not
+played it. The number keys still drink from the belt while comma is held.
+
 What is likely to need more work, and only a player can judge, is listed in [live checks](docs/live-checks.md).
 
 The main menu, the dialogs, the inventory's screens and the skill tree go

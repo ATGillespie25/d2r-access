@@ -17,6 +17,9 @@ Some need a prepared character that we don't have yet: a sorceress with a bolt, 
 
 ## The rest
 
+- **The describe key.** Checks 61 to 65 leave out: an enemy below full life, a boss, a player, a dropped item, a dead character, a
+  text box, and the real keyboard, whose path through the loader `do` and `hold` don't take.
+
 8. **The tutorial,** from the question to the end, on a new character, doing only what it says. Left in the middle and taken up again; Alt+L twice quickly. None of it was played since it was rewritten for the keyboard.
 9. **Lists of the bag.** Stash tabs by Page Up and Down, a gem tab and a shared page among them, with the cursor on the gold. Alt+S on the bag and on a tab. U in a full bag. Free sockets under a gem. Worn gear that breaks. A potion key whose slot is empty, with such a potion in the bag.
 10. **Levels of their own kind.** The Arcane Sanctuary with H and F to the end, pads included. The seals of the Chaos Sanctuary. The Flayer Jungle: how long K, L and H take, and whether the walk stutters (`ms=` in the `[known]` lines). A level explored to "No unexplored ground" and "100 percent explored", and one explored in an earlier game.

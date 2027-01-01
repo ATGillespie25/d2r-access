@@ -26,6 +26,7 @@
 //   Alt+S, Alt+A      the list of skills for the right hand, the left hand
 //   Alt+R             run or walk
 //   Shift+Home        walk to the current target
+//   ,                 describe the current target; held with a skill key, that skill (describe_service.h)
 //   Ctrl+R            walk back to the way the player came into the level
 //   End               stop; with nothing under way, let go of the target
 //   Ctrl+Y            the ways out of this room

@@ -68,6 +68,8 @@ These keys act on what you chose, however far away it is on the level.
 | Key | What it does |
 |---|---|
 | F | walks there and uses it: opens, picks up, talks, takes the way out. Strikes an enemy once |
+| Comma | says what you chose, without where it is: an enemy's life and what stands out about it, a player's life and area, where a way out leads |
+| Comma held with a skill key | says what that skill does, and casts nothing |
 | Q, E, R, A, D, G, C, V | cast your eight skills at it, walking into range first. Hold the key to go on |
 | Shift with F or a skill key | the same, but an enemy is fought from where you stand |
 | W, held | walks toward it and stops beside it, using nothing |
@@ -104,6 +106,10 @@ screen. An aura stays on once its key is pressed. After any other skill your han
 
 Teleport and leaps go the way of the arrow you hold, or away from the enemies while you hold S, or else toward what you
 chose. [Skill keys](docs/skill-hotkeys.md) has the finer points.
+
+To hear what a skill on a key does, hold comma and then press the key: you hear its name and the game's own sentence about it, and
+nothing is cast. Press comma first, or the skill is cast. Its numbers, such as damage and mana cost, are in the skill tree.
+The number keys 1 to 4 still drink from your belt while comma is held.
 
 ### What you hear back
 
@@ -188,7 +194,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | D | uses an item, opens the cube, buys |
 | Enter | presses the button or row you just heard, but not an item in a grid; with no window open, opens the chat |
 | Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list, or every control where there are none |
-| J | reads the full description of what you are on |
+| J or comma | reads the full description of what you are on |
 | Shift+Up, Shift+Down | read that description line by line |
 | Shift+Page Up, Shift+Page Down | compare the item with the one you wear |
 | Page Up, Page Down | the previous and the next tab: skill pages, acts, stash tabs, shop pages |

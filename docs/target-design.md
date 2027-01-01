@@ -48,6 +48,13 @@ been agreed. Dates are when a decision was made.
     Shift+S (left-hand list), K and L (tutorial messages). The skill keys displace the quest log (Q), run
     toggle (R) and character screen (C), and whatever E and G do. All of these need new keys.
 
+## Decided by the owner, 2027-01-01, on the describe key
+
+Why is in [the devlog](devlog/2027-01-01-describe-key.md). Built, not yet played.
+
+- Comma describes. In play it says the chosen target's name and details, not where it is. In a menu it does what J does.
+- Comma held with a skill key says what the skill does, and that press casts nothing.
+
 ## Decided by the owner, 2026-12-29
 
 - Other players get no sound of their own; semicolon finds them.

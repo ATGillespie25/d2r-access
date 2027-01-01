@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-// What the describe key says of a thing: its name, then its details, never where it is (docs/speech-design.md, 10.8).
+// What the describe key says of a thing: its name, then its details, never where it is (docs/speech-design.md, 10.9).
 // Pure, unit-tested (tests/describe_words_tests.cpp).
 namespace D2RAccess::DescribeWords {
 // Policy: below this percent of its life an ordinary enemy is nearly dead. The speech design names the bands and no limit.

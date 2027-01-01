@@ -235,6 +235,9 @@ python tools\gen_panel_widgets.py
 python tools\gen_places.py --hd-root <scratch>
 ```
 
+The string keys of the skills' sentences come from two tables: extract `data\global\excel\skills.txt` and `skilldesc.txt` into `game-data`
+the same way, and run `python tools\gen_skill_words.py`.
+
 ## The world
 
 `NativeWorld` copies the collision of the rooms the game has loaded into a `CollisionWorld::World`. `NativeEntities` and

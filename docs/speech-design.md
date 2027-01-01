@@ -546,6 +546,7 @@ asking; the lines are an assistant's proposal, not played by them.
      Nor do F or a walk name the member they set out for: the blow and the steps are heard, and the pack was named.
 112. The end is one line, once: "Pack dead" while other enemies are on screen, else "No enemies"; "Gone" when the last was lost unseen; "Out of reach" once for
      a held key that can reach none.
+113. Comma describes, name first, without where it is (10.9). Decided by the owner, 2027-01-01; the lines are ours.
 
 ## 10. Phrase book
 
@@ -733,6 +734,18 @@ The jumps replace these, so each is off with its setting kept: nearby item speec
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
 own name is always spoken, alone: "Blood Moor" (67). The owner decided the NPC announcer on 2026-12-31: townsfolk are not named as the player
 walks past or arrives, and the scanner and every key still name them. The rest are unratified.
+
+### 10.9 What comma describes
+
+The name, then the details, never where it is: the jumps and Home say that. A skill over or a Shift held changes nothing.
+
+- **Enemy:** "Fallen. Over half. Minion". Life is a band (section 3), a boss's a percentage in the head; then nature, enchantments and immunities.
+- **Player:** "Raine. Life 40, in Lut Gholein", the area only when it is another. Another player's level isn't read.
+- **Way out:** "Blood Moor, unexplored", or "Cave. Dark Wood" with where it leads.
+- **Ground item:** its label.
+- **Townsperson with a quest mark:** "Akara. Quest". A teleport pad and a Chaos Sanctuary seal have their notes.
+- Nothing to add: "Warriv. Nothing more". No target: "No target". A lost or dead target is told as Home tells it.
+- **A skill**, comma held with its key: "Prayer. " and the game's own sentence, with no level and no numbers. A key with none: "Empty".
 
 ## 11. Before and after
 

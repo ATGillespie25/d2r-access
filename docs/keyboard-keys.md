@@ -34,6 +34,8 @@ called comes from the order of the game's key binding screen and was not checked
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
+| comma | describe the [current target](current-target.md): its name, then its details, without where it is ([what is said](speech-design.md#109-what-comma-describes)). Shift+comma the same |
+| comma held with a skill key | what that skill does, in the game's own sentence; nothing is cast, with Shift or without. Press comma first. The number keys still drink from the belt while comma is held |
 | F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest enemy on screen is struck; with no enemy, the nearest loot or chest is taken, but not what you dropped yourself |
 | Shift+F | the same, but an enemy is struck from where you stand, with no walking |
 | Alt+Q | the quest log: open or shut |
@@ -70,7 +72,7 @@ step again and again. A key first pressed out of play (in a menu, a dialogue, a 
 in play until it has come up and is pressed again. An arrow held since before play was left walks on when it is back.
 
 Full stop, comma, the brackets and Shift with the first two chose items, objects and townspeople on screen until
-2026-12-26. J, K and apostrophe replace them, and the mod leaves those keys to the game. The setting
+2026-12-26. J, K and apostrophe replace them, and the mod leaves full stop and the brackets to the game; comma is the describe key since 2027-01-01. The setting
 `items-apart` went with them; a saved value is ignored.
 
 ## In a menu
@@ -93,6 +95,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Y | swap weapons |
 | Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too. Beside a shop, the stash or a townsperson's choices they don't open: "unavailable" |
 | backslash | say it again; where the menu is in lists, with the place in the list: "NO, button, 2/2", over a question the question first, and of an item in a grid its row, column and size |
+| comma, Shift+comma | what J does |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
@@ -182,7 +185,7 @@ typing we can't see; the line says how long before the key was let go, and how l
 **While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "Loading", and is kept from the game, whose H would open its
 help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
-**On the death screen** every key of the mod is "You are dead" and does nothing, but for those named in `KeyBindings::WorksDead`: A, Tab, J, Home, End, the page keys alone
+**On the death screen** every key of the mod is "You are dead" and does nothing, but for those named in `KeyBindings::WorksDead`: A, Tab, J, comma, Home, End, the page keys alone
 and with Ctrl, backslash, and Ctrl+S with the settings list's own. A key added later is "You are dead" too until it is put there. A service's key is stopped before the service has it
 (`InputActions::SetPressHook`). The arrows, Enter and Escape are the menu's as anywhere. Of the game's own keys 1 to 4, F1 to F8, I, B, T, P, M and O have the same
 answer; they are only looked at, by their default bindings, and still reach the game (`src/game_keys.*`).
@@ -267,5 +270,5 @@ in the log live, both lines, and no warning after Apply.
 |---|---|---|
 | move, where an item has two places to go | it is Ctrl+Shift+left click, and the loader takes one modifier | INFERRED to work already through the key watch: Ctrl+Shift+A. Not measured |
 
-Keys no one uses: U, Insert, full stop, comma, the brackets, and most
+Keys no one uses: U, Insert, full stop, the brackets, and most
 keys with Alt.
