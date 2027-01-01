@@ -142,6 +142,7 @@ LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityModel
 namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityModel::Entity>&) { return {}; } }
 namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
 bool pursuing = false;
+namespace D2RAccess::OwnDropsService { bool Had(uint32_t) { return false; } }
 namespace D2RAccess::ActWatch { bool PursuesGold() { return pursuing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }

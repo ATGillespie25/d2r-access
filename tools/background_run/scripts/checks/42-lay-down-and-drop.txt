@@ -1,0 +1,45 @@
+# An item in hand over two others is "No room" and stays in hand. A large one lies where the cell named was. A rare that the
+# player drops with Ctrl+A is not told as loot.
+start play
+character claudetest
+given bag empty
+given item gcv bag
+given item gcv bag
+given item lea bag
+given item rin rare bag
+
+press i
+  interrupts Inventory, items: 4. Chipped Amethyst
+repeat 2 press down
+  says Leather Armor
+  allow <any>
+do skill-four
+  says In hand
+press left
+  interrupts Over Chipped Amethyst, row 1, column 2
+press left
+  interrupts Over Chipped Amethyst, Chipped Amethyst, row 1, column 1
+do skill-four
+  interrupts No room
+do survey-repeat
+  interrupts Over Chipped Amethyst, Chipped Amethyst, row 1, column 1, Inventory
+repeat 5 press right
+  says Free, row 1, column 6
+  allow <any>
+do skill-four
+  says Placed in Row 1, column 6
+do survey-repeat
+  interrupts Leather Armor, <n>/<n>, Inventory, Row 1, column 6, 2 columns by 3 rows
+press up
+  interrupts rare, <any>
+do keyboard-click-control
+  interrupts Dropped, rare, <any>
+  queued Leather Armor
+press i
+  never rare, Ring<any>
+settle
+  never rare, Ring<any>
+do act
+  interrupts Nothing near
+do jump-loot-nearest
+  interrupts rare, Ring, <any>

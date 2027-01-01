@@ -18,7 +18,8 @@ public:
 	void Purse(int gold);
 	// What lies on the ground in the loaded rooms.
 	void Sees(const std::vector<EntityModel::Entity>& ground);
-	bool Own(const EntityModel::Entity& thing) const { return carried_.contains(thing.id); }
+	bool Own(const EntityModel::Entity& thing) const { return Had(thing.id); }
+	bool Had(uint32_t id) const { return carried_.contains(id); }
 	void Reset() { *this = {}; }
 private:
 	std::unordered_set<uint32_t> carried_;                         // ever, in this game

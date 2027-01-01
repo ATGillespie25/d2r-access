@@ -48,6 +48,7 @@ void Seen(const std::vector<EntityModel::Entity>& ground) {
 }
 
 bool Own(const EntityModel::Entity& thing) { return g_memory.Own(thing); }
+bool Had(uint32_t item) { return g_memory.Had(item); }
 
 void Reset() noexcept {
 	g_memory.Reset();
