@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <utility>
 
 namespace D2RAccess::TextField {
 
@@ -42,11 +43,18 @@ std::string At(std::string_view utf8, size_t caret) {
 	return utf8[from] == ' ' ? strings.spaceKey : std::string(utf8.substr(from, next(from) - from));
 }
 
-CaretKey CaretKeys::Next(CaretKey pressed, bool changed) {
-	if (changed) left_ = 0;
-	else if (pressed != CaretKey::None) { left_ = Updates; key_ = pressed; }
-	else if (left_ && --left_ == 0) return key_;
-	return CaretKey::None;
+CaretKey CaretKeys::Next(const Look& look, uint64_t now) {
+	const bool moved = caret_ && look.caret && *caret_ != *look.caret;
+	caret_ = look.caret;
+	if (look.changed) key_ = CaretKey::None;
+	else if (look.pressed != CaretKey::None) {
+		key_ = look.pressed;
+		patience_.Begin(now);
+	}
+	if (key_ == CaretKey::None) return key_;
+	const bool had = moved && key_ == CaretKey::Moves;
+	if (!had && (look.pressed != CaretKey::None || !patience_.Over(now))) return CaretKey::None;
+	return std::exchange(key_, CaretKey::None);
 }
 
 std::string CountWords(int characters) {

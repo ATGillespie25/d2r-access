@@ -13,6 +13,8 @@
 #include "text_field_edit.h"
 #include "typing_guard.h"
 
+#include <windows.h>
+
 #include <cstdint>
 #include <iterator>
 #include <optional>
@@ -76,6 +78,8 @@ void Reset() {
 	g_text.clear();
 	g_caret.Reset();
 }
+
+CaretKey NextKey(CaretKey pressed, bool changed) { return g_caret.Next({pressed, changed, NativeTextBox::CaretOf(g_widget)}, GetTickCount64()); }
 
 // What a key came to in the text, nothing for one that found nothing to take. Of a password only the place: "3/8".
 void SayCaret(const D2RL::PluginContext* context, CaretKey key) {
@@ -161,7 +165,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (g_masked) {
 		const auto secret = NativeTextBox::SecretOf(g_widget);
 		const bool changed = secret != g_secret;
-		if (const auto key = g_caret.Next(inText, changed); key != CaretKey::None) SayCaret(context, key);
+		if (const auto key = NextKey(inText, changed); key != CaretKey::None) SayCaret(context, key);
 		if (!changed) return;
 		g_secret = secret;
 		++g_changes;
@@ -171,7 +175,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_editable) return;
 
 	const std::string current = Read(g_widget);
-	if (const auto key = g_caret.Next(inText, current != g_text); key != CaretKey::None) SayCaret(context, key);
+	if (const auto key = NextKey(inText, current != g_text); key != CaretKey::None) SayCaret(context, key);
 	if (current == g_text) return;
 	++g_changes;
 

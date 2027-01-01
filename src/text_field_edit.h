@@ -1,6 +1,9 @@
 #pragma once
 
+#include "patience.h"
+
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -24,14 +27,22 @@ enum class CaretKey { None, Moves, Takes }; // Takes: Backspace and Delete
 // When a key in a text is answered: one that moves with where it came to, one that takes only when nothing was taken.
 class CaretKeys {
 public:
-	// The game takes a key within the update it comes in or the next: a wait for that, counted in updates.
+	// A caret that moved and a letter that went show that the game has had the key. At an end of the text nothing does: the
+	// game takes a key in the update it comes in or the next, and a slow one is as long as both of these at 60 a second.
 	static constexpr int Updates = 2;
-	// Each update. `pressed`: what went to the box. `changed`: the text did, which is said by itself. The key to answer now.
-	CaretKey Next(CaretKey pressed, bool changed);
-	void Reset() { left_ = 0; }
+	static constexpr uint64_t Ms = 30;
+	struct Look {
+		CaretKey pressed = CaretKey::None; // what went to the box
+		bool changed = false;              // the text did, which is said by itself
+		std::optional<size_t> caret;       // nothing when it can't be read
+	};
+	// Each update. The key to answer now.
+	CaretKey Next(const Look& look, uint64_t now);
+	void Reset() { *this = {}; }
 private:
-	int left_ = 0;
 	CaretKey key_ = CaretKey::None;
+	std::optional<size_t> caret_;
+	Patience patience_{Updates, Ms};
 };
 
 // "5 characters": all that is ever said of a password.

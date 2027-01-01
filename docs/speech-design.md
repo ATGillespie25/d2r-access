@@ -628,7 +628,7 @@ for anything but the target, buffs renewing.
 ### 10.7 Dialogue and menus
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`; the chat goes by the same rule. A
-  key counts when it went down in the few updates before the window went (`close_cause`).
+  key counts when the window went in the next two updates after it, or within a quarter of a second (`close_cause`).
 - The title is a line of its own, and what stands in the window waits behind it. A list's name and the place in it are one line: "Belt. Key 1, Empty".
 - A place is named once the game has its words, and is never called "Empty" before (79).
 - A control the game gives no words is its role alone, "button" or "text field". An internal name is never said.

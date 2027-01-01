@@ -230,7 +230,7 @@ void SampleInput(Update& update) {
 		ScreenReader::Pressed();
 		PlaceSpeech::Shared().Pressed();
 	}
-	CloseCause::Tick();
+	CloseCause::Tick(update.now);
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
 	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());

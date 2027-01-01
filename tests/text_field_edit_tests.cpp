@@ -1,8 +1,40 @@
 #include "test_support.h"
 #include "text_field_edit.h"
 
+#include <optional>
+
+using namespace D2RAccess::TextField;
+
+namespace {
+// The same answers however long an update takes.
+void AKeyIsAnswered(uint64_t each) {
+	using enum CaretKey;
+	CaretKeys keys;
+	uint64_t now = 1000;
+	const auto next = [&](CaretKey pressed, bool changed, std::optional<size_t> caret) { now += each; return keys.Next({pressed, changed, caret}, now); };
+	// How long a key without an effect takes to be answered; 0 for never.
+	const auto waits = [&](CaretKey key, std::optional<size_t> caret) -> uint64_t {
+		const uint64_t from = now;
+		for (int update = 0; update < 100; ++update) if (next(None, false, caret) == key) return now - from;
+		return 0;
+	};
+	Check(next(None, false, 3) == None, "no key, no answer");
+	Check(next(Moves, false, 2) == Moves && !waits(Moves, 2), "Left is answered as the caret moves, and once");
+	Check(next(Moves, false, 2) == None && next(None, false, 1) == Moves && !waits(Moves, 1), "also when the game has it an update later");
+	Check(next(Moves, false, 1) == None, "a caret that stays may yet move");
+	const uint64_t stood = waits(Moves, 1);
+	Check(stood >= CaretKeys::Ms && stood < 300 && !waits(Moves, 1), "and at an end of the text is answered where it stands");
+	Check(next(Moves, false, std::nullopt) == None && waits(Moves, std::nullopt), "as is one that can't be read");
+	Check(next(None, false, 3) == None && next(Takes, false, 3) == None && next(None, true, 2) == None && !waits(Takes, 2),
+		"Backspace that took a letter is answered by the letter");
+	Check(next(Takes, false, 0) == None && waits(Takes, 0) >= CaretKeys::Ms, "one that found none to take is told apart");
+	Check(next(None, false, 4) == None && next(None, false, 2) == None, "a click in the text is no key");
+	Check(next(Moves, false, 1) == Moves && next(Moves, false, 0) == Moves && next(Moves, false, 0) == None && next(Moves, false, 0) == None && waits(Moves, 0),
+		"a held key is answered at each character, and at the end once it is let go");
+}
+}
+
 int main() {
-	using namespace D2RAccess::TextField;
 	Check(Classify("ab", "ab").kind == EditKind::None, "no change says nothing");
 	const Edit added = Classify("ab", "abc");
 	Check(added.kind == EditKind::Added && added.text == "c", "an appended key is echoed");
@@ -24,17 +56,6 @@ int main() {
 	Check(At("Nat asha", 0) == "N" && At("Nat asha", 3) == "space" && At("Nat asha", 7) == "a", "the character the caret came to");
 	Check(At("Nat asha", 8) == "Blank" && At("", 0) == "Blank" && At("Nat", 99) == "Blank", "and behind the last there is none");
 	Check(At("Zo\xC3\xAB!", 2) == "\xC3\xAB" && At("Zo\xC3\xAB!", 3) == "!", "counted in characters, not bytes");
-	{
-		using enum CaretKey;
-		CaretKeys keys;
-		Check(keys.Next(None, false) == None, "no key, no answer");
-		Check(keys.Next(Moves, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Moves && keys.Next(None, false) == None,
-			"Left is answered once the game has had it");
-		Check(keys.Next(Takes, false) == None && keys.Next(None, true) == None && keys.Next(None, false) == None && keys.Next(None, false) == None,
-			"Backspace that took a letter is answered by the letter");
-		Check(keys.Next(Takes, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Takes, "one that found none to take is told apart");
-		Check(keys.Next(Moves, false) == None && keys.Next(Moves, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Moves,
-			"a held key is answered where it stops");
-	}
+	for (const uint64_t each : {7u, 16u, 143u}) AKeyIsAnswered(each); // 144, 60 and 7 updates a second
 	Passed();
 }
