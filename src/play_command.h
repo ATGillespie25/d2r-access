@@ -31,6 +31,10 @@ enum class Command : uint32_t {
 	Skill1, Skill2, Skill3, Skill4, Skill5, Skill6, Skill7, Skill8, // the skills of the game's slots F1 to F8
 	// In the list of skills: the skill under the cursor goes to that slot.
 	Assign1, Assign2, Assign3, Assign4, Assign5, Assign6, Assign7, Assign8,
+	// Says what the current target is, without where it is (describe_service.h).
+	Describe,
+	// A skill key pressed while the describe key is down: what the skill of that slot is. It casts nothing.
+	DescribeSkill1, DescribeSkill2, DescribeSkill3, DescribeSkill4, DescribeSkill5, DescribeSkill6, DescribeSkill7, DescribeSkill8,
 	// Console only, for the first live tests.
 	TestRun, TestPlain, TestHalt, TestStatus, LogOn, LogOff,
 	Explore, // chooses the unexplored ground to go to first, and walks there
@@ -45,7 +49,7 @@ inline constexpr Command Holds[] = {Command::Toward, Command::Away, Command::Ski
 // the same thing over and over. A held jump key would survey the level and cut its own answer off at each repeat;
 // a held stop key would stop, then let go of the target.
 inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::WalkToTarget, Command::Retreat, Command::Stop, Command::Swap, Command::QuestLog, Command::CharacterScreen,
-	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk,
+	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk, Command::Describe,
 	Command::TargetNext, Command::TargetPrevious, Command::UnexploredNext, Command::UnexploredPrevious, Command::LootNext, Command::LootPrevious,
 	Command::ObjectNext, Command::ObjectPrevious, Command::ExitNext, Command::ExitPrevious, Command::PlayerNext, Command::PlayerPrevious,
 	Command::TownNext, Command::TownPrevious,
@@ -87,6 +91,12 @@ constexpr int SkillSlot(Command command) {
 }
 constexpr int AssignSlot(Command command) {
 	return command >= Command::Assign1 && command <= Command::Assign8 ? static_cast<int>(command) - static_cast<int>(Command::Assign1) : -1;
+}
+constexpr int DescribeSlot(Command command) {
+	return command >= Command::DescribeSkill1 && command <= Command::DescribeSkill8 ? static_cast<int>(command) - static_cast<int>(Command::DescribeSkill1) : -1;
+}
+constexpr Command DescribeOf(int slot) {
+	return slot >= 0 && slot < SkillSlots ? static_cast<Command>(static_cast<int>(Command::DescribeSkill1) + slot) : Command::None;
 }
 constexpr Command SkillOf(int slot) {
 	return slot >= 0 && slot < SkillSlots ? static_cast<Command>(static_cast<int>(Command::Skill1) + slot) : Command::None;

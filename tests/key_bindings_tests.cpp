@@ -77,6 +77,8 @@ constexpr Today Layout[] = {
 	{"jump-exit-nearest", Key::L, Modifier::Control, Command::ExitNearest, Menu::None},
 	{"jump-player-nearest", Key::Semicolon, Modifier::Control, Command::PlayerNearest, Menu::None},
 	{"jump-town-nearest", Key::Quote, Modifier::Control, Command::TownNearest, Menu::None},
+	{"describe", Key::Comma, Modifier::None, Command::Describe, Menu::Detail},
+	{"describe-shift", Key::Comma, Modifier::Shift, Command::Describe, Menu::Detail},
 	{"act", Key::F, Modifier::None, Command::Act, Menu::None},
 	{"act-in-place", Key::F, Modifier::Shift, Command::ActInPlace, Menu::None},
 	{"keyboard-walk", Key::Home, Modifier::Shift, Command::WalkToTarget, Menu::None},
@@ -128,7 +130,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 76 + 16, "every key registered today is in the tables");
+	Check(all.size() == 78 + 16, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -352,7 +354,7 @@ void OnTheDeathScreen() {
 			std::string(id) + " is told that the player is dead, and does nothing");
 		Check(OutOfPlay(Find(id), {.typing = true, .dead = true}) != Unplayed::Dead, std::string(id) + " is the text's while one is typed");
 	}
-	for (const char* id : {"skill-four", "jump-loot-next", "keyboard-target-next", "keyboard-stop", "keyboard-repeat", "keyboard-read-next", "keyboard-settings"})
+	for (const char* id : {"skill-four", "jump-loot-next", "describe", "describe-shift", "keyboard-target-next", "keyboard-stop", "keyboard-repeat", "keyboard-read-next", "keyboard-settings"})
 		Check(OutOfPlay(Find(id), dead) != Unplayed::Dead, std::string(id) + " works there as in any menu");
 	Check(Press(Find("skill-four"), dead).menu == Menu::ClickLeft, "A clicks the button that goes on");
 	// One rule for every key there is and will be: it works the screen, or it is for the living.
@@ -368,7 +370,7 @@ void OnTheDeathScreen() {
 	}
 	for (const auto* key : ServiceKeys::All) working += WorksDead(key->id);
 	Check(WorksDead("survey-repeat") && !WorksDead("vitals-life") && !WorksDead("npc-toggle") && !WorksDead("a-key-of-next-year"), "a service's key too, and one nobody has thought of yet");
-	Check(working == 15, "every id that works is a key's");
+	Check(working == 17, "every id that works is a key's");
 	for (const Command command : {Command::Act, Command::RunOrWalk, Command::QuestLog, Command::Skill1, Command::Swap}) Check(NeedsLife(command), "a command of the living");
 	for (const Command command : {Command::None, Command::Stop, Command::Repeat, Command::Settings, Command::TestHalt}) Check(!NeedsLife(command), "not of the living alone");
 }
@@ -383,6 +385,24 @@ void WithTheMenusOff() {
 	Check(!MenuKeyUnanswered(Find("screen-character"), menu, false) && !MenuKeyUnanswered(Find("keyboard-settings"), menu, false), "the screens and the settings answer themselves");
 	for (const auto& context : {Context{.playing = true}, Context{.cinematic = true}, Context{.loading = true}, Context{.typing = true}, Context{.settings = true}})
 		Check(!MenuKeyUnanswered(Find("skill-four"), context, false), "in play, in a cinematic, while loading, typing or in the settings list it has its meaning there");
+}
+
+// Comma is J in a menu, and over a menu with the settings list open it still has an answer.
+void TheDescribeKey() {
+	for (const char* id : {"describe", "describe-shift"}) {
+		const Row& row = Find(id);
+		for (const Context& context : {InMenu, InSkillList, Context{.menu = true, .dead = true}}) {
+			const Verdict pressed = Press(row, context);
+			Check(pressed.kept && pressed.menu == Press(Find("jump-loot-next"), context).menu && pressed.command == Command::None, std::string(id) + " is J in a menu");
+		}
+		for (const Context& context : {Context{.menu = true, .settings = true}, Context{.settings = true}}) {
+			const Verdict pressed = Press(row, context);
+			Check(pressed.kept && pressed.command == Command::Describe && pressed.menu == Menu::None && pressed.hold == HoldChange::Once,
+				std::string(id) + " answers over the settings list out of play");
+		}
+	}
+	Check(MenuKeyWorksDead(static_cast<uint32_t>(Key::Comma), false, false, false) && MenuKeyWorksDead(static_cast<uint32_t>(Key::Comma), true, false, false),
+		"comma reads on the death screen");
 }
 
 void ReleasesEndHolds() {
@@ -414,6 +434,7 @@ int main(int count, char** arguments) {
 	WhileAnAreaLoads();
 	OnTheDeathScreen();
 	WithTheMenusOff();
+	TheDescribeKey();
 	ReleasesEndHolds();
 	Passed();
 }

@@ -1,12 +1,169 @@
+#include "key_bindings.h"
 #include "play_requests.h"
 #include "test_support.h"
 
+#include <bitset>
 #include <optional>
+#include <string_view>
+#include <vector>
 
 using D2RAccess::Play::Command;
 using D2RAccess::Play::Requests;
 
+namespace {
+namespace Keys = D2RAccess::KeyBindings;
+
+constexpr uint32_t Comma = 0xBC;
+std::bitset<256> g_down;
+bool IsDown(uint32_t key) { return g_down[key]; }
+
+// The keyboard in play, carried out as keyboard_service does it.
+struct Keyboard {
+	Requests requests;
+	std::vector<Command> said; // the commands posted, in order
+	int casts = 0;             // the casts begun
+
+	Keyboard() { g_down.reset(); }
+
+	const Keys::Row& Row(std::string_view id) {
+		for (const auto& row : Keys::Rows()) if (id == row.key.id) return row;
+		Check(false, "a row of that name");
+		return Keys::Rows().front();
+	}
+	void Event(std::string_view id, bool pressed) {
+		const auto& row = Row(id);
+		const auto key = static_cast<uint32_t>(row.key.key);
+		const auto verdict = Keys::Resolve(row, pressed, row.key.modifier, {.playing = true});
+		if (verdict.hold == Keys::HoldChange::End) requests.Released(verdict.command, IsDown);
+		if (!pressed) requests.Unspend(key, IsDown);
+		if (pressed && !requests.Takes(key, true)) return;
+		if (!verdict.kept) return;
+		if (verdict.hold == Keys::HoldChange::Begin && requests.Describes(verdict.command, key, requests.Describing() || g_down[Comma])) return;
+		if (verdict.hold != Keys::HoldChange::None && !requests.Down(verdict.command, key)) return;
+		if (verdict.hold == Keys::HoldChange::Once) requests.Spend(key);
+		if (verdict.hold == Keys::HoldChange::Begin) requests.Begin(verdict.command, row.inPlace);
+		else requests.Post(verdict.command);
+	}
+	void Down(std::string_view id) { g_down[static_cast<uint32_t>(Row(id).key.key)] = true; Event(id, true); }
+	void Repeat(std::string_view id) { Event(id, true); }
+	void Up(std::string_view id) { g_down[static_cast<uint32_t>(Row(id).key.key)] = false; Event(id, false); }
+	void Update() {
+		while (requests.TakeBegun(D2RAccess::Play::SkillHolds)) ++casts;
+		for (Command next; (next = requests.Take(true)) != Command::None;) said.push_back(next);
+		requests.ReleaseLost(IsDown);
+	}
+	void Updates() { Update(); Update(); Update(); }
+	bool Said(std::initializer_list<Command> expected) const { return said == std::vector<Command>(expected); }
+};
+
+// Every order of pressing and letting go of comma and a skill key.
+void CommaAndSkillKeys() {
+	{
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		keys.Down("skill-one"); keys.Update();
+		keys.Up("skill-one"); keys.Update();
+		keys.Up("describe"); keys.Updates();
+		Check(keys.Said({Command::Describe, Command::DescribeSkill1}) && keys.casts == 0, "comma, Q, Q up, comma up: described, no cast");
+	}
+	{
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		keys.Down("skill-one"); keys.Update();
+		keys.Up("describe"); keys.Updates();
+		keys.Repeat("skill-one"); keys.Updates();
+		keys.Repeat("skill-one-in-place"); keys.Updates();
+		keys.Up("skill-one"); keys.Updates();
+		Check(keys.casts == 0 && !keys.requests.Latest(), "comma up first: the skill key held on casts nothing");
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 1 && keys.said.size() == 2, "and its next press casts");
+	}
+	{
+		Keyboard keys;
+		keys.Down("skill-one"); keys.Update();
+		keys.Down("describe"); keys.Update();
+		keys.Repeat("skill-one"); keys.Update();
+		keys.Repeat("skill-one-in-place"); keys.Update();
+		Check(keys.casts == 1 && keys.requests.Latest() && keys.requests.Latest()->command == Command::Skill1 && keys.Said({Command::Describe}),
+			"a cast under way goes on, and comma describes the target once");
+		keys.Up("skill-one"); keys.Update();
+		Check(!keys.requests.Latest(), "and ends as ever");
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 1 && keys.said.back() == Command::DescribeSkill1, "the next press under comma is a description");
+	}
+	{
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		keys.Down("skill-one"); keys.Down("skill-two"); keys.Update(); keys.Update();
+		Check(keys.Said({Command::Describe, Command::DescribeSkill1, Command::DescribeSkill2}) && keys.casts == 0, "two skill keys, two descriptions in order");
+		keys.Up("skill-one"); keys.Update();
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.said.back() == Command::DescribeSkill1 && keys.casts == 0, "the same key again describes again");
+	}
+	for (const bool shiftFirst : {true, false}) {
+		Keyboard keys;
+		keys.Down(shiftFirst ? "describe-shift" : "describe"); keys.Update();
+		keys.Down("skill-one-in-place"); keys.Update();
+		Check(keys.Said({Command::Describe, Command::DescribeSkill1}) && keys.casts == 0, "with Shift, whichever of it and comma came first");
+		keys.Up("skill-one"); keys.Up("describe"); keys.Updates();
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 1, "and casts again after");
+	}
+	{
+		// Comma's release is delivered before the press of a skill key that was pressed while it was down.
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		keys.Up("describe");
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.said.back() == Command::DescribeSkill1 && keys.casts == 0, "a press that comes late in the same update is described");
+		keys.Up("skill-one"); keys.Updates();
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 1, "and two updates after comma came up a press casts");
+	}
+	{
+		// A release reported while comma is still down, as Shift going down can bring.
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		keys.Event("describe", false); keys.Updates();
+		Check(keys.requests.Describing(), "is not believed");
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 0, "and the skill is still described");
+	}
+	{
+		// A chat, a menu or another level takes the keyboard with comma held, and its release is never reported.
+		Keyboard keys;
+		keys.Down("describe"); keys.Update();
+		g_down[Comma] = false;
+		keys.Updates();
+		Check(!keys.requests.Describing(), "nothing goes on describing");
+		keys.Down("skill-one"); keys.Update();
+		Check(keys.casts == 1, "and a skill key casts");
+		keys.requests.ReleaseHolds();
+		keys.Down("describe");
+		keys.requests.ReleaseHolds();
+		Check(!keys.requests.Describing(), "letting go of the holds ends it too");
+	}
+	{
+		// Comma tapped twice inside two updates.
+		Keyboard keys;
+		keys.Down("describe"); keys.Up("describe"); keys.Update();
+		keys.Down("describe"); keys.Update();
+		Check(keys.Said({Command::Describe, Command::Describe}), "each tap describes");
+	}
+	{
+		Keyboard keys;
+		keys.Down("steer-toward"); keys.Update();
+		keys.Down("describe"); keys.Update();
+		keys.Down("skill-one"); keys.Update();
+		keys.Up("skill-one"); keys.Update();
+		Check(keys.requests.Held(Command::Toward) && keys.requests.Latest() && keys.requests.Latest()->command == Command::Toward && keys.casts == 0,
+			"a walk by W goes on through a description, and its release lets go of nothing");
+	}
+}
+}
+
 int main() {
+	CommaAndSkillKeys();
 	{
 		Requests requests;
 		Check(requests.Take(true) == Command::None, "nothing asked, nothing taken");

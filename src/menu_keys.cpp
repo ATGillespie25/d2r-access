@@ -41,6 +41,7 @@ Watched g_watched[] = {
 	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
 	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
 	{VK_OEM_5, Act::SayAgain, With::Nothing}, {'J', Act::Detail, With::Nothing}, {VK_DELETE, Act::DeleteRow, With::Nothing},
+	{VK_OEM_COMMA, Act::Detail, With::Nothing}, // Shift too
 	{VK_TAB, Act::ListNext, With::Shift}, // with Shift held, ListPrevious
 	{'U', Act::Usable, With::Shift},      // with Shift held, UsablePrevious
 	{VK_TAB, Act::PanelNext, With::Control},
@@ -270,7 +271,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool d
 		const bool ends = key.key == VK_HOME || key.key == VK_END;
 		const bool mine = key.with == With::ClickModifiers || (key.with == With::Shift && !control)
 			|| (key.with == With::Control && control && !shift)
-			|| (key.with == With::Nothing && !shift && !control && (ends || !KeyboardService::SettingsOpen()));
+			|| (key.with == With::Nothing && (!shift || key.key == VK_OEM_COMMA) && !control && (ends || !KeyboardService::SettingsOpen()));
 		// In the list of skills Alt+A opens the left hand's and Shift assigns: no click (key_bindings.h).
 		const bool list = KeyboardService::SkillListOpen() && ((key.act == Act::ClickLeft && (alt || shift)) || (key.act == Act::ClickRight && shift));
 		const bool leavesBox = g_keepBoxMoves && key.key == VK_TAB;

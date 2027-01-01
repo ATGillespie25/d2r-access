@@ -354,6 +354,7 @@ add_library(d2r-access SHARED
 	src/keyboard_service.cpp
 	src/key_bindings.cpp
 	src/play_requests.cpp
+	src/describe_service.cpp
 	src/skill_cast_plan.cpp
 	src/hand_restore.cpp
 	src/skill_press.cpp
@@ -1173,7 +1174,8 @@ if(BUILD_TESTING)
 	d2r_test(key-bindings-tests tests/key_bindings_tests.cpp src/key_bindings.cpp)
 	target_link_libraries(key-bindings-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME key-bindings COMMAND key-bindings-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
-	d2r_test(play-requests-tests tests/play_requests_tests.cpp src/play_requests.cpp)
+	d2r_test(play-requests-tests tests/play_requests_tests.cpp src/play_requests.cpp src/key_bindings.cpp)
+	target_link_libraries(play-requests-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME play-requests COMMAND play-requests-tests)
 	d2r_test(hold-stack-tests tests/hold_stack_tests.cpp)
 	add_test(NAME hold-stack COMMAND hold-stack-tests)

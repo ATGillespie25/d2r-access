@@ -41,9 +41,10 @@ Command Requests::Take(bool inPlay) {
 bool Requests::Down(Command command, uint32_t key) {
 	std::lock_guard lock(mutex_);
 	Hold* const state = Of(command);
-	if (!state || state->held) return false;
+	if (!state || (state->held && !(command == Command::Describe && describeReleased_))) return false;
 	state->held = true;
 	state->key = key;
+	if (command == Command::Describe) { describeReleased_ = false; describeUp_ = 0; }
 	// The key that assigned is the slot's skill key too. Held on past the closing of the list it repeats its press
 	// in play, which must not cast: down without having begun, it does nothing until it is pressed again.
 	if (Hold* const skill = Of(SkillOf(AssignSlot(command))); skill && !skill->held) {
@@ -63,9 +64,21 @@ void Requests::Released(Command command, bool (*down)(uint32_t key)) {
 	{
 		std::lock_guard lock(mutex_);
 		const Hold* const state = Of(command);
-		if (state && IsHold(command) && state->held && state->key && down(state->key)) return;
+		if (state && (IsHold(command) || command == Command::Describe) && state->held && state->key && down(state->key)) return;
+		if (state && command == Command::Describe && state->key) { describeReleased_ = true; return; }
 	}
 	Up(command);
+}
+
+bool Requests::Describing() const {
+	return Held(Command::Describe);
+}
+
+bool Requests::Describes(Command skill, uint32_t key, bool describing) {
+	if (!describing || SkillSlot(skill) < 0 || Held(skill)) return false;
+	Spend(key);
+	Post(DescribeOf(SkillSlot(skill)));
+	return true;
 }
 
 bool Requests::Takes(uint32_t key, bool inPlay) {
@@ -136,7 +149,13 @@ void Requests::ReleaseLost(bool (*down)(uint32_t key)) {
 	std::lock_guard lock(mutex_);
 	for (size_t at = 0; at < holds_.size(); ++at) {
 		Hold& hold = holds_[at];
-		if (!hold.held || !hold.key || down(hold.key)) continue;
+		if (!hold.held || !hold.key) continue;
+		const bool describe = &hold == Of(Command::Describe);
+		if (down(hold.key)) {
+			if (describe) describeUp_ = 0;
+			continue;
+		}
+		if (describe && ++describeUp_ < 2) continue;
 		hold.held = false;
 		if (at < std::size(Holds)) stack_.Release(Holds[at]);
 	}

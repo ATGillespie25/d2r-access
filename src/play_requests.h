@@ -35,6 +35,13 @@ public:
 	// reports its releases. An assignment takes the skill key of its slot down with it, which begins nothing.
 	bool Down(Command command, uint32_t key);
 	void Up(Command command);
+	// The describe key's press has been taken and it has not come up since. Its release ends it only in ReleaseLost,
+	// once the key was seen up at two updates, so that a skill key's press that comes late is still described.
+	bool Describing() const;
+	// A skill key's first press that counts, while describing: true when it asks what the skill is. It then casts
+	// nothing and is spent until it has come up. False, and the press is a cast as ever, when not describing or when
+	// its skill is already held: the repeats of a cast under way stay that.
+	bool Describes(Command skill, uint32_t key, bool describing);
 	// A release as the loader reports it. One of a hold whose key is still down is not believed: Shift pressed
 	// meanwhile may bring it. ReleaseLost, every update, ends that hold once the key is up.
 	void Released(Command command, bool (*down)(uint32_t key));
@@ -76,6 +83,8 @@ private:
 	Command deferred_ = Command::None;
 	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
 	std::bitset<256> spent_; // by key code; Windows has no more of them
+	bool describeReleased_ = false; // the describe key's release has come, and ReleaseLost has not ended it yet
+	int describeUp_ = 0;            // updates in a row that saw that key up
 	HoldStack stack_;
 	std::array<HeldPress, Capacity> begun_{}; // the oldest first
 	size_t beguns_ = 0;

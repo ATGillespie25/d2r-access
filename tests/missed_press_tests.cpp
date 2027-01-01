@@ -148,9 +148,26 @@ void NoPressOfPlay() {
 	menu.Run(500);
 	Check(menu.found.size() == 1, "and one that went down as play began is none of play");
 }
+
+
+// A skill key the loader swallowed means what it meant as it went down, whatever the describe key does by the time it is made up.
+void WithTheDescribeKeyDown() {
+	for (const bool down : {true, false}) {
+		Watched game;
+		game.look.deaf = true;
+		game.Run(100);
+		game.look.down = true;
+		game.look.describing = down;
+		game.Run(Step);
+		game.look.describing = !down;
+		game.Run(200);
+		Check(game.found == std::vector{Found::Missed} && game.key.Describing() == down, "the describe key as it was at the press");
+	}
+}
 }
 
 int main() {
+	WithTheDescribeKeyDown();
 	AfterTheStairs();
 	LetGoBeforeTheChange();
 	Deaf();

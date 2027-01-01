@@ -20,6 +20,7 @@ struct Look {
 	bool broke = false;    // another level, or play ended, since the last look
 	bool deaf = false;     // the loader reports nothing here, so that explains it: before a game starts
 	bool reported = false; // the loader reported a press that counts since the last look
+	bool describing = false; // the describe key is down or its press is not over (play_requests.h)
 };
 enum class Found : uint8_t {
 	None,
@@ -32,6 +33,8 @@ class Key {
 public:
 	Found Next(const Look& look) {
 		const bool edge = look.down && !down_, played = plays_;
+		// A press made up later means what it meant as it went down.
+		if (edge) describing_ = look.describing;
 		if (look.broke && (down_ || LetGoLately(look.ms))) suspect_ = true;
 		if (sinceUp_ < LetGoLooks) ++sinceUp_;
 		if (down_ && !look.down) {
@@ -61,12 +64,14 @@ public:
 		suspect_ = false;
 		return missed ? Found::Missed : Found::Unreported;
 	}
+	// Whether the describe key was down as this key was last seen to go down.
+	bool Describing() const { return describing_; }
 	// When the key was last seen to have come up; 0 for never.
 	uint64_t UpAt() const { return upAt_; }
 private:
 	bool LetGoLately(uint64_t now) const { return upAt_ && (now - upAt_ <= LetGoMs || sinceUp_ < LetGoLooks); }
 
-	bool down_ = false, plays_ = false, suspect_ = false;
+	bool down_ = false, plays_ = false, suspect_ = false, describing_ = false;
 	uint64_t reported_ = 0, since_ = 0, upAt_ = 0;
 	int sinceUp_ = 0; // looks since then
 	int looks_ = 0; // since a press nobody has reported yet; 0 for none

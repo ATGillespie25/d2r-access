@@ -18,12 +18,14 @@ struct Now {
 	bool noGame = false;   // no game has begun and the window is in front: the loader reports no key
 	bool settings = false; // the settings list is open
 	int revision = 0;      // Play::Lifecycle's: another one is another level or game
+	bool describing = false; // the describe key's press is not over (Play::Requests::Describing)
 };
 struct Press {
 	const KeyBindings::Row* row = nullptr;
 	uint32_t key = 0;
 	D2RL::Input::Modifier modifier = D2RL::Input::Modifier::None;
 	MissedPress::Found found = MissedPress::Found::None; // Missed, or Unplayed
+	bool describing = false; // the describe key was down as it went down
 };
 
 // Every update. What is found is logged, one that went down out of play excepted. Of the settings list's keys only what
@@ -31,5 +33,7 @@ struct Press {
 std::vector<Press> Look(const D2RL::PluginContext* context, const Now& now);
 // The loader reported a press of `key` that counts. Any thread.
 void Reported(uint32_t key);
+// Whether a key the describe command is bound to is down now; the bindings as Look last read them. Any thread.
+bool DescribeKeyDown();
 void Reset();
 }

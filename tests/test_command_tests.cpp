@@ -82,7 +82,7 @@ int main() {
 		"on a character of the test's the delete key goes too, and no other of a text's");
 	// Every action there is: one that is new is refused on the button until it is known to do no harm there.
 	const std::set<std::string> moves{"keyboard-target-next", "keyboard-target-previous", "jump-enemy-nearest", "keyboard-stop", "keyboard-repeat",
-		"jump-loot-next", "keyboard-read-previous", "keyboard-read-next", "keyboard-read-first", "keyboard-read-last", "keyboard-compare-item",
+		"jump-loot-next", "describe", "describe-shift", "keyboard-read-previous", "keyboard-read-next", "keyboard-read-first", "keyboard-read-last", "keyboard-compare-item",
 		"keyboard-compare-equipped", "keyboard-stash-page-previous", "keyboard-stash-page-next", "keyboard-usable-next", "keyboard-usable-previous"};
 	size_t allowed = 0;
 	for (const auto& row : D2RAccess::KeyBindings::Rows()) {

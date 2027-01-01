@@ -5,6 +5,7 @@
 #include "async_log.h"
 #include "body_state.h"
 #include "combat_service.h"
+#include "describe_service.h"
 #include "direction_frame.h"
 #include "game_keys.h"
 #include "game_session.h"
@@ -70,6 +71,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -227,8 +229,9 @@ void LetGo(KeyBindings::Menu key) {
 	if (key == Menu::FillBelt) g_fillHeld = false;
 }
 
-// What a key means here and now, done or posted; whether it is kept from the game. Any thread.
-bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input::Modifier modifier) {
+// What a key means here and now, done or posted; whether it is kept from the game. Any thread. `describing`: for a
+// press made up later, whether the describe key was down as it went down.
+bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input::Modifier modifier, std::optional<bool> describing = std::nullopt) {
 	using KeyBindings::HoldChange;
 	const auto context = Now();
 	const auto verdict = KeyBindings::Resolve(row, pressed, modifier, context);
@@ -246,7 +249,13 @@ bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input
 		return false;
 	}
 	// The repeats of a held key end here. They are no report of its next press.
-	if (!counts || (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, key))) return true;
+	if (!counts) return true;
+	if (verdict.hold == HoldChange::Begin && verdict.menu == KeyBindings::Menu::None && DescribeService::Enabled()
+		&& g_requests.Describes(verdict.command, key, describing ? *describing : g_requests.Describing() || KeyWatch::DescribeKeyDown())) {
+		KeyWatch::Reported(key);
+		return true;
+	}
+	if (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, key)) return true;
 	if (pressed) KeyWatch::Reported(key);
 	if (verdict.hold == HoldChange::Once) g_requests.Spend(key);
 	// The press that shut the list of skills over a menu is not that menu's too.
@@ -270,8 +279,9 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 void WatchKeys(const Lifecycle& state, uint64_t now) {
 	const auto context = Now();
 	for (const auto& press : KeyWatch::Look(g_context, {.ms = now, .plays = KeyBindings::Plays(context),
-		.noGame = !state.ready && MenuKeys::Foreground(), .settings = context.settings, .revision = state.revision})) {
-		if (press.found == MissedPress::Found::Missed) { (void)Answer(*press.row, true, press.key, press.modifier); continue; }
+		.noGame = !state.ready && MenuKeys::Foreground(), .settings = context.settings, .revision = state.revision,
+		.describing = g_requests.Describing()})) {
+		if (press.found == MissedPress::Found::Missed) { (void)Answer(*press.row, true, press.key, press.modifier, press.describing); continue; }
 		// A game being entered has its loading screen up before it has begun.
 		if ((!state.ready && !context.loading) || !MenuKeys::Foreground()) continue;
 		auto where = context;
@@ -389,6 +399,7 @@ void Tick(const D2RL::PluginContext* context) {
 		ScreenReader::Answer(Strings::Current().playerDead);
 		command = Command::None;
 	}
+	if (DescribeService::Handle(state, inPlay, command)) command = Command::None;
 	if (command == Command::LootFilter) {
 		const bool on = !GroundItems::LootFilter::Active();
 		GroundItems::LootFilter::SetActive(on);

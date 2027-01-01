@@ -59,6 +59,9 @@ constexpr Row Table[] = {
 	{{"jump-exit-nearest", "Target: the nearest way out", Key::L, Modifier::Control}, Command::ExitNearest},
 	{{"jump-player-nearest", "Target: the nearest player", Key::Semicolon, Modifier::Control}, Command::PlayerNearest},
 	{{"jump-town-nearest", "Target: the nearest townsperson", Key::Quote, Modifier::Control}, Command::TownNearest},
+	{{"describe", "Describe the target; with a skill key, the skill; in a menu, read the description", Key::Comma, Modifier::None}, Command::Describe, Where::Play, Menu::Detail},
+	// For Shift held first.
+	{{"describe-shift", "Describe, with Shift down", Key::Comma, Modifier::Shift}, Command::Describe, Where::Play, Menu::Detail},
 	{{"act", "Act on the target, however far; with none, the nearest enemy, loot or chest", Key::F, Modifier::None}, Command::Act},
 	{{"act-in-place", "Act on the target; strike an enemy from where you stand", Key::F, Modifier::Shift}, Command::ActInPlace},
 	{{"keyboard-walk", "Walk to the target", Key::Home, Modifier::Shift}, Command::WalkToTarget},
@@ -106,7 +109,7 @@ std::span<const Row> Rows() { return Table; }
 
 bool WorksDead(std::string_view id) {
 	constexpr std::string_view Working[] = {
-		"skill-four", "keyboard-target-next", "keyboard-target-previous", "jump-loot-next", // the button, the list, the description
+		"skill-four", "keyboard-target-next", "keyboard-target-previous", "jump-loot-next", "describe", "describe-shift", // the button, the list, the description
 		"keyboard-stop", "keyboard-read-previous", "keyboard-read-next", "keyboard-read-first", "keyboard-read-last",
 		"keyboard-repeat", "survey-repeat",
 		"keyboard-settings", "keyboard-settings-change", "keyboard-settings-back", "keyboard-settings-lower",
@@ -167,6 +170,8 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	if (inMenu && context.typing && !context.settings && row.menu != Menu::None) return {};
 	// OutOfPlay has it said.
 	if (inMenu && context.dead && !WorksDead(row.key.id)) return {.kept = true};
+	// Over a menu the settings list has nothing further to read, and the key says so.
+	if (row.command == Command::Describe && context.settings && !context.playing) return {.kept = true, .command = row.command, .hold = HoldChange::Once};
 	const bool screen = row.where == Where::Screens;
 	// A screen's key opens nothing under the loading screen: kept, and OutOfPlay has it said.
 	if (screen && context.loading && !context.typing && !context.menuBox && !context.editing) return {.kept = true};

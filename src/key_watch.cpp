@@ -31,6 +31,7 @@ struct Watched {
 
 std::vector<Watched> g_keys, g_listKeys; // those of play; those of the settings list
 std::array<std::atomic<bool>, Codes> g_reported{};
+std::array<std::atomic<uint32_t>, 4> g_describe{}; // the describe key's codes, 0 for an empty place
 bool g_plays = false;
 int g_revision = 0;
 uint64_t g_brokeMs = 0; // when the level last changed or play ended
@@ -48,7 +49,8 @@ using Play::Command;
 bool OfList(const Row& row) {
 	switch (row.command) {
 	case Command::Settings: case Command::SettingsChange: case Command::SettingsBack: case Command::SettingsLower:
-	case Command::ReadPrevious: case Command::ReadNext: case Command::ReadFirst: case Command::ReadLast: return true;
+	case Command::ReadPrevious: case Command::ReadNext: case Command::ReadFirst: case Command::ReadLast:
+	case Command::Describe: return true; // over the open list it has its own answer
 	default: return false;
 	}
 }
@@ -103,6 +105,11 @@ std::vector<Press> Look(const D2RL::PluginContext* context, const Now& now) {
 		const auto actions = InputActions::Current(context);
 		Bind(actions, g_keys, OfPlay);
 		Bind(actions, g_listKeys, OfList);
+		size_t at = 0;
+		for (auto& code : g_describe) code = 0;
+		for (const auto& watched : g_keys)
+			if (at < g_describe.size() && std::ranges::any_of(watched.bound, [](const Bound& bound) { return bound.row->command == Command::Describe; }))
+				g_describe[at++] = watched.key;
 	}
 	const bool broke = now.revision != g_revision || (g_plays && !now.plays);
 	g_revision = now.revision;
@@ -115,10 +122,11 @@ std::vector<Press> Look(const D2RL::PluginContext* context, const Now& now) {
 	const auto take = [&](const Row& row, const Watched& watched, Found found) {
 		if (found == Found::Missed) AsyncLog::InfoF(context, "[keys] %s went down and the loader reported nothing for %llu ms: taken all the same", row.key.id,
 			static_cast<unsigned long long>(MissedPress::GraceMs));
-		presses.push_back({&row, watched.key, *watched.modifier, found});
+		presses.push_back({&row, watched.key, *watched.modifier, found, watched.state.Describing()});
 	};
+	const bool describing = now.describing || DescribeKeyDown();
 	for (auto& watched : g_keys) {
-		const Found found = Next(watched, {.ms = now.ms, .plays = now.plays, .broke = broke}, reported[watched.key]);
+		const Found found = Next(watched, {.ms = now.ms, .plays = now.plays, .broke = broke, .describing = describing}, reported[watched.key]);
 		const Row* row = found == Found::None ? nullptr : RowOf(watched);
 		if (!row) continue;
 		// Each one: a line for one press at most, and a lost press must show.
@@ -138,10 +146,15 @@ std::vector<Press> Look(const D2RL::PluginContext* context, const Now& now) {
 
 void Reported(uint32_t key) { if (key < Codes) g_reported[key] = true; }
 
+bool DescribeKeyDown() {
+	return std::ranges::any_of(g_describe, [](const std::atomic<uint32_t>& code) { return code && KeyDown(static_cast<int>(code.load())); });
+}
+
 void Reset() {
 	g_keys.clear();
 	g_listKeys.clear();
 	for (auto& reported : g_reported) reported = false;
+	for (auto& code : g_describe) code = 0;
 	g_plays = false;
 	g_revision = 0;
 	g_brokeMs = 0;
