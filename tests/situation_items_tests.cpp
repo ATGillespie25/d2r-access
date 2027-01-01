@@ -19,6 +19,7 @@ std::vector<std::function<void()>> g_queue;
 std::vector<D2RL::Items::ItemCreateSpec> g_specs;
 bool g_host = true;
 D2RL::Items::Result g_result = D2RL::Items::Result::Success;
+std::vector<D2RL::ItemHandle> g_removed;
 
 D2RL::Inventory::Result __cdecl Player(const D2RL::PluginContext*, D2RL::PlayerHandle* player) noexcept { *player = 77; return D2RL::Inventory::Result::Success; }
 D2RL::Threads::Result __cdecl OnGame(const D2RL::PluginContext* context, D2RL::Threads::Callback callback, void* data) noexcept {
@@ -41,9 +42,27 @@ D2RL::Items::Result __cdecl Info(const D2RL::PluginContext*, D2RL::ItemHandle, D
 	info->itemLevel = 30;
 	return D2RL::Items::Result::Success;
 }
-const D2RL::InventoryService inventory{.serviceSize = D2RL::InventoryServiceSize, .serviceVersion = D2RL::InventoryService::AbiVersion, .getLocalPlayer = Player};
+D2RL::Inventory::Result __cdecl Each(const D2RL::PluginContext* context, D2RL::PlayerHandle player, const D2RL::Inventory::ItemFilter* filter, D2RL::Inventory::ItemCallback callback, void* data) noexcept {
+	using D2RL::Items::ItemContainer;
+	Check(player == 77 && filter->containerMask == D2RL::Items::ContainerBit(ItemContainer::Inventory), "only the player's bag is asked for");
+	for (const auto& [handle, container] : {std::pair<D2RL::ItemHandle, ItemContainer>{11, ItemContainer::Inventory}, {12, ItemContainer::Equipment}, {13, ItemContainer::Inventory}}) {
+		D2RL::Items::ItemInfo info{};
+		info.structSize = sizeof(info);
+		info.handle = handle;
+		info.container = container;
+		(void)callback(context, &info, data);
+	}
+	return D2RL::Inventory::Result::Success;
+}
+D2RL::Items::Result __cdecl Destroy(const D2RL::PluginContext*, D2RL::PlayerHandle, D2RL::ItemHandle item, D2RL::Items::SocketedItemPolicy) noexcept {
+	g_removed.push_back(item);
+	return g_result;
+}
+const D2RL::InventoryService inventory{.serviceSize = D2RL::InventoryServiceSize, .serviceVersion = D2RL::InventoryService::AbiVersion, .getLocalPlayer = Player,
+	.forEachInventoryItem = Each};
 const D2RL::ThreadService threads{D2RL::ThreadServiceSize, D2RL::ThreadService::AbiVersion, nullptr, OnGame};
-const D2RL::ItemService items{.serviceSize = D2RL::ItemServiceSize, .serviceVersion = D2RL::ItemService::AbiVersion, .getItemInfo = Info, .createItem = CreateItem};
+const D2RL::ItemService items{.serviceSize = D2RL::ItemServiceSize, .serviceVersion = D2RL::ItemService::AbiVersion, .getItemInfo = Info, .createItem = CreateItem,
+	.destroyItem = Destroy};
 D2RL::ServiceQueryResult __cdecl Query(const D2RL::PluginContext*, D2RL::ServiceId id, uint32_t, const void** service) noexcept {
 	*service = id == D2RL::ServiceId::Inventory ? static_cast<const void*>(&inventory) : id == D2RL::ServiceId::Thread ? static_cast<const void*>(&threads) : &items;
 	return D2RL::ServiceQueryResult::Success;
@@ -76,6 +95,12 @@ int main() {
 	Check(!SituationItems::Ask(&context, cap), "another");
 	RunGame();
 	Check(SituationItems::Take()->made && g_specs.at(1).flags == D2RL::Items::ItemCreateFlagBit(D2RL::Items::ItemCreateFlag::AllowDuplicateUnique), "a unique may be made twice");
+
+	Check(!SituationItems::AskEmpty(&context) && g_removed.empty(), "the bag is emptied in a turn of the game too");
+	RunGame();
+	outcome = SituationItems::Take();
+	Check(outcome && outcome->made && g_removed == std::vector<D2RL::ItemHandle>{11, 13}, "and nothing that is worn goes, even if the loader names it");
+	Check(SituationItems::AskEmpty(&other) && g_queue.empty(), "never with another mod");
 
 	g_result = D2RL::Items::Result::PolicyRejected;
 	Check(!SituationItems::Ask(&context, bow), "one the loader won't make");

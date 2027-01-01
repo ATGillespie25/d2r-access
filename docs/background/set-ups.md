@@ -20,7 +20,7 @@ what they want with [set-ups](#set-ups), not how it is done.
 
 ## Set-ups
 
-`make <set-up>` changes the game and is answered when the mod's own readers show it. `status` can be asked for it afterwards: it has `level=<id> life=<percent> enemies=<n> loot=<n> dead=<0|1> skill-points=<n>`,
+`make <set-up>` changes the game and is answered when the mod's own readers show it. `status` can be asked for it afterwards: it has `level=<id> life=<percent> enemies=<n> loot=<n> dead=<0|1> skill-points=<n> gold=<n>`,
 enemies and loot being those on screen, and `?` for what can't be read. The table says what each set-up does; the short of it is that a set-up makes the world before the act, never the act or its outcome.
 
 | Set-up | What is made |
@@ -29,10 +29,13 @@ enemies and loot being those on screen, and `?` for what can't be read. The tabl
 | `clear` | monsters and items of the loaded rooms go, then a warp to the same spot |
 | `monster <id> [groups] <way> <n> [still]` | a MonStats id on open ground `n` subtiles away |
 | `item <code> ground` | an item within 5 subtiles |
-| `item <code> [quality] bag` | an item in the bag |
+| `item <code> [quality [unidentified]] bag` | an item in the bag |
 | `bag full [code]` | the bag filled with a 1 by 1 item, `gcv` unless named |
+| `bag empty` | the bag emptied, each item destroyed |
 | `life <percent>` | the life left |
 | `skill-points <n>` | that many more to spend |
+| `gold <n>` | so much gold carried, 256 to 10000 |
+| `character-level <n>` | the level, 2 to 99, with its points |
 | `dead` | death |
 
 The ways are `up`, `up-right`, `right`, `down-right`, `down`, `down-left`, `left` and `up-left`, as the arrows walk. `n` is in subtiles, while the mod speaks yards. A count is of groups, so a script never expects an

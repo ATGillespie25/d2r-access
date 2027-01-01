@@ -16,6 +16,7 @@
 #include "item_audio.h"
 #include "level_memory.h"
 #include "doorways.h"
+#include "own_drops_service.h"
 #include "panel_state.h"
 #include "mod_config.h"
 #include "play_screen.h"
@@ -484,6 +485,9 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (g_speech && !uiOwnsSpeech) for (const auto& item : snapshot.items)
 		if (!item.name.empty() && std::hypot(item.position.x - snapshot.player.x, item.position.y - snapshot.player.y) <= GroundItems::SpeakRadius)
 			g_nearbyLabels.push_back(item.baseName);
+	// Ctrl with a click drops an item that was never in hand.
+	for (const auto* lying : {&snapshot.falling, &snapshot.items})
+		for (const auto& item : *lying) if (OwnDropsService::Had(item.id)) g_drops.Hold(item.id);
 	const bool waited = g_drops.Waits();
 	const auto drops = g_drops.Update(snapshot, dropSpeech, held);
 	if (!waited && g_drops.Waits()) AsyncLog::InfoF(context, "[items] %zu falling, a drop among them", snapshot.falling.size());

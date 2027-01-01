@@ -32,7 +32,7 @@ These are the commands. Every one is answered when it is over, and a test should
 | Command | What it does |
 |---|---|
 | `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
-| `press <key>` | a key of the game's own: space, enter, escape, tab, the arrows, 1 to 4, i, b, t, o, c, q, h, and where a text has the keys backspace, delete, home and end |
+| `press <key>` | a key of the game's own: space, enter, escape, tab, the arrows, 1 to 4, i, b, t, o, c, q, h, and where a text has the keys backspace, delete, home and end. Delete goes on a row of the character list too, and nothing is pressed over the question that follows, both only while the loader runs the test's mod |
 | `hold <action or key>`, `release <action or key>` | the same, for a key that [is held](#keys-that-are-held); shift, ctrl and alt can only be held |
 | `walked <n>` | while a key is held: waits until the character stands `n` subtiles from where it stood, or has stood still for 90 updates; the answer says which |
 | `quiet` | while a key is held: waits until the mod has said nothing for longer than a held arrow takes to step again |

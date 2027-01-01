@@ -1,0 +1,43 @@
+# The level of a skill counts what worn things add. One that needs another says so and takes no point. With the character
+# sheet open beside the tree A asks and spends as it does without.
+start play
+character claudetest
+given character-level 30
+given bag empty
+given item amu unique bag
+
+press i
+  interrupts Inventory, items: 1. unique, The Eye of Etlich
+do skill-four-in-place
+  interrupts Equipped: unique, The Eye of Etlich
+  allow <any>
+press escape
+press t
+  says <any>Prayer, 2, <any>
+  allow <any>
+repeat 6 press down
+  says Vigor, 0, Needs: Cleansing, Defiance
+  allow <any>
+press enter
+  interrupts Needs: Cleansing, Defiance
+do skill-four
+  interrupts Needs: Cleansing, Defiance
+until skill-points=25
+do keyboard-usable-next
+  interrupts Salvation, 0
+press escape
+do screen-character
+  allow <any>
+press t
+  allow <any>
+repeat 2 press right
+  says Defensive Auras, selected
+  allow <any>
+press down
+  says Prayer<any>
+do skill-four
+  says Level <n>? Press again
+  allow <any>
+do skill-four
+  says Prayer, level 3. 24 Skill Choices Remaining
+until skill-points=24

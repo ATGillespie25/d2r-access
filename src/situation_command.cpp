@@ -22,14 +22,21 @@ constexpr Row Table[] = {
 	{Kind::ItemGround, "item", {Parameter::Item}},
 	{Kind::ItemBag, "item", {Parameter::Item}},
 	{Kind::BagFull, "bag", {Parameter::Item}},
+	{Kind::BagEmpty, "bag", {}},
 	{Kind::Life, "life", {Parameter::Percent}},
 	{Kind::SkillPoints, "skill-points", {Parameter::Points}},
+	{Kind::Gold, "gold", {Parameter::Amount}},
+	{Kind::Rank, "character-level", {Parameter::Rank}},
 	{Kind::Dead, "dead", {}},
 };
 constexpr std::string_view Ways[] = {"up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"};
 // What a bag is filled with: the chipped amethyst, 1 by 1, which is not stacked and no belt takes.
 constexpr std::string_view Filler = "gcv";
 constexpr int MostGroups = 10, MostDistance = 40, MostPoints = 99; // policy: more asks for a mistake
+// MEASURED 2026-12-31: of 90 the game showed 180, of 500 and 9000 what was asked. INFERRED: a sum that fits in a byte is told as an addition too.
+constexpr int LeastGold = 256;
+constexpr int MostGold = 10000; // policy: what a character of level 1 may carry, which the game allows at every level
+constexpr int MostRank = 99;
 // Points of life that came back before a set-up was seen: 4 of 93 in the camp (seen 2026-12-31), and one to spare.
 constexpr int MostRegained = 5;
 
@@ -117,14 +124,16 @@ std::optional<Setup> Parse(std::string_view text) {
 		setup.distance = *distance;
 		return setup;
 	}
-	if (words[0] == "item" && (size == 3 || size == 4) && Code(words[1])) {
+	if (words[0] == "item" && size >= 3 && size <= 5 && Code(words[1])) {
 		setup.name = words[1];
 		if (size == 3 && words[2] == "ground") {
 			setup.kind = Kind::ItemGround;
 			return setup;
 		}
 		setup.kind = Kind::ItemBag;
-		const auto item = TestCommand::ParseItem(std::string(size == 4 ? words[2] : "normal") + " " + setup.name + " " + std::string(words[size - 1]));
+		setup.identified = size < 5;
+		if (!setup.identified && words[3] != "unidentified") return std::nullopt;
+		const auto item = TestCommand::ParseItem(std::string(size >= 4 ? words[2] : "normal") + " " + setup.name + " " + std::string(words[size - 1]));
 		if (!item) return std::nullopt;
 		setup.quality = item->quality;
 		return setup;
@@ -134,11 +143,23 @@ std::optional<Setup> Parse(std::string_view text) {
 		setup.name = size == 3 ? words[2] : Filler;
 		return Code(setup.name) ? std::optional(setup) : std::nullopt;
 	}
+	if (words[0] == "bag" && size == 2 && words[1] == "empty") {
+		setup.kind = Kind::BagEmpty;
+		return setup;
+	}
 	if ((words[0] == "life" || words[0] == "skill-points") && size == 2) {
 		const bool life = words[0] == "life";
 		const auto number = Number(words[1], 1, life ? 100 : MostPoints);
 		if (!number) return std::nullopt; // life 0 is `dead`
 		setup.kind = life ? Kind::Life : Kind::SkillPoints;
+		setup.number = *number;
+		return setup;
+	}
+	if ((words[0] == "gold" || words[0] == "character-level") && size == 2) {
+		const bool gold = words[0] == "gold";
+		const auto number = Number(words[1], gold ? LeastGold : 2, gold ? MostGold : MostRank);
+		if (!number) return std::nullopt;
+		setup.kind = gold ? Kind::Gold : Kind::Rank;
 		setup.number = *number;
 		return setup;
 	}
@@ -178,9 +199,12 @@ std::string Line(const Setup& setup, const Where& where, bool back) {
 	case Kind::ItemGround: return "cheat spawn " + setup.name + ",num=1";
 	case Kind::Life: return "cheat sethealth " + std::to_string(where.points);
 	case Kind::SkillPoints: return "cheat skillpoints " + std::to_string(setup.number);
+	case Kind::Gold: return "cheat stat gold," + std::to_string(setup.number);
+	case Kind::Rank: return "cheat level " + std::to_string(setup.number);
 	case Kind::Dead: return "cheat killme";
 	case Kind::ItemBag:
-	case Kind::BagFull: break;
+	case Kind::BagFull:
+	case Kind::BagEmpty: break;
 	}
 	return {};
 }
@@ -226,9 +250,23 @@ Verdict Judge(const Setup& setup, const Where& where, const Facts& before, const
 		verdict.now = *now.skills;
 		verdict.shows = *now.skills == *before.skills + setup.number;
 		break;
+	case Kind::Gold:
+	case Kind::Rank: {
+		const auto of = [&](const Facts& facts) { return setup.kind == Kind::Gold ? facts.gold : facts.rank; };
+		verdict.before = of(before).value_or(0);
+		verdict.now = of(now).value_or(0);
+		verdict.shows = of(now) == setup.number;
+		break;
+	}
 	case Kind::Dead:
 		verdict.now = now.mode.value_or(-1);
 		verdict.shows = now.mode && BodyState::BodyOf(static_cast<uint32_t>(*now.mode)) == BodyState::Body::Down;
+		break;
+	case Kind::BagEmpty:
+		if (!now.bag) break;
+		verdict.before = before.bag ? static_cast<int>(before.bag->size()) : 0;
+		verdict.now = static_cast<int>(now.bag->size());
+		verdict.shows = now.bag->empty();
 		break;
 	case Kind::BagFull: break; // by the cells taken, which the service counts
 	}

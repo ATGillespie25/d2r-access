@@ -1,0 +1,38 @@
+# Shift+A puts a weapon in the place of the worn one and says both. What is worn stays on when the bag is full, and why.
+start play
+character claudetest
+given bag empty
+given item clb bag
+given item hax bag
+given item lea bag
+
+press i
+  interrupts Inventory, items: 3. Club
+do skill-four-in-place
+  interrupts Equipped: Club
+  queued Hand Axe
+do skill-four-in-place
+  interrupts Equipped: Hand Axe. Unequipped: Club, Inventory
+  queued Club
+press down
+  interrupts Leather Armor
+do skill-four-in-place
+  interrupts Equipped: Leather Armor
+  allow <any>
+press escape
+make bag full
+press i
+  interrupts Inventory, items: <n>. <any>
+press tab
+  interrupts Equipment. Head. Empty
+repeat 2 press down
+  says Torso. Leather Armor
+  allow <any>
+do skill-four-in-place
+  interrupts Refused, Leather Armor. No room
+do keyboard-click-control
+  interrupts Refused, Leather Armor. No room
+hold shift
+do keyboard-click-control
+release shift
+  says Refused, Leather Armor. No room

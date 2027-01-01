@@ -1,0 +1,62 @@
+# Gold into the stash and out again: the sum is said once with where it went, then what is left. An amount of 0 moves none.
+start play
+character claudetest
+given gold 500
+given bag empty
+
+do jump-object-nearest
+  allow <any>
+do jump-object-next
+  interrupts Your Private Stash, <direction>, <n>
+do act
+  interrupts Personal. Inventory. Empty
+  allow Your Private Stash
+press up
+  interrupts 500 gold
+do skill-four
+  interrupts Deposit
+  queued text field, 500
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+repeat 3 press backspace
+  allow <any>
+type 120
+  says 0
+  allow <any>
+press enter
+  interrupts ok
+press enter
+  says 120 gold to the personal stash
+  says Inventory. 380 gold
+until gold=380
+do skill-four
+  interrupts Deposit
+  queued text field, 380
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+repeat 3 press backspace
+  allow <any>
+type 0
+  allow <any>
+press enter
+  interrupts ok
+press enter
+  interrupts Inventory. 380 gold
+until gold=380
+repeat 3 press tab
+  says Stash, Personal. <any>
+  allow <any>
+press up
+  interrupts <n> gold in personal stash
+do skill-four
+  interrupts Withdraw
+  allow text field, <n>
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+press backspace
+  allow <any>
+press enter
+  interrupts ok
+press enter
+  says Stash, Personal. <n> gold in personal stash
+until gold=392

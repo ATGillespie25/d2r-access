@@ -27,7 +27,7 @@ public:
 	// The drops to say now, the best first; empty nearly always. Those of one kill or chest are one phrase, which waits for
 	// what was still falling as the first of them landed. `held` is the item in the player's hand, 0 for none.
 	std::vector<GroundItems::Item> Update(const GroundItems::Snapshot& snapshot, Level level, uint32_t held);
-	// What the player holds while nothing is read: put down behind a menu, it is no drop.
+	// What the player holds, or has had: laid on the ground, it is no drop.
 	void Hold(uint32_t held) { if (held) known_.insert(held); }
 	// Nothing was looked at for a while, behind a menu say: what lies there next and was not there before fell meanwhile.
 	void Missed() { missed_ = true; }

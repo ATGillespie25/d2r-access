@@ -163,6 +163,8 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 	if (entry.name == "Templates") return;
 	if (std::ranges::find(LoaderIcons, entry.name) != std::end(LoaderIcons)) return;
 	const auto type = NativeUi::Classify(widget);
+	// A townsperson's dialogue has a catcher alone until their answer is drawn. It has no words, and the cursor stayed on it.
+	if (type.name == Catcher && NativeWidgets::ReadName(panel) == NpcDialog) return;
 	entry.kind = type.kind;
 	entry.type = type.name;
 	const bool barPart = inBar || type.name == ScrollBar;

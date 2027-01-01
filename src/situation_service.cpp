@@ -106,7 +106,7 @@ void Watch() {
 
 void AskItem(const D2RL::PluginContext* context) {
 	const auto& setup = g_work.outcome.setup;
-	TestCommand::Item item{.quality = setup.quality};
+	TestCommand::Item item{.quality = setup.quality, .identified = setup.identified};
 	item.code.fill(' ');
 	std::ranges::copy_n(setup.name.begin(), (std::min)(setup.name.size(), item.code.size()), item.code.begin());
 	if (const char* why = SituationItems::Ask(context, item)) return Done(context, Result::Refused, Why::Item, why);
@@ -241,6 +241,10 @@ void Act(const D2RL::PluginContext* context) {
 		work.where.points = SituationCommand::LifePoints(facts.life->most, setup.number);
 		break;
 	case Kind::ItemBag: return AskItem(context);
+	case Kind::BagEmpty:
+		if (const char* why = SituationItems::AskEmpty(context)) return Done(context, Result::Refused, Why::Item, why);
+		work.phase = Phase::Item;
+		return;
 	default: break;
 	}
 	Send(context, SituationCommand::Line(setup, work.where, work.back));

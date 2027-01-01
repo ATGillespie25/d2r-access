@@ -97,6 +97,11 @@ const char* Ask(const D2RL::PluginContext*, const TestCommand::Item& item) {
 	if (g_onItem) g_onItem();
 	return nullptr;
 }
+const char* AskEmpty(const D2RL::PluginContext*) {
+	g_made = SituationItems::Outcome{true, "2 items removed"};
+	if (g_onItem) g_onItem();
+	return nullptr;
+}
 std::optional<Outcome> Take() { return std::exchange(g_made, std::nullopt); }
 void Forget() { g_made.reset(); }
 }
@@ -188,6 +193,8 @@ int main() {
 	Check(Run("bag full").first.result == Result::Made && g_items.size() == 40, "a full bag is every cell taken");
 	g_items.clear();
 	Check(Run("bag full").first.result == Result::Made && g_items.empty(), "and one that is full needs nothing");
+	g_onItem = [] { g_facts.bag->clear(); };
+	Check(Run("bag empty").first.result == Result::Made && g_items.empty() && g_sent.empty(), "a bag is emptied without the console");
 	Fresh();
 	g_onItem = [] { g_made = SituationItems::Outcome{false, "createItem answered 9"}; };
 	std::tie(outcome, updates) = Run("bag full");

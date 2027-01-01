@@ -19,7 +19,7 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
   [checks to write](docs/background/checks-to-write.md). The [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Speech and menus rebuilt, 2026-12-30:** only keys and low life cut in, the rest is kept as facts; all menus on one layer.
   Run live by an assistant. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
-- **Testing behind the owner's windows, 2026-12-31:** 48 scripts play in up to seven copies of the game, which all worktrees share by
+- **Testing behind the owner's windows, 2026-12-31:** 58 scripts play in up to seven copies of the game, which all worktrees share by
   turns, in about three minutes. All pass. They read the log. [How](docs/testing.md#in-the-background).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks go on without stopping. Played by scripts.

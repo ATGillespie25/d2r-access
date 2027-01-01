@@ -30,6 +30,9 @@ void PointSpent() {
 	Check(spending.Update(0, 1, 1780) == Answer::Spent && spending.Skill() == 39, "the new level shows");
 	spending.Clear();
 	Check(spending.Update(0, 1, 9000) == Answer::None, "and is told once");
+	spending.Clicked(99, 2, 1000);
+	spending.Sent(99, 2, 1032);
+	Check(spending.Update(2, 2, 1016) == Answer::None, "an update that began before the order went out refuses nothing");
 }
 
 void LevelUnread() {

@@ -11,7 +11,7 @@ HELD_WAITS = ('walked', 'quiet')
 NOT_HELD = ('type', 'settle', 'until', 'make', 'repeat', 'quick')
 SPOKEN = ('says', 'interrupts', 'queued')
 # The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
-SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'dead')
+SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'gold', 'character-level', 'dead')
 REPEATABLE = ('do', 'press', 'make')
 # Of "repeat ... until": given up after this many, for a blow can miss for ever. Policy: several times the blows that a
 # monster of the first act takes from a character without its weapon.

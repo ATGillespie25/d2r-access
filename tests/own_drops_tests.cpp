@@ -32,6 +32,7 @@ void Things() {
 	second.id = 141;
 	memory.Sees({again, second});
 	Check(!memory.Own(second), "another of the name beside it is not");
+	Check(memory.Had(buckler.id) && !memory.Had(second.id), "what the player has had is known by its id alone");
 	memory.Carries(140);
 	memory.Sees({second});
 	Check(!memory.Own(second), "nor one that lies where it was, once it was taken up again");

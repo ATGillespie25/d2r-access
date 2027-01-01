@@ -110,7 +110,7 @@ class FormatTests(unittest.TestCase):
                 (HEADER + 'quick press down, settle', '"quick" takes two'),
                 ('start main menu\ncharacter a\ngiven dead\nsettle', 'only "start play"'),
                 (HEADER + 'settle\ngiven dead', 'belongs before the first command'),
-                (HEADER + 'given gold 5\nsettle', 'no set-up "gold 5"'),
+                (HEADER + 'given silver 5\nsettle', 'no set-up "silver 5"'),
                 (HEADER + 'make revealmap', 'no set-up'),
                 (HEADER + 'repeat do act', '"repeat" takes'),
                 (HEADER + 'repeat 2 until playing=1', 'only do, press, make'),

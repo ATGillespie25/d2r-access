@@ -14,6 +14,15 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
+- **Hiring says nothing of itself.** Enter on a mercenary hires at once, and all that is heard is "Kashya. talk", also when one in service is replaced. In test games on 2026-12-31 the gold went from 9000 to 8780, and from 8670 to 8340. There is no
+  word for it yet, and whether hiring should ask first, as buying does, is open too: one Enter spends the gold.
+- **T with the character sheet open leaves the cursor on the sheet.** "Skill Tree" is said and the points left, but Enter then opens the chat, and Ctrl+Tab goes on to the quest log and shuts both. The skills are reached by Right, Right and Down,
+  and a skill is then "Prayer. Row 1, column 1", without its level. Spending a point works there. With the bag open instead, T goes to the skills. Seen in three test games, 2026-12-31. Either the sheet gets a part of the [menu](menus.md), or the
+  cursor goes to what was just opened.
+- Tab while the box before buying is open goes to the goods behind it, and the box stays. The place is then its bare name after half a second, "Ring", without "Unidentified" and the price, and the next A only shuts the box. Nothing is bought or sold. Seen twice, 2026-12-31.
+- A or Enter tapped on Yes in the question before a character is deleted says nothing. Nothing is deleted, and the question has said that the key is to be held. Seen in test games, 2026-12-31.
+- The first point in a skill that worn things raise: "Level 1? Press again", and then "Cleansing, level 2". Both are so, one without the amulet and one with it. Later points are asked with it both times. Seen once, 2026-12-31.
+- With one skill point left it is now and then "1 Skill Choices Remaining", when the tree has not counted down yet and the mod words the line with the game's plural. Seen once, 2026-12-31.
 - O in play says nothing when there is no mercenary, since the game then opens nothing. Seen in one exploratory run, 2026-12-31. In a menu the same key is answered since that day (`screen_keys`).
 - Backslash on the help screen says "Rogue Encampment", the last area named, instead of the help. Seen in the same run.
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31. It is the last stop of the sheet, and Down past an end says
