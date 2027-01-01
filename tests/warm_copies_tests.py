@@ -281,6 +281,7 @@ class EndTests(Warm):
         finally:
             owners[0].kill()
             owners[0].wait()
+        self.gone(1)  # the check has its answer before the guard is through with putting back
         self.assertEqual(self.out[1:3], [f'not run 0: {warm.OWNER_PLAYS}', f'not run 1: {warm.OWNER_PLAYS}'])
         self.assertAllPutBack()
 
