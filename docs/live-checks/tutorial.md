@@ -4,7 +4,7 @@ Use a new level 1 character, alone in the game, and touch only the keyboard. The
 
 ## First
 
-1. Press Enter at the question: "Start the tutorial? Press again". Press it again within three seconds. The welcome is heard whole, after the area's name, and names Alt+K, Alt+L and Alt+J. Do the key names sound right, such as "Alt plus K" and "semicolon"?
+1. Press Enter at the question: "Start the tutorial? Press again". Wait as long as you like and press it again. The welcome is heard whole, after the area's name, and names Alt+K, Alt+L and Alt+J. Do the key names sound right, such as "Alt plus K" and "semicolon"?
 2. Assigning a skill to a key, casting, W and S: each lesson is passed by doing what it says.
 3. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says: buy with D, spend the point with A, open the waypoint with L and F.
 4. Leave in the middle and come back: the same lesson is taken up, and Alt+K reads the ones before it.

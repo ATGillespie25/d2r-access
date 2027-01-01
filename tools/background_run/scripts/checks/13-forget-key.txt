@@ -1,0 +1,37 @@
+# Shift+O asks, and its question stands until something else happens, however long that is. Forgetting can't be undone, so
+# any other key, a window or another area ends it.
+start play
+character claudetest
+given place blood-moor
+
+do forget-exploration
+  interrupts Forget the exploration of Blood Moor? Press again
+# Twelve rounds, each with a rest: several seconds in which no key is pressed.
+repeat 12 make life 90
+do forget-exploration
+  interrupts Exploration forgotten, Blood Moor
+
+do forget-exploration
+  interrupts Forget the exploration of Blood Moor? Press again
+do vitals-life
+  interrupts <any>
+  log question about forgetting is over: another key
+do forget-exploration
+  interrupts Forget the exploration of Blood Moor? Press again
+  never Exploration forgotten
+
+press escape
+  allow <any>
+  log question about forgetting is over
+press escape
+  allow <any>
+do forget-exploration
+  interrupts Forget the exploration of Blood Moor? Press again
+  never Exploration forgotten
+
+make place cold-plains
+  allow <any>
+  log question about forgetting is over
+do forget-exploration
+  interrupts Forget the exploration of Cold Plains? Press again
+  never Exploration forgotten

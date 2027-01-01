@@ -21,6 +21,9 @@ D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::Plug
 // the game. `first`: not the repeat of a key that is held. Any thread.
 using PressHook = bool (*)(std::string_view id, bool first) noexcept;
 void SetPressHook(PressHook hook);
+// For an action being called with a press: whether the loader has told of the key's coming up since the press before. It
+// repeats a key that is held, and its event doesn't say so.
+bool Repeats();
 
 // Watches the bindings while Options is open: the first change says to press Apply, and closing
 // Options with a change the loader did not save says it will be lost.

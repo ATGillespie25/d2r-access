@@ -213,6 +213,7 @@ add_library(d2r-access SHARED
 	src/explored_store_worker.cpp
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
+	src/forget_question.cpp
 	src/terrain_service.cpp
 	src/exploration_store_service.cpp
 	src/place_discovery.cpp
@@ -908,6 +909,7 @@ if(BUILD_TESTING)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
 	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/route_finder.cpp src/collision_world.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
+	d2r_test(forget-question-tests tests/forget_question_tests.cpp src/forget_question.cpp)
 	d2r_test(look-due-tests tests/look_due_tests.cpp src/look_due.cpp)
 	add_test(NAME look-due COMMAND look-due-tests)
 	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/collision_world.cpp src/async_log.cpp)

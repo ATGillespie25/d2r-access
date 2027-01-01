@@ -12,7 +12,6 @@ Nothing.
    - The voice: how long the queue waits before it takes the screen reader for silent. To be measured with NVDA itself: `BegunMs` 250
      and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
-   - Questions stand until another key: the forget key and the tutorial's.
    - News: loot, quests, places, the death's place.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
 2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.

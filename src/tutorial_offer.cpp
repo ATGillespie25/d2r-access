@@ -1,6 +1,7 @@
 #include "tutorial_offer.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "input_direction.h"
 #include "item_audio.h"
 #include "message_hold.h"
@@ -87,7 +88,7 @@ void Heard(Reply reply, const D2RL::PluginContext* context, uint64_t now) {
 
 void Open(std::string question) {
 	g_question = std::move(question);
-	g_offer.Start(Tutorial::Offer::WindowMs);
+	g_offer.Start();
 	g_open = true;
 	g_answer = Reply::None;
 	(void)InputDirection::TakePadPresses();
@@ -104,13 +105,14 @@ void Tick(const D2RL::PluginContext* context) {
 	MessageHold::Hold(context, now);
 	const auto pad = InputDirection::TakePadPresses();
 	InputDirection::DropGestures();
+	// Before the presses: one made on coming back answers nothing that was asked before.
+	Heard(g_offer.Look(GameWindow::InFront()), context, now);
 	for (const uint32_t key : MessageHold::TakePresses()) {
 		if (Ignored(key)) continue;
-		Heard(g_offer.Feed(FromKey(key), now), context, now);
+		Heard(g_offer.Feed(FromKey(key)), context, now);
 		if (!g_open) return;
 	}
-	if (pad.buttons || pad.moved) Heard(g_offer.Feed(FromPad(pad), now), context, now);
-	if (g_open) Heard(g_offer.Tick(now), context, now);
+	if (pad.buttons || pad.moved) Heard(g_offer.Feed(FromPad(pad)), context, now);
 	if (g_open && g_sayAt && now >= g_sayAt) {
 		ScreenReader::Speak(g_question, true);
 		g_sayAt = 0;

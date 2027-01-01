@@ -324,23 +324,25 @@ void Browsing() {
 void Question() {
 	using P = Offer::Press;
 	using R = Offer::Reply;
-	constexpr uint64_t Window = Offer::WindowMs;
 	Offer offer;
-	offer.Start(Window);
-	Check(offer.Feed(P::Yes, 1000) == R::OnceMore && offer.Pending() == P::Yes, "a first press says what the second will do");
-	Check(offer.Feed(P::Yes, 1400) == R::Yes && !offer.Pending(), "two presses of yes within the window: yes");
-	Check(offer.Feed(P::No, 2000) == R::OnceMore && offer.Feed(P::No, 2830) == R::No, "two of no, at the 830 ms once too far apart: not now");
-	Check(offer.Feed(P::Never, 3000) == R::OnceMore && offer.Feed(P::Never, 3100) == R::Never, "two of never: never ask again");
-	Check(offer.Feed(P::Yes, 4000) == R::OnceMore && offer.Tick(4000 + Window) == R::None && offer.Tick(4001 + Window) == R::Again,
-		"one press alone asks again once the window has passed");
-	Check(offer.Tick(5000 + Window) == R::None, "and only once");
-	Check(offer.Feed(P::Yes, 10000) == R::OnceMore && offer.Feed(P::Yes, 10100 + Window) == R::Again, "a second press too late asks again");
-	Check(offer.Feed(P::Yes, 20000) == R::OnceMore && offer.Feed(P::No, 20100) == R::Again, "two different answers ask again");
-	Check(offer.Feed(P::Other, 21000) == R::Again, "anything else asks again");
-	Check(offer.Feed(P::Yes, 22000) == R::OnceMore && offer.Feed(P::Other, 22100) == R::Again && offer.Feed(P::Yes, 22200) == R::OnceMore,
+	offer.Start();
+	Check(offer.Feed(P::Yes) == R::OnceMore && offer.Pending() == P::Yes, "a first press says what the second will do");
+	Check(offer.Feed(P::Yes) == R::Yes && !offer.Pending(), "two presses of yes: yes");
+	Check(offer.Feed(P::No) == R::OnceMore && offer.Feed(P::No) == R::No, "two of no: not now");
+	Check(offer.Feed(P::Never) == R::OnceMore && offer.Feed(P::Never) == R::Never, "two of never: never ask again");
+	Check(offer.Feed(P::Yes) == R::OnceMore && offer.Feed(P::No) == R::Again && !offer.Pending(), "two different answers ask again");
+	Check(offer.Feed(P::Other) == R::Again, "anything else asks again");
+	Check(offer.Feed(P::Yes) == R::OnceMore && offer.Feed(P::Other) == R::Again && offer.Feed(P::Yes) == R::OnceMore,
 		"something else between two presses asks again and starts over");
-	offer.Start(Window);
-	Check(offer.Feed(P::No, 22300) == R::OnceMore, "started again, a first press waits");
+	// As many updates as an hour has at 60 a second: nobody presses, nothing happens.
+	for (int update = 0; update < 60 * 60 * 60; ++update) if (offer.Look(true) != R::None) Check(false, "time alone asks nothing again");
+	Check(offer.Pending() == P::Yes && offer.Feed(P::Yes) == R::Yes, "and the second press answers however late it comes");
+	Check(offer.Feed(P::Never) == R::OnceMore && offer.Look(false) == R::None && !offer.Pending(), "who leaves the game's window has taken the first press back");
+	Check(offer.Look(false) == R::None && offer.Look(true) == R::Again && offer.Look(true) == R::None, "and is asked again on coming back, once");
+	Check(offer.Look(false) == R::None && offer.Look(true) == R::None, "with no press to take back nothing is said on coming back");
+	Check(offer.Feed(P::No) == R::OnceMore, "fixture: a first press");
+	offer.Start();
+	Check(!offer.Pending() && offer.Feed(P::No) == R::OnceMore, "started again, a first press waits");
 }
 
 // Every message beside the steps.

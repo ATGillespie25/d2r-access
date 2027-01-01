@@ -48,6 +48,7 @@ bool g_watching = false, g_changed = false, g_hinted = false;
 uint64_t g_polled = 0;
 std::vector<BindingStore::Keys> g_seen;
 std::filesystem::file_time_type g_stamp{};
+thread_local bool g_repeats = false; // see Repeats
 
 auto __cdecl OnAction(const D2RL::PluginContext* context, const D2RL::Input::ActionEvent* event, void* userData) noexcept
 	-> D2RL::Input::ActionResult {
@@ -55,6 +56,7 @@ auto __cdecl OnAction(const D2RL::PluginContext* context, const D2RL::Input::Act
 	auto& action = *static_cast<Action*>(userData);
 	if (HasActionEventField(event, ActionEventRequiredSize)) {
 		const bool pressed = event->kind == ActionEventKind::Pressed, held = action.down.exchange(pressed);
+		g_repeats = pressed && held;
 		if (const auto hook = g_hook.load(); pressed && hook && hook(action.id, !held)) return ActionResult::Handled;
 	}
 	return action.callback(context, event, action.userData);
@@ -127,6 +129,7 @@ D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::Plugin
 }
 
 void SetPressHook(PressHook hook) { g_hook = hook; }
+bool Repeats() { return g_repeats; }
 
 std::optional<bool> Fire(const D2RL::PluginContext* context, std::string_view id, D2RL::Input::Binding key, bool pressed) {
 	using namespace D2RL::Input;

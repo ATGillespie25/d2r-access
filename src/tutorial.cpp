@@ -232,11 +232,9 @@ std::optional<History::Reading> History::First() {
 	return At();
 }
 
-Offer::Reply Offer::Feed(Press press, uint64_t now) {
-	if (const auto late = Tick(now); late != Reply::None) return late;
+Offer::Reply Offer::Feed(Press press) {
 	if (press != Press::Other && !m_first) {
 		m_first = press;
-		m_at = now;
 		return Reply::OnceMore;
 	}
 	const bool twice = m_first == press && press != Press::Other;
@@ -245,9 +243,12 @@ Offer::Reply Offer::Feed(Press press, uint64_t now) {
 	return press == Press::Yes ? Reply::Yes : press == Press::No ? Reply::No : Reply::Never;
 }
 
-Offer::Reply Offer::Tick(uint64_t now) {
-	if (!m_first || now - m_at <= m_window) return Reply::None;
-	m_first.reset();
-	return Reply::Again;
+Offer::Reply Offer::Look(bool inFront) {
+	if (!inFront) {
+		if (m_first) m_left = true;
+		m_first.reset();
+		return Reply::None;
+	}
+	return std::exchange(m_left, false) ? Reply::Again : Reply::None;
 }
 }

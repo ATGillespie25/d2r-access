@@ -295,8 +295,14 @@ Chevron"); it is still stored by its plain name. Unverified live. *Superseded 20
 
 A tester farms maps and wants every re-entry to start unexplored, to be sure no nook was
 missed. **Shift+O** (input action `forget-exploration`, rebindable) forgets the current level's seen and
-visited rooms; the first press only asks ("Press again to forget what you explored in ..."), a
-second within `ForgetConfirmMs` (3 s) forgets, since it cannot be undone.
+visited rooms. It cannot be undone, so the first press only asks ("Forget the exploration of Blood Moor? Press again")
+and the second forgets.
+
+The question (`ForgetQuestion`, tested) has no time limit: it stands until something else happens. Any other key, a mouse button or a
+press on a pad ends it, and so do another area or game, death, a window opening or closing, a loading screen and another program
+in front. The next press then asks again. Keys that ask the game for nothing leave it standing: the key's own modifier,
+Ctrl, which hushes the screen reader, and Insert, Caps Lock and Num Lock. A key held down answers nothing, and a second press within 0.25 s is taken for
+a switch that bounced. The mouse wheel is not seen.
 
 - In memory: `ExploredRooms::Memory::Forget(level)` and the level's measured drawable tiles, so
   they are measured again.

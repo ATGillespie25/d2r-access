@@ -30,9 +30,8 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 
 ## 3. The rest
 
-- The tutorial's waits and its two second presses (`tutorial_*`, `speech_pace.h`). A question should stand until another key.
+- The tutorial's waits (`tutorial_*`, `speech_pace.h`).
 - `FightMs` 3 s (`tutorial_player.cpp`): its next words wait after a blow. An enemy on screen would not do, since a step can be about that very enemy.
-- `ForgetConfirmMs` 3 s (`terrain_service`): a question that should stand until another key.
 - `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`), `JoiningMs` 3 s
   (`progress_watch.h`), `ClaimMs` 5 s (`death_place.h`), `ActSettleMs` 10 s (`eclipse_watch.h`).
 

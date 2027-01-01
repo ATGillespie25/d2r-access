@@ -1,9 +1,12 @@
 #include "terrain_service.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "entity_model.h"
 #include "detour_service.h"
 #include "exploration_store_service.h"
+#include "forget_question.h"
 #include "game_session.h"
+#include "game_window.h"
 #include "input_actions.h"
 #include "input_direction.h"
 #include "jump_service.h"
@@ -15,6 +18,7 @@
 #include "native_level_exits.h"
 #include "native_world.h"
 #include "navigation_policy.h"
+#include "panel_state.h"
 #include "place_discovery.h"
 #include "collision_world.h"
 #include "play_screen.h"
@@ -34,6 +38,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -54,12 +59,10 @@ const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<bool> g_asked{false};
-std::atomic<bool> g_forgetAsked{false};
-// Policy: forgetting a level's exploration cannot be undone, so a lone press only
-// asks and a second within this long forgets.
-constexpr uint64_t ForgetConfirmMs = 3000;
-uint64_t g_forgetAskedAt = 0;
-int g_forgetLevel = 0;
+// A press of the key that forgets, as the loader told of it. Any thread.
+struct ForgetPress { uint32_t key = 0; D2RL::Input::Modifier modifier = D2RL::Input::Modifier::None; bool repeat = false; };
+std::atomic<std::optional<ForgetPress>> g_forgetAsked;
+ForgetQuestion::Question g_forget; // stands until anything else happens
 // Distances are spoken by the same rule as the entity scan and the exit review.
 const EntityModel::Settings g_scan;
 uint64_t g_nextPoll = 0, g_nextSave = 0;
@@ -293,21 +296,21 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	AsyncLog::InfoF(context, "[terrain] explored rooms=%zu/%zu level=%u", explored,
 		native.rooms.size(), native.level);
 }
+ForgetQuestion::Standing StandingNow(const Lifecycle& state, bool playing) {
+	return {.plays = playing && !PlayScreen::Loading(), .dead = BodyState::Now().body == BodyState::Body::Down, .level = state.level,
+		.turns = state.Turns(), .panels = PanelState::OpenPanels()};
+}
+int VirtualKey(D2RL::Input::Modifier modifier) {
+	using D2RL::Input::Modifier;
+	return modifier == Modifier::Shift ? VK_SHIFT : modifier == Modifier::Control ? VK_CONTROL : modifier == Modifier::Alt ? VK_MENU : 0;
+}
 // The level's seen and visited rooms, here and on disk, for a
 // player who farms it (a tester, 2026-11-21); its exits and waypoints stay known.
-void Forget(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
+void Forget(const D2RL::PluginContext* context, const Lifecycle& state) {
 	const auto& strings = Strings::Current();
 	const auto level = static_cast<uint32_t>(state.level);
 	const std::string name = LevelName(level, strings);
 	char phrase[256]{};
-	if (g_forgetLevel != state.level || now - g_forgetAskedAt > ForgetConfirmMs) {
-		g_forgetLevel = state.level;
-		g_forgetAskedAt = now;
-		std::snprintf(phrase, sizeof phrase, strings.exploreForgetAsk, name.c_str());
-		ScreenReader::Speak(phrase, true);
-		return;
-	}
-	g_forgetLevel = 0;
 	std::vector<NativeRooms::Room> charted;
 	NativeLevelExits::Layout native;
 	if (NativeEntities::ReadLayout(state.player, true, native) && native.level == level) {
@@ -323,6 +326,27 @@ void Forget(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t
 	AsyncLog::InfoF(context, "[terrain] level=%u exploration forgotten by the player, automap rooms hidden=%zu", level, hidden);
 	std::snprintf(phrase, sizeof phrase, strings.exploreForgotten, name.c_str());
 	ScreenReader::Speak(phrase, true);
+}
+// Every update, and with `press` in the one that has one.
+void TickForget(const D2RL::PluginContext* context, const Lifecycle& state, bool playing, const std::optional<ForgetPress>& press) {
+	const auto standing = press || g_forget.Stands() ? StandingNow(state, playing) : ForgetQuestion::Standing{};
+	const auto& pressed = InputDirection::LastPresses();
+	const auto down = [](int key) { return GameWindow::KeyDown(key); };
+	if (const char* why = g_forget.Look(standing, {.keys = pressed.keys, .pad = pressed.pad, .shift = down(VK_SHIFT), .control = down(VK_CONTROL),
+		.alt = down(VK_MENU), .asks = press.has_value()}, g_forget.With().key && down(g_forget.With().key)))
+		AsyncLog::InfoF(context, "[terrain] the question about forgetting is over: %s", why);
+	if (!press || !playing) return;
+	switch (g_forget.Press(standing, {static_cast<int>(press->key), VirtualKey(press->modifier)}, press->repeat, GetTickCount64())) {
+	case ForgetQuestion::Question::Heard::Nothing: break; // what the press before said stands
+	case ForgetQuestion::Question::Heard::Ask: {
+		const auto& strings = Strings::Current();
+		char phrase[256]{};
+		std::snprintf(phrase, sizeof phrase, strings.exploreForgetAsk, LevelName(static_cast<uint32_t>(state.level), strings).c_str());
+		ScreenReader::Speak(phrase, true);
+		break;
+	}
+	case ForgetQuestion::Question::Heard::Forget: Forget(context, state); break;
+	}
 }
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
@@ -341,7 +365,7 @@ auto ForgetAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* ev
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
 		|| event->kind != D2RL::Input::ActionEventKind::Pressed) return D2RL::Input::ActionResult::Ignored;
 	if (TypingGuard::Takes(event->binding.modifier)) return D2RL::Input::ActionResult::Ignored;
-	g_forgetAsked = true;
+	g_forgetAsked = ForgetPress{static_cast<uint32_t>(event->binding.key), event->binding.modifier, InputActions::Repeats()};
 	return D2RL::Input::ActionResult::Handled;
 }
 }
@@ -379,7 +403,7 @@ void Tick(const D2RL::PluginContext* context, bool) {
 	const bool asked = g_asked.exchange(false);
 	const bool clicked = InputDirection::TakeBackWith(InputDirection::FaceButton::B);
 	const bool requested = asked || clicked;
-	const bool forget = g_forgetAsked.exchange(false);
+	const auto forget = g_forgetAsked.exchange(std::nullopt);
 	if (!g_supported) {
 		if (requested) ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 		return;
@@ -391,9 +415,7 @@ void Tick(const D2RL::PluginContext* context, bool) {
 	if (requested && playing) {
 		Overview(context, state);
 	}
-	if (forget && playing) {
-		Forget(context, state, now);
-	}
+	TickForget(context, state, playing, forget);
 	if (!playing) return;
 	if (now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
@@ -407,8 +429,9 @@ void Unregister() {
 	ExplorationStore::Shutdown(g_context);
 	PlaceDiscovery::NewGame();
 	PlaceDiscovery::Start(nullptr);
-	g_asked = g_forgetAsked = false;
-	g_forgetLevel = 0;
+	g_asked = false;
+	g_forgetAsked = std::nullopt;
+	g_forget.Drop();
 	g_supported = false;
 	g_nextPoll = 0;
 	g_nextSave = 0;
