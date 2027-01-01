@@ -187,7 +187,8 @@ def stop_checks(home, caller=None, out=print):
                 (each / 'stop').write_text('')
         time.sleep(LOOK_SECONDS)
     found = bool(asked or stopped)
-    others = len([name for name, each in homes(home) if name and guard.alive(each)])
+    # Not those that are ending, as the ones do that the last check to leave told to.
+    others = len([name for name, each in homes(home) if name and guard.alive(each) and not (each / 'stop').exists()])
     if not found:
         raise run.Refused('no run is under way' + (f' from here; the pool has {others} games loaded, which "run.py stop --all" ends' if others else '')
                           + ('; "run.py restore" puts back what one left' if any(run.load(each) and not guard.alive(each) for _, each in homes(home)) else ''))
@@ -255,13 +256,14 @@ def restore(home):
     ours = lock.Lock(home, guard.LOCK)
     ours.take()
     try:
-        _restore(session, home, say)
+        put_back(session, home, say)
     finally:
         ours.close()
     print('\n'.join(said_by_guard(home)))
 
 
-def _restore(session, home, say):
+def put_back(session, home, say):
+    """What a guard that was ended has left. Only with the guard's lock, and in a thread that has no window yet."""
     if session.desktop:  # its windows can only be asked from there; if it is gone, so are they
         own_desktop.join(session.desktop)
     mute, own = audio.Mute(), guard.Guard(session, home, say)

@@ -22,7 +22,7 @@ import session as run
 ROWS = 2
 REST = 'rest'         # the runner asks the guard for the main menu
 AT_REST = 'at-rest'   # the guard says that the game is there
-KNOWN = 'warm.json'   # the names this game has had, and how many scripts it has played
+KNOWN = 'warm.json'   # the names this game has had, how many scripts it has played, and whether "run.py warm" asked for it
 OWNER_PLAYS = 'the owner has started Diablo'
 
 # Programs that a command of a tool passes through and that end with it. What started them lives longer.
@@ -75,9 +75,19 @@ def someone(characters):
     return found[0]
 
 
+def asked(own):
+    """Whether the game that is up here is one that "run.py warm" asked for."""
+    session = run.load(own)
+    return bool(session and session.warm and known(own).get('asked'))
+
+
+def mark_asked(own):
+    (Path(own) / KNOWN).write_text(json.dumps(known(own) | {'asked': True}), encoding='utf-8')
+
+
 def about(name, own, session):
     """One line for the listener."""
-    state = ('at the main menu, ready' if (own / AT_REST).exists() else 'in use by a check, or on its way to the main menu')
+    state = ('ending' if (own / 'stop').exists() else 'at the main menu, ready' if (own / AT_REST).exists() else 'in use by a check, or on its way to the main menu')
     when = time.strftime('%Y-%m-%d %H:%M', time.localtime(session.built))
     played = known(own)['played']
     until = Path(desktop.program(session.until) or 'which has ended').name
@@ -94,9 +104,9 @@ def known(own):
 
 class Kept:
     """A warm copy as a check uses it. `make` gives the session of a new game there, `characters` the folder of a prepared
-    character, and `first` is one of them."""
-    def __init__(self, own, make, characters, first):
-        self.own, self.make, self.characters, self.first = Path(own), make, characters, first
+    character, and `first` is one of them. `wanted` says whether a new game here takes the place of one that was asked for."""
+    def __init__(self, own, make, characters, first, wanted=lambda: False):
+        self.own, self.make, self.characters, self.first, self.wanted = Path(own), make, characters, first, wanted
 
     def up(self):
         return guard.alive(self.own)
@@ -108,7 +118,7 @@ class Kept:
             names = roster.build(folder, [(self.first, self.characters(self.first))] * ROWS)
         except (OSError, ValueError) as problem:
             raise run.Refused(f'no game can be kept with the character {self.first}: {problem}') from problem
-        self.remember({'names': names, 'played': 0})
+        self.remember({'names': names, 'played': 0, 'asked': self.wanted()})
         runner.start(self.make(), self.own, folder, out, wait=False)
 
     def attach(self, out):

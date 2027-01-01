@@ -78,16 +78,16 @@ class Here:
     def __init__(self, stopped=lambda: False):
         self.held, self.avoided, self.stopped = False, False, stopped
 
-    def ask(self, scripts, starts):
-        if self.held or self.avoided or not scripts + starts:
+    def ask(self, wish):
+        if self.held or self.avoided or not sum(wish(0)):
             return None
         self.held = True
         return pool.Turn(0, False)
 
-    def keep(self, copy, scripts, starts):
-        return scripts + starts > 0
+    def keep(self, copy, wish):
+        return sum(wish(0)) > 0
 
-    def give_back(self, copy, scripts=0, starts=0, avoid=False):
+    def give_back(self, copy, wish=None, avoid=False):
         self.held, self.avoided = False, avoid
 
 
@@ -114,7 +114,7 @@ class Lane(threading.Thread):
             while self.job:
                 avoid = self.play(queue, copy, self.job)
                 self.tell()
-                if avoid or self.whole.halted() or not place.keep(copy, *queue.wishes()):
+                if avoid or self.whole.halted() or not place.keep(copy, queue.wishes):
                     break
                 self.job = queue.take(copy, self.checker.shares)
         except run.GameRunning as problem:
@@ -131,7 +131,7 @@ class Lane(threading.Thread):
                 self.checker.hand_back()
             finally:
                 queue.give_back(copy)
-                place.give_back(copy, *queue.wishes(), avoid=avoid)
+                place.give_back(copy, queue.wishes, avoid=avoid)
                 self.whole.back(self)
                 self.tell()
 
@@ -195,14 +195,14 @@ class Check:
         while not self.queue.over():
             self.lanes = [lane for lane in self.lanes if lane.is_alive()]
             halted, wishes = self.halted(), self.queue.wishes()
-            if turn := self.place.ask(*wishes) if any(wishes) or any(self.place.wished) else None:
+            if turn := self.place.ask(self.queue.wishes) if any(wishes) or any(self.place.wished) else None:
                 waited = time.monotonic() - began if waited is None else waited
                 said = None
                 if job := self.queue.take(turn.copy, turn.ready):
                     self.lanes.append(Lane(self, turn, job))
                     self.lanes[-1].start()
                 else:  # another of ours has just taken the last one
-                    self.place.give_back(turn.copy, *self.queue.wishes())
+                    self.place.give_back(turn.copy, self.queue.wishes)
                 continue
             if not self.lanes and not halted:
                 if len({*self.place.broken, *(copy for copy, misses in self.misses.items() if misses == MOST_MISSES)}) >= self.copies:
@@ -283,6 +283,7 @@ class Workshop:
         self.home, self.root, self.installed, self.build, self.place = Path(home), Path(root), installed, build, place
         self.make_session, self.characters, self.note = make_session, characters, note
         self.when, self.tie = copies.built(place.folder), warm.tie() or os.getpid()
+        self.asked = set()  # copies whose game "run.py warm" asked for, and which we end to start one with our build
 
     def own(self, copy):
         return runner.copy_home(self.home, copy)
@@ -291,6 +292,8 @@ class Workshop:
         """The build into this copy, whose game ends for it."""
         own, folder = self.own(copy), self.root / str(copy)
         if guard.alive(own):
+            if warm.asked(own):  # what was asked for is a loaded game, so the new one counts as that
+                self.asked.add(copy)
             warm.end([own])
         own.mkdir(parents=True, exist_ok=True)
         try:
@@ -310,7 +313,7 @@ class Workshop:
             session = warm_session(self.make_session, copy, self.root / str(copy), self.root, self.place.folder, self.tie)
             session.build = str(self.build)
             return session
-        return warm.Kept(self.own(copy), make, self.characters, first)
+        return warm.Kept(self.own(copy), make, self.characters, first, lambda: copy in self.asked)
 
 
 def play_in_copies(paths, home, saves=None, characters=None, game=None, build=None, most=None, alone=False, out=print, note=lambda line: None,
@@ -323,7 +326,7 @@ def play_in_copies(paths, home, saves=None, characters=None, game=None, build=No
     home.mkdir(parents=True, exist_ok=True)
     if guard.alive(home):
         raise run.Refused('a run is under way; "run.py stop" ends it, or leave --saves away to check in it')
-    jobs, share = jobs_for(found(paths), known_times(home)), pool.Pool(home, games)
+    jobs, share = jobs_for(found(paths), known_times(home)), pool.Pool(home, games, note)
     logs = home / 'logs' / re.sub(r'[^\w.-]', '_', Path(caller).name)
     logs.mkdir(parents=True, exist_ok=True)
 
@@ -344,6 +347,8 @@ def play_in_copies(paths, home, saves=None, characters=None, game=None, build=No
         def checker(copy, **given):
             return check.Checker(shop.own(copy), characters=folder, make_session=lambda: shop.alone(copy, desktop_kind), logs=logs, kept=shop.kept(copy, first), **given)
         passed = Check(jobs, home, out, note, place, checker, shop.make_ready, share.games).play()
+    if share.ended:
+        note(f'Nobody else is in line, so the pool ends {len(share.ended)} of its loaded games.')
     note(f'The mod\'s log of each script is in {logs}.')
     return passed
 
@@ -359,7 +364,7 @@ def _play_in_installation(jobs, home, game, sharing, folder, out, note, desktop_
     shared = one_game_for(sharing, folder, home)
     with share.join(caller, alone=True, most=1) as place:
         said = None
-        while not (turn := None if place.stopped() else place.ask(0, 1)) and not place.stopped():
+        while not (turn := None if place.stopped() else place.ask(lambda loaded: (0, 1))) and not place.stopped():
             if said != place.ahead:
                 said = place.ahead
                 out(waiting(said))
@@ -375,14 +380,14 @@ def _play_in_installation(jobs, home, game, sharing, folder, out, note, desktop_
 def warm_up(number, home, build=None, until=None, characters=run.CHARACTERS, out=print, root=run.COPIES, make_session=run.Session, games=None, caller=CALLER):
     """Sees to it that `number` games are loaded with this build, and returns while they load. It takes nothing that a check
     is waiting for."""
-    share = pool.Pool(home, games)
+    share = pool.Pool(home, games, out)
     if not 1 <= number <= share.games:
         raise run.Refused(f'1 to {share.games} games can be loaded; "run.py stop --all" ends them')
     until = until or warm.tie()
     if not until:
         raise run.Refused('nothing tells which process the games are for: name it with --with-pid')
     if share.askers():
-        raise run.Refused('checks are under way, and the games they play in stay loaded after them; ask again when they are over')
+        raise run.Refused('checks are under way, and have the games they need; ask again when they are over')
     first, installed = warm.someone(characters), make_session().game
     nobody_plays(make_session(copy=1, copies=str(root)))
     build = copies.choose_build(build, installed)
@@ -390,12 +395,18 @@ def warm_up(number, home, build=None, until=None, characters=run.CHARACTERS, out
     with share.join(caller, (installed, build), build, until) as place:
         shop = Workshop(home, root, installed, build, place, make_session, lambda name: run.character_folder(name, characters), out)
         shop.tie = until
-        while (missing := number - place.fitting()) > 0 and not place.stopped() and (turn := place.ask(0, missing)):
+        while (missing := number - place.fitting()) > 0 and not place.stopped():
+            if not (turn := place.ask(lambda loaded: (0, missing))):
+                if not any(thread.is_alive() for thread in share.healing):  # no copy is on its way back
+                    break
+                time.sleep(runner.LOOK_SECONDS)
+                continue
             try:
                 shop.make_ready(turn.copy)
                 shop.kept(turn.copy, first).launch(out)
             finally:
                 place.give_back(turn.copy)
+        place.asks_for(number)
     if missing > 0:
         raise run.Refused(f'{number - missing} of {number} games are loaded, and there was no copy for more{out_of_use(place.broken)}')
     for name, own in runner.homes(home):

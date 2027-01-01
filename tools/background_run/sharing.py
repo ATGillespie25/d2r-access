@@ -1,8 +1,8 @@
 """Which of a check's scripts is played next. Nothing here talks to a game, or knows of other checks (turns.py).
 
 A copy that is free takes the next script, the longest known one first, so that no long one is left for the end. Starting a
-game costs more than most scripts take, so a check only asks for one more if that is sooner than leaving the rest to those
-it has.
+game costs more than most scripts take, and a loaded one takes memory for as long as it stands, so a check only asks for one
+more if the waiting work earns it.
 """
 from dataclasses import dataclass
 import json
@@ -45,20 +45,21 @@ class Queue:
         with self.lock:
             return not self.playing and (not self.waiting or bool(self.halted))
 
-    def wishes(self):
+    def wishes(self, loaded=0):
         """(scripts, starts): how many scripts wait that a loaded game could play at once, and how many games it is worth
-        starting for what waits."""
+        starting for what waits, beside the `loaded` ones with our build that stand free."""
         with self.lock:
             if self.halted:
                 return 0, 0
             if self.in_order:
                 return len(self.waiting), len(self.waiting)
             shared = [job for job in self.waiting if job.shares]
-            left = [max(0.0, done - self.clock()) for job, done in self.playing.values() if job.shares]
-            starts, players, seconds = 0, len(left), sum(left) + sum(job.cost for job in shared)
-            # A game of its own can begin in START_SECONDS. Would the others be through with everything by then?
-            while starts < len(shared) and (not players or seconds / players > START_SECONDS):
-                starts, players, seconds = starts + 1, players + 1, seconds + START_SECONDS
+            # Of what is being played only the script counts, not the start before it.
+            left = [min(job.cost, max(0.0, done - self.clock())) for job, done in self.playing.values() if job.shares]
+            starts, players, seconds = 0, len(left) + loaded, sum(left) + sum(job.cost for job in shared)
+            # One if there is no game to play in, and another only if each would still have a start's worth to play.
+            while starts < len(shared) - loaded and (not players + starts or seconds / (players + starts + 1) >= START_SECONDS):
+                starts += 1
             return len(shared), starts + len(self.waiting) - len(shared)
 
     def take(self, copy, ready=False):
