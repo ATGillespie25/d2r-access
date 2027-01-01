@@ -3,6 +3,8 @@
 
 Usage: warm_copies_tests.py <test-driver-tests.exe> [class ...]. ctest runs EndTests by themselves, for time's sake.
 """
+import ctypes as C
+from ctypes import wintypes as W
 import os
 from pathlib import Path
 import subprocess
@@ -25,6 +27,36 @@ from check_script_tests import character_file, HEADER
 from test_copies_tests import ACT, SeveralTests as Several
 
 AT_THE_TITLE = 'start title\ncharacter claudetest\npress space\n'
+
+
+def closed_to_all(command, environment):
+    """Starts a program that nobody else may open, from its first moment. (its pid, what ends it), for only we have a
+    handle to it."""
+    class Security(C.Structure):
+        _fields_ = [('size', W.DWORD), ('descriptor', C.c_void_p), ('inherit', W.BOOL)]
+
+    class Startup(C.Structure):
+        _fields_ = [('size', W.DWORD), ('rest', C.c_byte * 100)]  # STARTUPINFOW, 104 bytes in all, all zero
+
+    class Started(C.Structure):
+        _fields_ = [('process', W.HANDLE), ('thread', W.HANDLE), ('pid', W.DWORD), ('tid', W.DWORD)]
+    kernel32, advapi32 = C.WinDLL('kernel32', use_last_error=True), C.WinDLL('advapi32', use_last_error=True)
+    security, startup, started = Security(C.sizeof(Security)), Startup(C.sizeof(Startup)), Started()
+    if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW('D:', 1, C.byref(security, Security.descriptor.offset), None):
+        raise C.WinError(C.get_last_error())  # "D:" is a list that allows nobody anything
+    block = C.create_unicode_buffer(''.join(f'{name}={value}\0' for name, value in sorted(environment.items(), key=lambda each: each[0].upper())) + '\0')
+    if not kernel32.CreateProcessW(None, C.create_unicode_buffer(subprocess.list2cmdline(map(str, command))), C.byref(security), None, False,
+                                   subprocess.CREATE_NO_WINDOW | 0x400, block, None, C.byref(startup), C.byref(started)):  # a Unicode environment
+        raise C.WinError(C.get_last_error())
+    process = W.HANDLE(started.process)
+
+    def end():
+        kernel32.TerminateProcess(process, 1)
+        kernel32.WaitForSingleObject(process, 0xFFFFFFFF)
+        for handle in (process, W.HANDLE(started.thread)):
+            kernel32.CloseHandle(handle)
+        kernel32.LocalFree(C.c_void_p(security.descriptor))
+    return started.pid, end
 
 
 class TieTests(unittest.TestCase):
@@ -254,7 +286,8 @@ class EndTests(Warm):
         try:
             self.gone(1, 2)
             self.assertIsNone(owners.poll())
-            self.assertTrue(any(line.endswith(f'over: {warm.OWNER_PLAYS}') for line in runner.said_by_guard(self.own(1))))
+            self.assertRegex('\n'.join(runner.said_by_guard(self.own(1))),
+                             f'over: {warm.OWNER_PLAYS}: process {owners.pid}, .*, which is outside the test copies in ')
             for ask in (self.warm, lambda: self.check(ACT)):
                 with self.assertRaises(run.GameRunning):
                     ask()
@@ -282,7 +315,24 @@ class EndTests(Warm):
             owners[0].kill()
             owners[0].wait()
         self.gone(1)  # the check has its answer before the guard is through with putting back
-        self.assertEqual(self.out[1:3], [f'not run 0: {warm.OWNER_PLAYS}', f'not run 1: {warm.OWNER_PLAYS}'])
+        for name, line in zip('01', self.out[1:3]):
+            self.assertRegex(line, f'^not run {name}: {warm.OWNER_PLAYS}: process {owners[0].pid}, .*, which is outside the test copies in ')
+        self.assertAllPutBack()
+
+    def test_a_game_of_the_owners_that_is_closed_to_us(self):
+        """As one that was started as administrator is: it runs, and Windows tells nothing of it."""
+        self.warm()
+        self.at_rest(1, 2)
+        pid, end = closed_to_all([self.game / self.name, 'serve', self.home / 'owners.log'], os.environ | {run.VARIABLE: 'd2ra-test/' + '0' * 32})
+        try:
+            self.assertEqual(desktop.programs([self.name])[pid], None)
+            self.gone(1, 2)
+            self.assertRegex('\n'.join(runner.said_by_guard(self.own(1))),
+                             f'over: {warm.OWNER_PLAYS}: process {pid}, .*, whose path Windows does not tell')
+            with self.assertRaisesRegex(run.GameRunning, 'whose path Windows does not tell'):
+                self.check(ACT)
+        finally:
+            end()
         self.assertAllPutBack()
 
     def test_what_the_owners_game_writes_is_not_ours(self):

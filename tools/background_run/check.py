@@ -401,8 +401,9 @@ class Checker:
 
     def look_for_owner(self):
         """A warm copy goes when the owner starts to play, also from under a script."""
-        if self.kept and any(OWNER_PLAYS in line for line in runner.said_by_guard(self.home)):
-            raise run.GameRunning(OWNER_PLAYS)
+        for line in runner.said_by_guard(self.home) if self.kept else ():
+            if OWNER_PLAYS in line:
+                raise run.GameRunning(line[line.index(OWNER_PLAYS):])  # with which process it was taken for
 
     def look_for_theft(self, said):
         if any(STOLEN in line for line in said):

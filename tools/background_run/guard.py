@@ -144,8 +144,7 @@ class Guard:
         running = desktop.programs(self.session.names, everything)
         if theirs := self.session.owners(running):
             self.at_once = True
-            self.say('not a test copy: ' + ', '.join(f'process {pid}, {running[pid] or "whose path Windows does not tell"}' for pid in sorted(theirs)))
-            return warm.OWNER_PLAYS
+            return f'{warm.OWNER_PLAYS}: {self.session.describe(theirs, running, everything)}'
         return self.rest.look()
 
     def handed_on(self):
