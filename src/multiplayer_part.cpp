@@ -14,6 +14,7 @@
 #include "native_text_box.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "patience.h"
 #include "phrase.h"
 #include "place_speech.h"
 #include "screen_reader.h"
@@ -35,7 +36,8 @@ using UiText::Kind;
 // Policy.
 // Waits for the loader's own answer, as nothing signals a press that changed nothing, or a page being filled.
 constexpr uint64_t OutcomeMs = 600; // from a press to its outcome being said, changed or not
-constexpr uint64_t PageMs = 200;    // from a page of details opening to its words standing
+constexpr uint64_t PageMs = 200;    // from a page of details opening to its words standing,
+constexpr int PageUpdates = 3;      // and so many updates, for a slow one
 constexpr uint64_t LookMs = 160;    // how often what is waited for is looked at
 
 // A small button that was pressed, and the words it had: what is said is what it says after.
@@ -43,7 +45,7 @@ struct Pressed { uintptr_t widget = 0; std::string line; uint64_t until = 0; DWO
 Pressed g_pressed;
 struct Stepped { uintptr_t widget = 0; uint64_t look = 0; };
 Stepped g_stepped;
-struct Page { uintptr_t bar = 0; int tab = 0; uint64_t since = 0, open = 0; };
+struct Page { uintptr_t bar = 0; int tab = 0; uint64_t since = 0; bool open = false; Patience filling{PageUpdates, PageMs}; };
 Page g_page;
 MultiplayerLists::Wait g_wait;
 struct Told { std::string front, text; };
@@ -202,8 +204,8 @@ void ReadPage(const D2RL::PluginContext* context, uint64_t now) {
 		g_page = {};
 		return;
 	}
-	if (!g_page.open) g_page.open = now;
-	if (now - g_page.open < PageMs) return;
+	if (!std::exchange(g_page.open, true)) g_page.filling.Begin(now);
+	if (!g_page.filling.Over(now)) return;
 	const std::string words = MultiplayerReader::DetailsPage();
 	ScreenReader::Speak(words.empty() ? std::string(Strings::Current().slotEmpty) : words, true);
 	g_page = {};

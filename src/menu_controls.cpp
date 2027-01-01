@@ -25,7 +25,10 @@ using MenuModel::Name;
 using MenuModel::OnScreen;
 using MenuModel::PointerRect;
 
-constexpr uint64_t OwnStepMs = 120;     // by then the game has stepped a value on the arrow key itself, if it does
+// By then the game has stepped a value on the arrow key itself, if it does. Nothing tells that it won't, and a click too
+// soon would be a second step.
+constexpr int OwnStepUpdates = 2;
+constexpr uint64_t OwnStepMs = 120;
 
 // A step of a value that is under way. The game itself steps a slider the pointer
 // is over as the arrow key goes down, before the key comes here (MEASURED), so
@@ -35,7 +38,7 @@ struct Adjusting {
 	uintptr_t widget = 0;
 	int before = 0;
 	bool up = false, clicked = false;
-	uint64_t look = 0;
+	Patience own{OwnStepUpdates, OwnStepMs};
 	Patience patience{MenuAnswer::Lookout::Updates, MenuAnswer::Lookout::LookMs}; // for a click that changes nothing
 };
 Adjusting g_adjusting;
@@ -60,7 +63,8 @@ bool Adjust(const D2RL::PluginContext* context, uint64_t now, const Entry& entry
 		return true;
 	}
 	const int before = g_seenValue.widget == entry.widget ? g_seenValue.value : *value;
-	g_adjusting = {entry.widget, before, up, false, now + OwnStepMs};
+	g_adjusting = {entry.widget, before, up};
+	g_adjusting.own.Begin(now);
 	PlaceSpeech::Shared().Step({0, entry.widget});
 	return true;
 }
@@ -72,7 +76,7 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 		g_seenValue = seen ? SeenValue{at.widget, *seen} : SeenValue{};
 		return;
 	}
-	if (now < step.look || MenuMouse::Busy()) return;
+	if (MenuMouse::Busy() || (!step.clicked && !step.own.Over(now))) return;
 	const auto* entry = EntryOf(step.widget);
 	const auto value = entry ? NativeValueControls::Value(step.widget) : std::nullopt;
 	if (!value) { step = {}; return; }
@@ -86,7 +90,6 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 			const auto back = PointerRect(*entry, at, false);
 			MenuMouse::ClickAt(*rect, MenuMouse::Button::Left, back.value_or(NativeUi::Rect{}));
 			step.clicked = true;
-			step.look = 0;
 			step.patience.Begin(now);
 			return;
 		}

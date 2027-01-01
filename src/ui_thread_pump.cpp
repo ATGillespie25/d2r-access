@@ -1,5 +1,6 @@
 #include "async_log.h"
 #include "ui_thread_pump.h"
+#include "update_count.h"
 
 #include <windows.h>
 
@@ -48,6 +49,7 @@ void __cdecl OnUiTick(const D2RL::PluginContext* context, void*) noexcept {
 	}
 	const auto failures = g_boundary.Failures();
 	(void)g_boundary.Run(GetTickCount64(), [&] {
+		UpdateCount::Next();
 		LogTickStats(context);
 		if (g_tick != nullptr) {
 			const auto start = GetTickCount64();

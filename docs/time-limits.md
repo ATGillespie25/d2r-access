@@ -33,17 +33,30 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 - `FightMs` 3 s (`tutorial_player.cpp`): its next words wait after a blow. An enemy on screen would not do, since a step can be about that very enemy.
 - `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`).
 
-## 4. After those: what is counted in updates
+## 4. Updates and time
 
 An update is as long as the player's screen makes it: 7 ms at 144 a second, 33 at 30, and up to 266 with the display off (measured,
 [engine facts](engine-facts.md#about-7-updates-a-second)). So a count of them is a time limit too, and one that differs from player to player.
-The owner put these after the timers (2026-12-31). Replace each with a fact where there is one; where there is none, ask for updates **and** time.
+The other way round, a time shorter than an update ends before the game has had one to answer in. So a wait goes by a fact where there is one; where there
+is none it asks for updates **and** time, both (`patience.h`, or `update_count.h` where it isn't asked about once an update). The counts and the short times were gone through on
+2026-12-31 ([what was found](devlog/2026-12-31-updates-and-time.md)); none is left to replace.
 
-- `NearUpdates` 15 (`close_cause.h`), `Updates` 2 (`text_field_edit.h`).
-- Right already, both together: `missed_press.h`, `menu_answer.h`, `cursor_voice.cpp`, the click that is never counted (`menu_mouse.cpp`), `MissMs`, and `GoneLooks` 2 with `GoneMs` 0.1 s (`act_outcome.h`). How long a look can miss a
-  thing that is there was never seen; both could be shorter once it is.
-- The other way round, short times that can end between two slow updates: not listed yet. Look for limits under about 300 ms that wait for something the mod only sees once an update.
-- Write the update rate in the log in normal play as well, so that a report from a player shows a slow screen.
+**Both are asked for:** a window that shut for a key (`close_cause.h`), a key at the end of a text (`text_field_edit.h`; elsewhere the caret or the text tells), a screen's key that opens nothing (`screen_keys.h`), `missed_press.h`,
+`seen_press.h`, `menu_answer.h`, a value the arrow key may step by itself (`menu_controls.cpp`), `cursor_voice.cpp`, `answer_wait.h`, the click that is never counted (`menu_mouse.cpp`), a line step or a comparison no reader takes (`input_direction.cpp`), a tooltip no
+longer drawn (`native_tooltips.cpp`), a title the game sets (`window_announcer.cpp`), a box that won't be typed in (`box_typing.h`), a shop's refusal said again (`covered_message.h`), a page of a game's details (`multiplayer_part.cpp`), `MissMs`,
+and `GoneLooks` 2 with `GoneMs` 0.1 s (`act_outcome.h`). How long a look can miss a thing that is there was never seen; both could be shorter once it is.
+
+**Short times left as they are**, since none makes a keyboard player hear something wrong at 7 updates a second:
+
+- The pad alone: `EditWaitMs` 0.25 s (`pad_typing.cpp`), `PressWindowMs` 0.15 s (`equip_attempt.h`), `SettleMs` 0.1 s, `PushWindowMs` 0.3 s and `PanelMemoryMs` 0.4 s (`grid_edge.h`), `ScrollSettleMs` 0.12 s (`focus_tracker.cpp`), `FocusedDelayMs` 0.12 s (`question_reader.cpp`), `SentGapMs`
+  0.25 s (`pad_watch.cpp`). To be gone through if the owner takes up a pad.
+- They compare two looks, so a slow update only makes them later: `SettleMs` of `covered_message.h`, `multiplayer_status.cpp` and `ui_notifications.cpp`.
+- `LandMs` 0.15 s (`dialog_answer.h`): a question is waited for until it is said, whatever the time.
+- The server's time or the game's own, not an update's: `PointsMs` and `ShownMs` 0.3 s (`progress_watch.h`), `UnseenMs` 0.3 s (`cast_gate.h`), `FastestMs` 0.2 s (`hand_restore.h`).
+- `SnapshotExpiryMs` 0.3 s (`ground_items.h`): longer than the slowest update seen. If one is slower, a sound or a label pauses for it.
+- How often something is looked at, which costs work and decides nothing: `PollMs`, `LookMs`, `SampleMs`, `SightCacheMs`, `CaptureMs` and others like them.
+
+Whether a player's game was slow is in their log: `[pace]` gives the updates a second and the longest gap at the start, in each new area, and when the pace is twice or half what it was.
 
 ## Allowed
 

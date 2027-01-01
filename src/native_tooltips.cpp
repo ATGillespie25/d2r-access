@@ -4,6 +4,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "test_mode.h"
+#include "update_count.h"
 
 #include <windows.h>
 #include <atomic>
@@ -23,13 +24,15 @@ constexpr uint8_t DrawTooltipBytes[] = {
 };
 constexpr size_t RecordsOffset = 0x168, FooterOffset = 0x28, RecordStride = 0x2E8;
 constexpr uint64_t MaxRecords = 32; // corruption guard
-constexpr uint64_t CaptureMs = 40, ExpiryMs = 180;
+constexpr uint64_t CaptureMs = 40;
+// Policy. A tooltip that is up is drawn in every update, and one of those can be longer than the time.
+constexpr uint64_t ExpiryMs = 180, ExpiryUpdates = 2;
 constexpr uint64_t ReshownMs = 1000; // policy: a longer gap is another showing of the tooltip
 std::atomic<uint64_t> g_longestGap{0};
 std::atomic<uintptr_t> g_panel{0};
 std::mutex g_mutex;
 Snapshot g_latest;
-uint64_t g_lastCopy = 0;
+uint64_t g_lastCopy = 0, g_seenUpdate = 0;
 std::atomic<bool> g_away{false}, g_madeBefore{false};
 std::atomic<unsigned> g_drawn{0};
 std::string g_drawnText; // under g_mutex; test mode only
@@ -125,6 +128,7 @@ void Capture(uintptr_t tooltip) noexcept {
 			g_longestGap = now - g_latest.seenAt;
 		if (g_lastCopy && now - g_lastCopy < CaptureMs && samePlace) {
 			g_latest.seenAt = now;
+			g_seenUpdate = UpdateCount::Now();
 			return;
 		}
 		Snapshot next;
@@ -140,6 +144,7 @@ void Capture(uintptr_t tooltip) noexcept {
 		next.selection = selection;
 		next.seenAt = now;
 		g_latest = std::move(next);
+		g_seenUpdate = UpdateCount::Now();
 		g_lastCopy = now;
 	} catch (...) { /* An accessibility copy must never prevent stock drawing. */ }
 }
@@ -150,7 +155,8 @@ uint64_t LongestGapMs() { return g_longestGap.load(); }
 
 Snapshot Latest(uint64_t now) {
 	std::lock_guard lock(g_mutex);
-	if (!g_panel.load() || !g_latest.seenAt || now < g_latest.seenAt || now - g_latest.seenAt > ExpiryMs) return {};
+	if (!g_panel.load() || !g_latest.seenAt || now < g_latest.seenAt
+		|| UpdateCount::Passed({g_latest.seenAt, g_seenUpdate}, now, ExpiryMs + 1, ExpiryUpdates)) return {};
 	return g_latest;
 }
 }

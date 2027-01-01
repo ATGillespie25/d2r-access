@@ -13,7 +13,6 @@ Nothing.
      and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
-2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
 
 ## Later
 
@@ -26,4 +25,4 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 99 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- A look at decisions 73 to 101 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.

@@ -8,6 +8,7 @@
 #include "question_reader.h"
 #include "screen_reader.h"
 #include "test_support.h"
+#include "update_count.h"
 #include "window_announcer.h"
 
 #include <windows.h>
@@ -87,9 +88,9 @@ int main() {
 	byKey = false;
 	for (const uint64_t each : {7u, 16u, 143u}) { // 144, 60 and 7 updates a second
 		CloseCause::Watch watch;
-		Check(!watch.Near(), "no key yet");
 		uint64_t now = 1000;
 		watch.Update(false, now);
+		Check(!watch.Near(), "no key yet");
 		watch.Update(true, now += each);
 		const uint64_t pressed = now;
 		for (int update = 1; update < 3 || now + each < pressed + CloseCause::NearMs; ++update) {
@@ -144,6 +145,10 @@ int main() {
 	Tick(nullptr);
 	Check(speech.empty(), "a title the game sets is not read while the layout's still stands there");
 	Sleep(150);
+	UpdateCount::Next();
+	Tick(nullptr);
+	Check(speech.empty(), "nor in the update after, however long that was in coming");
+	UpdateCount::Next();
 	Tick(nullptr);
 	Check(Said() == "Deposit", "and then as it was set");
 	close("DropGoldModal");
@@ -153,6 +158,8 @@ int main() {
 	GoldMoved();
 	close("DropGoldModal");
 	Sleep(150);
+	UpdateCount::Next();
+	UpdateCount::Next();
 	Tick(nullptr);
 	Check(speech.empty(), "closed as the gold moved, and before its title was read, it says nothing");
 

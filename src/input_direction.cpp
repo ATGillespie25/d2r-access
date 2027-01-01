@@ -1,6 +1,7 @@
 #include "input_direction.h"
 
 #include "game_window.h"
+#include "patience.h"
 
 #include <windows.h>
 
@@ -116,11 +117,14 @@ bool g_pressedA = false; // A alone, for the pad typing of a text box (pad_typin
 StickPush g_leftStickPush = StickPush::None; // only while Y is held
 StickPush g_backWithRightStick = StickPush::None; // Up or Down only
 StickPush g_backWithRightStickSide = StickPush::None; // Left or Right only
-ULONGLONG g_leftStickPosted = 0;              // when the keyboard posted one, 0 when it did not
-constexpr ULONGLONG kPostedPushMs = 150;      // several updates of the reader that takes it
+// What the keyboard posts waits this long for a reader to take it, as nothing tells that none will. Polls are updates.
+constexpr int kPostedPushPolls = 3;
+constexpr uint64_t kPostedPushMs = 150;
+bool g_leftStickPosted = false;
+Patience g_leftStickWait{kPostedPushPolls, kPostedPushMs};
 bool g_lineStep = false;                      // the pending right-stick push is the keyboard's line step
 bool g_lineStepPlain = false;                 // ... made with Shift, for the tooltip as drawn with no key held
-ULONGLONG g_lineStepPosted = 0;
+Patience g_lineStepWait{kPostedPushPolls, kPostedPushMs};
 bool g_unanswered = false;                    // see TakeUnansweredLineStep
 TriggerHold g_leftTrigger;
 
@@ -332,15 +336,14 @@ void Poll() {
 	// A line step nothing in the menu had lines for is not kept for the level
 	// scanner to find when the menu closes.
 	g_unanswered = false; // told for one update, so that no later menu answers for it
-	if (g_lineStep && GetTickCount64() - g_lineStepPosted > kPostedPushMs) {
+	if (g_lineStep && g_lineStepWait.Over(GetTickCount64())) {
 		ResolvePush(g_rightStickPush, nullptr);
 		g_unanswered = g_rightStickPush != StickPush::None;
 		g_rightStickPush = StickPush::None;
 		g_lineStep = false;
 	}
-	const bool posted = g_leftStickPosted != 0 && GetTickCount64() - g_leftStickPosted <= kPostedPushMs;
-	if (!posted) g_leftStickPosted = 0;
-	if (!FaceButtonHeld(FaceButton::Y) && !posted) g_leftStickPush = StickPush::None;
+	g_leftStickPosted = g_leftStickPosted && !g_leftStickWait.Over(GetTickCount64());
+	if (!FaceButtonHeld(FaceButton::Y) && !g_leftStickPosted) g_leftStickPush = StickPush::None;
 	g_dpad = {0, 0, dpadButtons != 0 && dpadButtons != g_previousDpad, dpadButtons != 0};
 	if (dpadButtons == XINPUT_GAMEPAD_DPAD_UP) g_dpad.y = -1;
 	else if (dpadButtons == XINPUT_GAMEPAD_DPAD_DOWN) g_dpad.y = 1;
@@ -484,13 +487,14 @@ void PostRightStickPush(StickPush push) {
 }
 void PostLeftStickPush(StickPush push) {
 	g_leftStickPush = push;
-	g_leftStickPosted = GetTickCount64();
+	g_leftStickPosted = true;
+	g_leftStickWait.Begin(GetTickCount64());
 }
 void PostLineStep(StickPush push, bool plain) {
 	PostRightStickPush(push);
 	g_lineStep = push != StickPush::None;
 	g_lineStepPlain = plain;
-	g_lineStepPosted = GetTickCount64();
+	g_lineStepWait.Begin(GetTickCount64());
 }
 bool TakeUnansweredLineStep() { return std::exchange(g_unanswered, false); }
 bool LineStepPending() { return g_lineStep && g_rightStickPush != StickPush::None; }

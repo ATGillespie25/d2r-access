@@ -16,7 +16,7 @@ All 18 scripts now take 6 min 51 s. Before it was 26 min 22 s.
 
 ## Updates are a time limit too
 
-Counting updates was meant to be better than counting time. It isn't: their length is the player's screen. The owner put them after the timers in the [list](../time-limits.md#4-after-those-what-is-counted-in-updates). The owner also suspects that some odd
+Counting updates was meant to be better than counting time. It isn't: their length is the player's screen. The owner put them after the timers in the [list](../time-limits.md#4-updates-and-time). The owner also suspects that some odd
 reports about upstream's mod come from the screens that blind players have. Upstream hardly counts updates, but has waits of 60 to 150 ms, which can end between two updates when the display is off. No report has been matched to it.
 
 ## What a check is strict about

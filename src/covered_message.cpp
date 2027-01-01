@@ -26,6 +26,8 @@ std::string Words(const UiText::Snapshot& box) {
 }
 
 Watch::News Watch::Update(bool covered, std::string_view words, uint64_t clicked, uint64_t now) {
+	covered_ = covered;
+	if (std::exchange(clicked_, clicked) != clicked) answer_.Begin(clicked);
 	if (words.empty()) {
 		pending_.clear();
 		shown_.clear();
@@ -38,7 +40,7 @@ Watch::News Watch::Update(bool covered, std::string_view words, uint64_t clicked
 	}
 	if (words == shown_) {
 		pending_.clear();
-		if (!told_ || clicked <= saidAt_ || now < clicked + AnswerMs) return News::None;
+		if (!told_ || clicked <= saidAt_ || !answer_.Over(now)) return News::None;
 	} else {
 		if (words != pending_) { pending_ = words; since_ = now; }
 		if (now - since_ < SettleMs) return News::None;

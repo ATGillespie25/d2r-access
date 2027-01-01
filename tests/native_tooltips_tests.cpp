@@ -3,6 +3,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "test_support.h"
+#include "update_count.h"
 
 #include <windows.h>
 #include <array>
@@ -54,6 +55,11 @@ int main() {
 	NativeTooltips::Track(root); hook(first);
 	auto snapshot = NativeTooltips::Latest(GetTickCount64());
 	Check(draws == 2 && snapshot.body == text && snapshot.widget == 0, "draw captures the real highlighted world label");
+	Check(NativeTooltips::Latest(snapshot.seenAt + 266).body == text, "in an update that takes long it stands until the next has drawn");
+	UpdateCount::Next();
+	Check(NativeTooltips::Latest(snapshot.seenAt + 266).body == text, "and is looked for in that one");
+	UpdateCount::Next();
+	Check(NativeTooltips::Latest(snapshot.seenAt + 180).body == text, "two quick updates are no time at all");
 	Check(NativeTooltips::Latest(snapshot.seenAt + 181).body.empty(), "a label no longer rendered expires");
 	Sleep(60); hook(first);
 	// A busy machine may sleep for longer than it was asked to.
