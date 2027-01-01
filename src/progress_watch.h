@@ -57,7 +57,8 @@ public:
 		const int spent = points_ - points;
 		if (spent > 0 && !spentAt_) spentAt_ = now;
 		const bool shown = level > from_.value_or(0) || (spentAt_ && now - spentAt_ >= ShownMs);
-		const bool over = now - at_ >= (sent_ ? AnswerMs : UnsentMs);
+		// The game may ask for the point within an update, later than the time the update began with.
+		const bool over = now >= at_ + (sent_ ? AnswerMs : UnsentMs);
 		if (spent > 0 && shown && (spent >= sent_ || over)) return Answer::Spent;
 		return spent <= 0 && over ? Answer::Refused : Answer::None;
 	}
