@@ -26,7 +26,7 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | a set order | `menu_layer.*`, `menu_parts.*` and the parts | which lists a menu has and where a key goes: [menus](menus.md) |
 | the nearest thing | `menu_nearest.*` | where a step goes in a menu with no part, below |
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
-| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
+| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*`, `menu_cursor_words.*` | whether a menu is up, the cursor, and what is said of its place |
 | landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, a row chosen, a row scrolled into view |
 | keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click in steps, each once the game has had the one before |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |

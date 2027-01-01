@@ -420,6 +420,7 @@ add_library(d2r-access SHARED
 	src/skill_tree_part.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
+	src/menu_cursor_words.cpp
 	src/place_words.cpp
 	src/menu_arrow_log.cpp
 	src/cursor_voice.cpp
