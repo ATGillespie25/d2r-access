@@ -351,6 +351,7 @@ add_library(d2r-access SHARED
 	src/native_belt_fill.cpp
 	src/belt_fill.cpp
 	src/native_actions.cpp
+	src/object_use_log.cpp
 	src/keyboard_service.cpp
 	src/key_bindings.cpp
 	src/play_requests.cpp

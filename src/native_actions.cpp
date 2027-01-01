@@ -8,6 +8,7 @@
 #include "native_ground_items.h"
 #include "native_memory.h"
 #include "native_status.h"
+#include "object_use_log.h"
 #include "stopwatch.h"
 
 #include <windows.h>
@@ -216,6 +217,7 @@ bool Initialize(const D2RL::PluginContext* context, bool hooks) {
 	if (LayoutCheck::Verify(context, context->exeBase, StopChecks, "action-stop", "a stop goes without the game's step out of the walk"))
 		g_playerEvent = reinterpret_cast<PlayerEventFn>(g_base + PlayerEventRva);
 	g_lengths = LayoutCheck::Verify(context, context->exeBase, LengthChecks, "action-length", "how long a cast takes is not known");
+	ObjectUseLog::Initialize(context);
 	if (hooks && context->InstallInlineHook(CommandRva, CommandPrefix, sizeof(CommandPrefix), &Observe, &g_original) && g_original) {
 		g_command = g_original;
 		AsyncLog::Info(context, "[actions] Verified; the game's own commands are logged.");
@@ -273,6 +275,7 @@ bool Interact(Unit type, uint32_t id) {
 	case Unit::Player:  op = LootCorpse; break; // only ever a corpse here: the act key never offers a living player
 	default: return false; // a missile: nothing to open or take
 	}
+	if (uintptr_t player = 0, tables = 0; op == UseObject && g_logging.load() && NativeGroundItems::RuntimeRoots(player, tables)) ObjectUseLog::Note(player, id);
 	return Call(op, static_cast<int32_t>(type), static_cast<int32_t>(id), "interact with");
 }
 bool Halt() {

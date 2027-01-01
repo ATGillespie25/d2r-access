@@ -25,7 +25,7 @@ constexpr Entry Entries[] = {
 	{"world", Walking | Fighting | Scanner | Sounds},
 	{"scan", Fighting | Scanner | Sounds}, {"items", Fighting | Scanner | Sounds},
 	{"actions", Walking | Fighting}, {"skill-hotkey", Fighting},
-	{"action-skill", Details}, {"action-stop", Details}, {"action-length", Details}, {"skill-return", Details}, {"swap", Details},
+	{"action-skill", Details}, {"action-stop", Details}, {"action-length", Details}, {"object-use", Details}, {"skill-return", Details}, {"swap", Details},
 	{"weapon-set", Details}, {"hover", Details}, {"pad-approach", Details}, {"movement", Details}, {"left-markers", Details},
 	{"rooms", Details}, {"automap", Details}, {"places", Details}, {"plate", Details}, {"immunities", Details}, {"corpse", Details},
 	{"corpses", Details}, {"players", Details}, {"roster", Details}, {"roster-corpses", Details}, {"sockets", Details},
