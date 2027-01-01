@@ -110,7 +110,7 @@ An "unknown screen" is **not a case** in this pipeline — there is no such thin
 - The **top layer** classifies each focused/changed control into an archetype and delegates. No spoken
   text lives here. Per-screen code exists only as optional thin overrides (see below).
 
-This is the [engine-adapter principle](../../CLAUDE.md#6-code-architecture-and-best-practices) applied
+This is the engine-adapter principle applied
 to UI: accessibility logic is written against normalized archetypes, not against concrete engine widget
 classes and not against concrete screens.
 
@@ -119,7 +119,7 @@ classes and not against concrete screens.
 The whole strategy depends on locating the **single shared layer the game's own UI passes through**
 (its focus manager, base widget class, or navigation component). That is found by **investigating the
 game's code first** — never by trial-and-error per screen. Identify the engine
-([CLAUDE.md §2](../../CLAUDE.md#2-investigate-the-engine-before-assuming-anything)), then use the
+(CLAUDE.md §2), then use the
 matching route:
 
 - **Unity (Mono)** — the easy case: open `Assembly-CSharp.dll` in ILSpy and read the UI code directly.
