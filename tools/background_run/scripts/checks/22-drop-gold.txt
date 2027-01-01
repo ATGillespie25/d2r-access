@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The menu faults of the background runs" 10, without the deposit, and "Dialogs and menus with the keyboard" 5.
+# Dropping gold by the gold box: what is typed, what is said as dropped, and the pile found again.
 start play
 character claudetest
 given item gld ground

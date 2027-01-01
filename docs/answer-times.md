@@ -1,6 +1,6 @@
 # How long a key waits for its words
 
-Measured on 2026-12-31 with game 3.4.95041 and loader 1.4.1 beta, in one [test copy](testing.md#test-copies) alone in its game, at 60 updates and 25 turns of the game's thread a second. The scripts are in
+Measured on 2026-12-31 with game 3.4.95041 and loader 1.4.1 beta, in one [test copy](background/pool.md#test-copies) alone in its game, at 60 updates and 25 turns of the game's thread a second. The scripts are in
 `tools/background_run/scripts/measure`, played three times or more; `answer_times.py` reads the lines test mode logs (`src/stopwatch.h`). Read this before replacing a [time limit](time-limits.md).
 
 Three things that hold for all of it:
@@ -227,9 +227,21 @@ A refusal shows in one of two ways: the order comes back with result 1, or the g
 
 ## Not measured
 
-- **Belt potions by the keys 1 to 4, and selling, dropping and equipping with Ctrl or Shift:** test mode couldn't press those keys then. It can now ([held keys](testing.md#keys-that-are-held)), and nobody has measured since.
+- **Belt potions by the keys 1 to 4, and selling, dropping and equipping with Ctrl or Shift:** test mode couldn't press those keys then. It can now ([held keys](background/driving.md#keys-that-are-held)), and nobody has measured since.
 - **Locked chest, bed or shrine:** no set-up makes one.
 - **Teleport onto a wall:** no test character has it.
 - **A guest, and another speed of updates.** The game was host and alone.
 - **Windows' own mouse events.** A test sends the game its mouse events directly. In play they come through Windows' queue, to the same handlers and in the same order (READ), one update later (inferred).
 - **The way from the keyboard to the mod, and from the queue to the ear.**
+
+## Measuring again
+
+`answer_times.py` says how long each key of a check waited for its words, from the logs in `logs`; `--table` puts each kind of key in one line. In test mode the mod logs for it when a key arrived, when a line went to the speech queue, each order the game handled with
+its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. Of each order of a walk it logs the cell, why it was given and where the game's own path ends, and where the character came to stand; `answer_times.py --walks` reads these for each act key. What the looks of a walk or a fight cost is there too, every 5 seconds: `[measure] look <part> n=<looks> mean=<ms> worst=<ms>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them [alone](background/pool.md#one-pool-of-games):
+
+```powershell
+python -B tools/background_run/run.py check tools/background_run/scripts/measure --saves --alone
+python -B tools/background_run/answer_times.py $env:LOCALAPPDATA/d2r-access-test/logs/<worktree>/02-bag.log
+```
+
+A log also holds the scripts played before it in the same game.

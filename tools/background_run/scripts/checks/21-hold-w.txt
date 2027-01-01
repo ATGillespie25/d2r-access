@@ -1,5 +1,4 @@
-# docs/live-checks.md: "Bugs of the second live run" 6, and "W and S" 1 and 4. W without a target and S without enemies say so, and W walks up
-# to a townsperson without talking.
+# W without a target and S without enemies say so, and W walks up to a townsperson without talking.
 start play
 character claudetest
 

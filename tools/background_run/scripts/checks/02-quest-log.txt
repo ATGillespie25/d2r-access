@@ -1,4 +1,4 @@
-# "The menu faults of the background runs" 2.
+# The quest log opens with its title and the quest, never "Empty", and the repeat key reads the quest again.
 start play
 character claudetest
 

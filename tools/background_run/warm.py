@@ -1,4 +1,4 @@
-"""Test copies whose game stays loaded for the next script of whoever's turn it is. docs/testing.md, "Warm copies".
+"""Test copies whose game stays loaded for the next script of whoever's turn it is. docs/background/pool.md, "Warm copies".
 
 A warm copy is a run like any other, on a desktop of its own and with a guard of its own. Its guard also brings the game to
 the main menu, at first and after each check, and ends it as soon as the owner starts Diablo. A check plays in it by the pipe

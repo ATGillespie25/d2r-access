@@ -1,6 +1,6 @@
 # Testing behind the owner's windows
 
-2026-12-30. How to use it is in [testing](../testing.md); what the game does there is in [engine facts](../engine-facts.md#running-behind-other-windows).
+2026-12-30. How to use it is in [testing](../testing.md#in-the-background); what the game does there is in [engine facts](../engine-facts.md#running-behind-other-windows).
 
 ## The trouble
 

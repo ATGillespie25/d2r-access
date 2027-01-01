@@ -1,7 +1,7 @@
 # Games that stay loaded between checks
 
 2026-12-31. The owner, on a check that begins with loading games: not only is that the job, "we could even preload one or two to never have to pay the loading time". What follows was decided while building it, not by the owner.
-How it works is in [testing](../testing.md#warm-copies).
+How it works is in [the pool of games](../background/pool.md#warm-copies).
 
 - **A warm copy is a run like any other,** with the same guard, records and way of ending. So whatever is killed, the same things put everything back, and `stop`, `status` and `restore` needed no second way.
 - **The guard brings the game to the main menu,** not a process that would have to be watched too, and not the check, which would make the listener wait for it at the end.

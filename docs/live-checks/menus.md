@@ -8,7 +8,7 @@ The character screen, skill tree, lists of skills, settings and what menus say i
 2. Ask, then Ctrl (NVDA's hush) and Enter: the point is spent. Ask, then each of an arrow, J, backslash, Escape and T: the next Enter asks again. Held Enter or A spends nothing.
 3. A skill the character is too low for, or missing a required one: "Needs: ...". Does the game's off state match what it lets you buy, on several skills? Is one off for another reason?
 4. A skill not learned says 0. One raised by gear: which number is said?
-5. Bag, empty slot, Enter: "Text chat". Type "aujd", Ctrl+A: each letter echoed, nothing happens in the bag. Escape: silence, and arrows work again. Log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
+5. Bag, empty slot, Enter: "Text chat". Ctrl+A there: nothing happens in the bag. Log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
 
 ## Skill tree and lists of skills
 
@@ -22,8 +22,8 @@ The character screen, skill tree, lists of skills, settings and what menus say i
 8. J on a skill: "Needs:" and "Leads to:" at the end. With autodetail on, is the description read once?
 9. Switch "A second press spends a skill point" off and on in Ctrl+S.
 10. With a point, Enter on a skill twice, holding the second two seconds: "Name, level N" after you let go, no "unavailable".
-11. Alt+S then Alt+A: each hand's skills, named by hand; the same key shuts the list. Alt+A clicks nothing in it. A on a skill: its name and the hand. Log: `[skill-choice] skill N: in the hand`.
-12. In the inventory Alt+S still sorts and Alt+A still clicks with Alt.
+11. Alt+S, then Alt+A: are each hand's skills there? Alt+A clicks nothing in the Alt+S list. A on a skill: its name and the hand. Log: `[skill-choice] skill N: in the hand`.
+12. In the inventory Alt+S still sorts.
 
 ## Windows, tabs and titles
 
@@ -32,13 +32,12 @@ The character screen, skill tree, lists of skills, settings and what menus say i
 3. Inventory, skill tree, shop, turning tabs with Page Up and Down: the title or tab whole then the first place, no annoying pause, nothing cut off. An arrow at once: its cell straight away.
 4. Ctrl+Tab and Ctrl+Shift+Tab move between panels: do they reach us, does the game do anything of its own? In play Ctrl+Tab still takes the nearest monster, also just as a panel closes.
 5. Ctrl+Tab and Home between windows with the pointer left on the bar below: no "Inventory (I) (B)".
-6. Shut the skill tree with T and the bag with I: no "closed". A trade the other player ends: "closed".
+6. A trade the other player ends: "closed".
 7. J on an item: a pause between the hints, with keys in them, "Hold Shift to Compare. Ctrl + A to Drop. Shift + A to Equip". On a skill, no "0" by itself.
 8. In the inventory Enter does what it did before; in play it opens chat, also right after a menu was shut with Enter.
-9. Drop gold box: Enter says "Typing", a number, Enter goes on to the next control; only Enter on the button drops.
-10. In a game, a dialog other than cube or stash gold: the arrows of the main menu's dialogs, and Tab does not reach the game.
-11. As before: arrows in the bag, stash, skill tree and waypoints, a dropdown and the key list scrolled past their edge, the hire list, a quest, "+" on the last attribute point, a belt put on or off.
-12. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size.
+9. In a game, a dialog other than cube or stash gold: the arrows of the main menu's dialogs, and Tab does not reach the game.
+10. As before: arrows in the bag, stash, skill tree and waypoints, a dropdown and the key list scrolled past their edge, the hire list, a quest, "+" on the last attribute point, a belt put on or off.
+11. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size.
 
 ## Settings
 

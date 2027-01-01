@@ -1,6 +1,5 @@
-# docs/live-checks.md: "Bugs of the second live run" 1, and "What came of an order" 2, its first sentence.
-# The check names a short bow. A chipped diamond stands for it, whose name no quality changes, and the bag is filled
-# with potions, so that drinking one by the mod's keys makes the room.
+# A full bag refuses what is picked up, and drinking a potion makes the room. The item is a chipped diamond, whose name no
+# quality changes, and the bag is filled with potions, so that drinking one by the mod's keys makes the room.
 start play
 character claudetest
 given bag full hp1

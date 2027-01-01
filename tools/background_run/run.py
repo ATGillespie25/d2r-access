@@ -1,4 +1,4 @@
-"""Plays Diablo II: Resurrected behind the other windows, by name and in silence. docs/testing.md, "In the background".
+"""Plays Diablo II: Resurrected behind the other windows, by name and in silence. docs/background/driving.md.
 
   run.py start [--saves FOLDER] [--with-pid PID] [--desktop shared]   starts the game; FOLDER holds characters to copy in
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each

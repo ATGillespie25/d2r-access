@@ -14,7 +14,6 @@ Nothing.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
 2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
-3. **Split the big docs:** background testing out of `testing.md`, now that the pool of test games has landed.
 
 ## Later
 

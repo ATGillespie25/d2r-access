@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-// The lines a runner sends to test mode, and what test mode won't do. Pure. docs/testing.md#in-the-background
+// The lines a runner sends to test mode, and what test mode won't do. Pure. docs/background/driving.md
 namespace D2RAccess::TestCommand {
 enum class Verb : uint8_t {
 	Unknown,
@@ -41,7 +41,7 @@ std::string_view Word(Verb verb);
 
 // Whether a line may go to the loader's console: its first word is on a closed list, and after `cheat` the second too.
 // What switches something on and off, or changes a setting of the loader, is on neither: the loader keeps such settings in
-// a folder that the player's own games share. docs/testing.md#set-ups-by-the-loader
+// a folder that the player's own games share. docs/background/set-ups.md#set-ups-by-the-loader
 bool MayConsole(std::string_view line);
 
 // "<normal|magic|rare|unique> <item code> bag": into the first free place of the bag. Not onto the ground, where the one

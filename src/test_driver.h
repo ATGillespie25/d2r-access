@@ -6,7 +6,7 @@
 // same callbacks the loader uses, and answers each line when it is done. Nothing here sends real input, and what
 // reaches other players is refused (test_command.h). In the log "[test] begins <number> <command>" stands before all that
 // comes of a command, and "[test] <number> <command>: <outcome>" after what came of it at once; what comes later comes
-// before the next "begins". docs/testing.md#in-the-background
+// before the next "begins". docs/background/driving.md
 namespace D2RAccess::TestDriver {
 // Without test mode it opens nothing and says yes. In test mode no pipe means no: the plugin does not load.
 bool Register(const D2RL::PluginContext* context);

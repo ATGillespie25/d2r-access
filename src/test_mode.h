@@ -8,7 +8,7 @@
 
 // Test mode: the game runs behind the player's windows and is played by commands from a runner (tools/background_run).
 // The runner switches it on with an environment variable, read once before any service starts. Without that variable
-// nothing here does anything. docs/testing.md#in-the-background
+// nothing here does anything. docs/background/driving.md
 namespace D2RAccess::TestMode {
 inline constexpr const wchar_t* Variable = L"D2R_ACCESS_TEST";
 

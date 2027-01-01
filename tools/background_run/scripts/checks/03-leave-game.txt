@@ -1,4 +1,4 @@
-# "The menu faults of the background runs" 3: "Main menu", then the character, and no "Learn More".
+# Save and Exit says "Main menu", then the character, and no "Learn More".
 start play
 character claudetest
 

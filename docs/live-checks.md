@@ -3,7 +3,7 @@
 What is built and still has to be heard. Each check says what to do and what should be heard. Delete one once it has been heard in the game, and turn a
 failure into a [bug](live-bugs.md).
 
-Most of this has only automated tests behind it. What a [check script](testing.md#check-scripts) has proved, the words and their order, is left out; how
+Most of this has only automated tests behind it. What a [check script](background/check-scripts.md) has proved, the words and their order, is left out; how
 they sound, how long they take, NVDA, another player and the controller are still yours.
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks. When something is wrong, keep

@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The jump keys" 4. In the camp, where nothing else lies on the ground.
+# The jump key for items names each once. In the camp, where nothing else lies on the ground.
 start play
 character claudetest
 given item hp1 ground

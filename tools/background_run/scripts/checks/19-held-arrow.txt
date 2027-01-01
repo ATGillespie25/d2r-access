@@ -1,5 +1,4 @@
-# docs/live-checks.md: "Walking, carried over from upstream's notes" 1. The tents to the left of where the character enters the camp
-# are the wall.
+# An arrow held into a wall says "Blocked" once. The tents to the left of where the character enters the camp are the wall.
 start play
 character claudetest
 

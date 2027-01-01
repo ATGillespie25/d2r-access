@@ -1,5 +1,4 @@
-# docs/live-checks.md: "The menu bugs of the second live run" 15, the bag with I and the skill tree with T, and "The bag, stash, equipment and
-# belt in lists" 1. The game's own keys open a window with its name and shut it without a word.
+# The game's own keys open a window with its name and shut it without a word.
 start play
 character claudetest
 

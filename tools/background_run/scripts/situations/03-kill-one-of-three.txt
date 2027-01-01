@@ -1,5 +1,5 @@
-# docs/live-checks.md: "Answers cut in" 2. F strikes one blow, so it is pressed until the enemy is down. A held skill
-# key would go on to the next enemy and say its name for the death (speech-design 71), and this character has none.
+# F kills three enemies one after another, naming each and its death. F strikes one blow, so it is pressed until the enemy is
+# down. A held skill key would go on to the next enemy and say its name for the death (speech-design 71), and this character has none.
 # Three brutes, which come alone and stand still.
 start play
 character claudetest

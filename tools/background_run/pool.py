@@ -1,5 +1,5 @@
 """The test games that all checks share, from whatever worktree: who is in line, who plays in which copy, and whose turn is
-next. docs/testing.md, "One pool of games". The rules are in turns.py.
+next. docs/background/pool.md, "One pool of games". The rules are in turns.py.
 
 There is no program that runs for it. The table is a file, and whoever wants something from it takes its lock, clears away
 those that have ended, looks, writes and lets go, all in a few milliseconds. Each asker has a file locked for as long as
@@ -25,7 +25,7 @@ import run as runner
 import turns
 import warm
 
-# How many games there are at once, for all together. docs/testing.md, "One pool of games", has what was measured.
+# How many games there are at once, for all together. docs/background/pool.md, "One pool of games", has what was measured.
 GAMES = 7
 FOLDER, TABLE, TABLE_LOCK, BUILDS = 'pool', 'table.json', 'table.lock', 'builds'
 TRY_SECONDS = 0.005  # between two tries for the table, which nobody has for longer than it takes to read a few files

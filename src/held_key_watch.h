@@ -6,7 +6,7 @@
 #include <string>
 
 // What a test waits for while it holds a key, when nothing settles: a walk of some length, or a silence. Pure.
-// Unit-tested (tests/held_key_watch_tests.cpp). docs/testing.md#keys-that-are-held
+// Unit-tested (tests/held_key_watch_tests.cpp). docs/background/driving.md#keys-that-are-held
 namespace D2RAccess::HeldKeyWatch {
 struct Place { int x = 0, y = 0; bool operator==(const Place&) const = default; };
 

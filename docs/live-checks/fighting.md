@@ -9,7 +9,7 @@ F, the skill keys, what is said in a fight and after it. Guests' versions are on
 3. Take damage: "Life 48" waits its turn, 25 and 10 cut in, healing says nothing. Is 25 the right line, or does it cut in too often? Life key: "Life 23, 47 of 203", then any poison or curse.
 4. Fight with quests, gold and places about: none said till no enemy is on screen, then one by one. Does an enemy you can't get at, behind a wall, hold them too long? Is one "450 gold" for the fight welcome? Tab quickly several times mid fight: waiting news, such as a quest update, still comes once calm.
 5. Aura on the right hand and on a key, cast another right-hand skill: the aura returns with no word. Also with the aura on no key, and with Attack in the right hand. "Off, Prayer", "Right skill, Fire Bolt" or `could not be given back` in the log is a bug. Log: `giving the right hand back skill 99 by slot 2: taken=1`, or `by itself: taken=1`.
-6. Press 1 to 4 on a slot with a potion: nothing from the mod. Empty slot: "Empty", also with Shift. With a potion in the bag, if the game drinks that one, "Empty" is wrong. Log: `[belt]`.
+6. Keys 2, 3 and 4 as key 1: nothing from the mod on a slot with a potion, "Empty" on an empty one, also with Shift. With a potion in the bag, if the game drinks that one, "Empty" is wrong. Log: `[belt]`.
 
 ## The skill keys
 
@@ -44,24 +44,23 @@ Use a character with an attack spell, and a Paladin with an aura for the aura ch
 2. F twice quickly at a monster: the second blow follows, or you hear why not.
 3. Nothing chosen, an enemy on screen and a nearer chest, F: the enemy's name and direction, no number, and the walk or blow begins.
 4. F with nothing chosen and no enemy on screen: it names the nearest loot or chest and takes it. Beside an exit, waypoint or townsperson alone: "Nothing near".
-5. Type a chat line with F, Q and D in it: nothing opens, nobody moves.
-6. In the inventory press Q, F or J, keep it down and close the inventory: nothing happens until you let go and press again. The same with Ctrl+R after "repair all", with an arrow first pressed in the inventory, and with a key held as a conversation or chat closes.
-7. Walk with F, hold End two seconds: "Stopped" once, Home still names the target. The same while holding a skill key. Hold Y: one weapon swap.
-8. Alt+R, then walk with arrows and F: "Walking" or "Running", and the steps match. Kept after a restart.
-9. F at a monster: no "Refused" while blows land. Without mana for the skill: "Refused".
-10. F on a chest and at once an arrow, End or another F: nothing is said of the first. Hold an arrow and F on a near chest: you walk to it, "Used", then on by the arrow. The same with Ctrl+R and Shift+Home. Let go of the arrow on the way: you still get there.
-11. Hold a skill key at an enemy behind a barrel or in a crowd: "Blocked, going round" and you get there, or "Out of reach". You never run off screen or change enemy while the chosen one lives.
-12. Hold Attack with a spear or polearm, then a short weapon: the blows land. Log: `[keyboard] fight: melee range N` changes.
-13. Hold a skill key at an enemy and let go right after the first blow: the outcome is still told. One the game refuses says "Refused" once, about a second after.
-14. Hold a bow or spell attack while monsters close in: you stay where you are.
-15. Tab to a farther monster, hold A: it is attacked and no other name is spoken.
-16. Hold a skill key through two kills of one kind: "Fallen, left", then "Next, up", never "Killed" between, and the attack goes on. Till none is left: "No enemies", without "Killed".
-17. Ctrl+S, Enemies, turn off going on after a kill: only the death is spoken and the attack stops until you press again.
-18. Unsummon with a chest, unexplored ground or nothing chosen: "Refused, Unsummon".
-19. Y in the middle of a cast, so that the game refuses: "Refused".
-20. Y mid blow: "Refused" at once. Y with no weapon in either set: "Weapon set 2, no weapons", at once.
-21. "Refused" for a thing the next F uses: keep the log's `[act] refused id=` line.
-22. Any "Mod: can't read the world" or "Mod: off, ..." heard in play: keep the log.
+5. In the inventory press Q, F or J, keep it down and close the inventory: nothing happens until you let go and press again. The same with Ctrl+R after "repair all", with an arrow first pressed in the inventory, and with a key held as a conversation or chat closes.
+6. Walk with F, hold End two seconds: "Stopped" once, Home still names the target. The same while holding a skill key. Hold Y: one weapon swap.
+7. Alt+R, then walk with arrows and F: "Walking" or "Running", and the steps match. Kept after a restart.
+8. F at a monster: no "Refused" while blows land. Without mana for the skill: "Refused".
+9. F on a chest and at once an arrow, End or another F: nothing is said of the first. Hold an arrow and F on a near chest: you walk to it, "Used", then on by the arrow. The same with Ctrl+R and Shift+Home. Let go of the arrow on the way: you still get there.
+10. Hold a skill key at an enemy behind a barrel or in a crowd: "Blocked, going round" and you get there, or "Out of reach". You never run off screen or change enemy while the chosen one lives.
+11. Hold Attack with a spear or polearm, then a short weapon: the blows land. Log: `[keyboard] fight: melee range N` changes.
+12. Hold a skill key at an enemy and let go right after the first blow: the outcome is still told. One the game refuses says "Refused" once, about a second after.
+13. Hold a bow or spell attack while monsters close in: you stay where you are.
+14. Tab to a farther monster, hold A: it is attacked and no other name is spoken.
+15. Hold a skill key through two kills of one kind: "Fallen, left", then "Next, up", never "Killed" between, and the attack goes on. Till none is left: "No enemies", without "Killed".
+16. Ctrl+S, Enemies, turn off going on after a kill: only the death is spoken and the attack stops until you press again.
+17. Unsummon with a chest, unexplored ground or nothing chosen: "Refused, Unsummon".
+18. Y in the middle of a cast, so that the game refuses: "Refused".
+19. Y mid blow: "Refused" at once. Y with no weapon in either set: "Weapon set 2, no weapons", at once.
+20. "Refused" for a thing the next F uses: keep the log's `[act] refused id=` line.
+21. Any "Mod: can't read the world" or "Mod: off, ..." heard in play: keep the log.
 
 ## Names, deaths and news
 

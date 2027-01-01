@@ -2,7 +2,7 @@
 
 Source: <https://github.com/ahicks92/grimdark> (MIT, commit `247ee0b`, 2026-09-19). ~26k lines C++.
 Read from **published source**, not a decompile. Studied 2026-09-20 (code-level pass on pathfinding/probing the same day) for reuse in
-[`d2r-access`](../../../d2r-access/STATUS.md).
+[`d2r-access`](../../../STATUS.md).
 
 Engine: Grim Dawn 1.3.0.8 x64, native C++, closed source. Framework: injected DLL + **Detours**,
 **PRISM** for speech, **miniaudio**, **SQLite**. Same family as our D2R plugin.

@@ -1,5 +1,4 @@
-# docs/live-checks.md: "The menu bugs of the second live run" 10, without Ctrl+A, "Multiplayer", the letters in the chat, and "The act key
-# and the Alt row" 8. Letters that are keys of the mod are only typed, and an arrow held meanwhile walks nowhere.
+# In the chat, letters that are keys of the mod are only typed, and an arrow held meanwhile walks nowhere. Also over the bag.
 start play
 character claudetest
 

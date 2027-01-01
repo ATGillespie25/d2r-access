@@ -10,7 +10,7 @@
 #include <vector>
 
 // Makes one set-up (situation_command.h) at a time and waits until the game shows it. It knows nobody who asks and has
-// no words: a test's driver makes an answer of the outcome. UI thread only. docs/testing.md#set-ups
+// no words: a test's driver makes an answer of the outcome. UI thread only. docs/background/set-ups.md#set-ups
 namespace D2RAccess::SituationService {
 enum class Result : uint8_t {
 	Made,

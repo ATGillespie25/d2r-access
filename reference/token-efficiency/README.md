@@ -1,7 +1,7 @@
 # Token efficiency
 
 > How we keep Claude Code usage low on mod work, and which code-navigation tools we evaluated and
-> rejected. The working rules live in [CLAUDE.md §12](../../CLAUDE.md#token-efficiency); this doc keeps
+> rejected. The working rules live in CLAUDE.md §12; this doc keeps
 > the evidence so the question isn't re-researched. Evaluated 2026-10-12 on Claude Code 2.1.296;
 > limits, subagent and settings findings added 2026-10-15.
 
@@ -51,7 +51,7 @@
    overrides the built-in Explore with a Sonnet, low-effort, read-only agent; install it once per machine
    in `~/.claude/agents/`. Without it, pass `model: 'sonnet'` when delegating searches.
 5. **Filter bulk output** before it reaches context (build errors only, filtered logs) —
-   [PRINCIPLES §4/§8](../../PRINCIPLES.md).
+   PRINCIPLES §4/§8.
 6. **Measure before tuning.** `/usage` attributes usage to subagents, skills, plugins and MCP servers and
    flags long context or cache misses (`d`/`w` switch between 24 hours and 7 days); `/context` shows
    what fills the window.
@@ -59,19 +59,19 @@
    lines (routing and hard rules only; §1–§12 numbering kept because other docs cite it). The user-level
    `~/.claude/CLAUDE.md` now reads `PRINCIPLES.md` once before the first change instead of at every
    session start, says to always pass `model` to subagents, and suggests `/clear` at task boundaries.
-   Mod repos keep their own `CLAUDE.md` copies; they only shrink when synced ([`MODS.md`](../../MODS.md)).
+   Mod repos keep their own `CLAUDE.md` copies; they only shrink when synced (`MODS.md`).
 8. **Cheapest worker that gets it right** (user rule, 2026-10-15). Investigation goes to subagents so
    the director's context stays small; Haiku 5.5 or newer for simple tasks (build/test errors only, log
    filtering, file and symbol lists, engine-identification sweeps), Sonnet for work that needs reasoning,
    Opus only for the hard separable parts. Lives in the user-level `~/.claude/CLAUDE.md` and
-   [CLAUDE.md §12](../../CLAUDE.md#12-working-model-expensive-model-as-director).
+   CLAUDE.md §12.
 
 9. **Agent-neutral rules for every agent** (2026-12-12). The rules that don't depend on Claude Code
    (repo as memory, `STATUS.md` first, narrow search, no whole dumps, filtered output, exact findings
    with verification, decisions log, concise docs and replies) moved into
-   [PRINCIPLES §11](../../PRINCIPLES.md), which every agent reads. `AGENTS.md` is a short pointer to
+   PRINCIPLES §11, which every agent reads. `AGENTS.md` is a short pointer to
    `CLAUDE.md` + `PRINCIPLES.md`, never a copy — parallel copies drifted in HK and Megabonk
-   ([`MODS.md`](../../MODS.md)). It is read natively by Codex, Copilot, Cursor and **Antigravity** (the
+   (`MODS.md`). It is read natively by Codex, Copilot, Cursor and **Antigravity** (the
    IDE, which also reads `GEMINI.md`, `.agents/rules/*.md`, and loads every rule it finds, but not
    `CLAUDE.md`; `@[label](path)` inlines a file, so `AGENTS.md` inlines `CLAUDE.md` for it). No `GEMINI.md`
    in repos: Antigravity would load it twice. **Gemini CLI** reads only `GEMINI.md` by default; set

@@ -1,5 +1,5 @@
 """Folders beside the owner's installation from which tests play the game, several at once: hard links to its large data
-files, copies of all else, and in them a build of the mod of our choice. docs/testing.md, "Test copies".
+files, copies of all else, and in them a build of the mod of our choice. docs/background/pool.md, "Test copies".
 
 The owner's files are only read. A link can't be told from the file it leads to, so nothing here opens one for writing or
 changes its attributes; `touched` finds out whether the game did.

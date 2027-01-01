@@ -1,4 +1,4 @@
-# docs/live-checks.md: "Bugs of the second live run" 11, and "In play, from the runs in the background" 3.
+# Dead, every key answers "You are dead", and back in town they work again.
 start play
 character claudetest
 given dead

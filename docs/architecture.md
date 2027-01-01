@@ -140,22 +140,22 @@ How each part behaves is described in [the current target](current-target.md), [
 
 `game_window` is the only file that asks Windows which keys are down, where the pointer is and which window is in front,
 and the only one that sends real input. `tests/input_seam_tests.cpp` searches the sources for calls beside it. Outside
-test mode it says what Windows says. In [test mode](testing.md#in-the-background) the game counts as in front while it is
+test mode it says what Windows says. In [test mode](background/driving.md) the game counts as in front while it is
 behind, the keys are the ones the test holds down, no pad is connected, and real input is refused and counted.
 
 `stay_behind`, which `TestDriver` starts, keeps the game's window from the front in test mode: a hook on activation, a filter on the game's own `SetForegroundWindow`, and a style on its window.
-`told_keys` answers in the place of `GetKeyState` when the game asks which keys are down, with those that `game_window` has from the test, and `test_typing` types a text as [keys for the game's window](testing.md#typed-text).
+`told_keys` answers in the place of `GetKeyState` when the game asks which keys are down, with those that `game_window` has from the test, and `test_typing` types a text as [keys for the game's window](background/driving.md#typed-text).
 
 `TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
 as the loader would (`InputActions::Fire`) in the next update, and lets go at the end of that one, so all that follows is
 what a real key does. What it may not do is decided in `test_command`, pure. To tell when the mod is at rest it asks
-`owed_answers`, a table that asks each service whether it is [still owed an answer](testing.md#what-settle-waits-for).
+`owed_answers`, a table that asks each service whether it is [still owed an answer](background/driving.md#what-settle-waits-for).
 
 Two things change the game for a test: `loader_console`, the only caller of the loader's `ExecuteConsoleCommand`, and
 `situation_items`, the only one of `createItem`. Both ask `situation_gate` right before they act. `situation_look` reads back
-what came of it, and `situation_facts`, pure, words it. [What they take](testing.md#set-ups-by-the-loader).
+what came of it, and `situation_facts`, pure, words it. [What they take](background/set-ups.md#set-ups-by-the-loader).
 
-A [set-up](testing.md#set-ups) is asked of `situation_service`, which holds the one under way, waits for the game to show it,
+A [set-up](background/set-ups.md#set-ups) is asked of `situation_service`, which holds the one under way, waits for the game to show it,
 and answers with an outcome that has no words, so that a debug menu can use it as `TestDriver` does. `situation_command`,
 pure, has the table of them, the console line of each and what counts as made.
 

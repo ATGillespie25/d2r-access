@@ -1,5 +1,4 @@
-# docs/live-checks.md: "Bugs of the second live run" 8. The game's own key drinks from the belt without a word of ours, and an
-# empty slot is "Empty", also with Shift.
+# The game's own key drinks from the belt without a word of ours, and an empty slot is "Empty", also with Shift.
 start play
 character claudetest
 given item hp1 ground
