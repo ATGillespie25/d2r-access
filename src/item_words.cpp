@@ -66,7 +66,7 @@ std::string CompareText(std::span<const std::string> records) {
 	for (const auto& record : records)
 		for (const auto& line : ItemBody(record).lines) {
 			if (line.empty()) continue;
-			if (!result.empty()) result += result.ends_with('.') ? " " : ". ";
+			if (!result.empty()) result += Phrase::Gap(result);
 			result += line;
 		}
 	return result;

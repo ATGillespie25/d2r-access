@@ -9,6 +9,7 @@
 #include "progression_text.h"
 #include "skill_assign_service.h"
 #include "speech_strings.h"
+#include "phrase.h"
 
 #include <cstdio>
 #include <algorithm>
@@ -19,7 +20,7 @@ namespace D2RAccess::NativeProgression {
 namespace {
 void Append(std::string& text, const std::string& part) {
 	if (part.empty()) return;
-	if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += Phrase::Gap(text);
 	text += part;
 }
 

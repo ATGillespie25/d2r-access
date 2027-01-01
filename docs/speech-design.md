@@ -487,6 +487,7 @@ Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-me
 96. Filling the belt says "To the belt: 3" once the game shows them there, "Nothing for the belt", or "Refused" (with an item in hand "Refused, Bolts").
 97. Ctrl+Tab in a shop, where no other menu opens beside it, says where the cursor is again, as at an end of a list. The game menu would shut the shop.
 98. Enter on the help button beside the version list in character creation says the version chosen: "Game Version, Reign of the Warlock".
+99. Texts put one after the other get no full stop after one that ends in a colon or a stop of its own: "Gold: 350".
 
 ## 10. Phrase book
 

@@ -13,8 +13,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
-- The question before buying is read "Buy. Tome of Town Portal. Gold:. 350", with a full stop after the colon. Every try, 2026-12-31.
+- Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31. It is the last stop of the sheet, and Down past an end says
+  the stop again, as the design has it: nothing was changed.
 - Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.
 
 ### Checks that sometimes fail, 2026-12-31

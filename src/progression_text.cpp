@@ -1,5 +1,6 @@
 #include "progression_text.h"
 #include "speech_strings.h"
+#include "phrase.h"
 
 #include <algorithm>
 #include <charconv>
@@ -10,7 +11,7 @@ namespace D2RAccess::ProgressionText {
 TooltipText::Description SkillReadout(std::string_view description, std::string_view points, std::string_view help) {
 	const auto append = [](std::string& text, std::string_view part) {
 		if (part.empty()) return;
-		if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+		if (!text.empty()) text += Phrase::Gap(text);
 		text += part;
 	};
 	// SkillDescription puts the skill's name first and ends it with a full

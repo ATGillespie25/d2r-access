@@ -1,6 +1,7 @@
 #include "ui_text.h"
 #include "control_phrase.h"
 #include "speech_strings.h"
+#include "phrase.h"
 
 #include <algorithm>
 
@@ -8,7 +9,7 @@ namespace D2RAccess::UiText {
 namespace {
 void Append(std::string& result, std::string_view part) {
 	if (part.empty()) return;
-	if (!result.empty()) result += result.ends_with('.') ? " " : ". ";
+	if (!result.empty()) result += Phrase::Gap(result);
 	result += part;
 }
 
