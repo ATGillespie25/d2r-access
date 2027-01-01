@@ -4,11 +4,13 @@ from dataclasses import dataclass, field
 import re
 
 PLACES = {'title': 'title', 'main menu': 'main menu', 'play': 'play', 'in play': 'play'}
-COMMANDS = ('do', 'hold', 'release', 'press', 'type', 'walked', 'quiet', 'settle', 'status', 'names', 'until', 'make', 'repeat', 'quick')
+COMMANDS = ('do', 'hold', 'release', 'press', 'type', 'walked', 'quiet', 'settle', 'status', 'names', 'until', 'make', 'repeat', 'quick', 'console')
 BARE = ('settle', 'status', 'names', 'quiet')
 # While a key is held nothing settles, so these wait for what comes of it, and the others don't go then.
 HELD_WAITS = ('walked', 'quiet')
-NOT_HELD = ('type', 'settle', 'make', 'repeat', 'quick')
+NOT_HELD = ('type', 'settle', 'make', 'repeat', 'quick', 'console')
+# The mod's own probes that a script may ask through the console. The loader's commands are for set-ups alone.
+PROBES = ('access-skill-text',)
 SPOKEN = ('says', 'interrupts', 'queued')
 # The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
 SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'gold', 'character-level', 'dead')
@@ -183,7 +185,7 @@ def parse(text, name):
             if script.steps or rest:
                 wrong('"fresh" stands alone, before the first command')
             script.fresh = True
-        elif word in COMMANDS:
+        elif word in COMMANDS and (word != 'console' or rest.split(' ')[0] in PROBES):
             if (word in BARE) == bool(rest):
                 wrong(f'"{word}" takes {"nothing" if word in BARE else "a name"}')
             if word in HELD_WAITS and not held:

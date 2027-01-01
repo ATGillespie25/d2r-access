@@ -303,6 +303,8 @@ add_library(d2r-access SHARED
 	src/native_belt.cpp
 	src/skill_bar.cpp
 	src/native_skill_bar.cpp
+	src/native_skill_text.cpp
+	src/skill_text_probe.cpp
 	src/skill_bar_service.cpp
 	src/native_status.cpp
 	src/widgets.cpp
