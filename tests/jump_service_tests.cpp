@@ -40,6 +40,8 @@ std::vector<Landmark> listed;
 std::optional<Ids> enterable; // nothing: walks are not limited
 CurrentTarget::Holder held;
 std::string said;
+std::vector<CombatTarget::Candidate> monsters; // on screen, nearest first
+CollisionWorld::Position standing = Start;
 
 const NativeRooms::Room& RoomAt(int column, int row) { return levelRooms[static_cast<size_t>(row) * Across + column]; }
 std::string NameOf(int column, int row) { return std::to_string(column) + "," + std::to_string(row); }
@@ -76,7 +78,7 @@ bool Look(const Lifecycle& state, Scene& scene, bool, bool, const std::optional<
 	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	return scene.read = true;
 }
-std::vector<CombatTarget::Candidate> Monsters(const Scene&) { return {}; }
+std::vector<CombatTarget::Candidate> Monsters(const Scene&) { return monsters; }
 }
 namespace D2RAccess::LevelMemory {
 const RoomGraph::Graph* Rooms(const Lifecycle&) { return &graph; }
@@ -91,7 +93,7 @@ std::vector<NativeRooms::Room> ExploredRooms(int, const std::vector<NativeRooms:
 namespace D2RAccess::MovementService {
 const std::vector<uint64_t>& GivenUp() { static const std::vector<uint64_t> none; return none; }
 }
-namespace D2RAccess::NativePets { std::optional<CollisionWorld::Position> PositionOf(uint32_t, uint32_t) { return Start; } }
+namespace D2RAccess::NativePets { std::optional<CollisionWorld::Position> PositionOf(uint32_t, uint32_t) { return standing; } }
 namespace D2RAccess::GroundItems::LootFilter { bool Active() { return false; } }
 namespace D2RAccess::MapSurveyService {
 bool Known(std::vector<Landmark>& landmarks) { landmarks = listed; return true; }
@@ -146,9 +148,75 @@ void Suggestion() {
 }
 }
 
+namespace {
+// Tab after S has said whom to cut through.
+void Offers() {
+	const auto enemy = [](uint32_t id, const char* name, double away) {
+		CombatTarget::Candidate monster;
+		monster.entity.kind = EntityModel::Kind::Enemy;
+		monster.entity.unit = 1;
+		monster.entity.id = id;
+		monster.entity.name = name;
+		monster.entity.position = {Start.x + away, Start.y};
+		monster.distance = away;
+		return monster;
+	};
+	const auto tab = [](int delta = 1) {
+		said.clear();
+		Sleep(20);
+		(void)JumpService::Step(play, Kind::Enemy, delta);
+		return said;
+	};
+	const auto offer = [&](uint32_t id = 3) {
+		JumpService::Reset();
+		held.Clear();
+		standing = Start;
+		monsters = {enemy(1, "Fallen", 4), enemy(2, "Quill Rat", 6), enemy(3, "Brute", 8)};
+		JumpService::Offer(play, id, Start);
+	};
+	offer();
+	Check(tab() == "Brute", "Tab names the enemy S said first");
+	Check(tab() == "Fallen" && tab() == "Quill Rat", "once, then goes on from the nearest not yet heard");
+	offer();
+	held.Choose(monsters[2].entity, CurrentTarget::Source::Step, GetTickCount64());
+	JumpService::Offer(play, 3, Start);
+	Check(tab() == "Brute", "it names it again when it is the target already");
+	offer();
+	Check(tab(-1) != "Brute" && tab() != "Brute", "Shift+Tab ends the offer");
+	offer();
+	(void)JumpService::Nearest(play, Kind::Enemy);
+	Check(said == "Fallen" && tab() == "Quill Rat", "so does Ctrl+Tab");
+	offer();
+	JumpService::Withdraw();
+	Check(tab() == "Fallen", "and a way found");
+	JumpService::OfferInstead(3);
+	Check(tab() != "Brute", "with no offer standing none is made by another taking its place");
+	offer(2);
+	JumpService::OfferInstead(3);
+	Check(tab() == "Brute", "the one that took the place of the one named is offered");
+	offer();
+	Sleep(20);
+	held.Choose(monsters[1].entity, CurrentTarget::Source::Step, GetTickCount64());
+	Check(tab() != "Brute", "and another target chosen");
+	offer();
+	standing = {Start.x, Start.y + 6};
+	Check(tab() == "Fallen", "and getting more than five subtiles away");
+	offer();
+	standing = {Start.x, Start.y + 5};
+	Check(tab() == "Brute", "not five");
+	offer(9);
+	Check(tab() == "Fallen", "one that is gone is not waited for");
+	offer();
+	++play.level;
+	Check(tab() == "Fallen", "nor kept for another level");
+	monsters.clear();
+}
+}
+
 int main() {
 	Order();
 	Suggestion();
+	Offers();
 	Passed();
 	return 0;
 }

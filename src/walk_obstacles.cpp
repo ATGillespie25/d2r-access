@@ -102,6 +102,10 @@ bool Occupied(const CollisionWorld::World& world, const std::vector<Cell>& cells
 }
 }
 
+bool SomebodyThere(const CollisionWorld::World& world, Position order, const std::vector<Position>& living) {
+	return Occupied(world, Blamed(world, order), living);
+}
+
 size_t Refusals::Note(const CollisionWorld::World& world, Position order, uint64_t now, const std::vector<Position>* living) {
 	if (world.session != session_ || world.level != level_) { kept_.clear(); session_ = world.session; level_ = world.level; }
 	size_t added = 0;

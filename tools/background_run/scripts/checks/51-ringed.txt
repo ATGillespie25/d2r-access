@@ -1,0 +1,38 @@
+# S among enemies all round names whom to cut through, and Tab picks that one. With it dead there is a gap, and
+# S runs through it. Brutes come alone and stand still.
+start play
+character claudetest
+# a brute may drop gold, which is told once no enemy is left (speech-design 2.9)
+allow <n> gold
+# the death is the way to the gap, not what is checked here (situations/03 checks it): it can be noticed only after the repeat
+# has seen the enemy gone, and then is told during the run
+allow <Dead|Killed Gargantuan Beast>
+given place blood-moor 5200,6170
+given clear
+given monster brute1 up 10 still
+given monster brute1 up-right 10 still
+given monster brute1 right 10 still
+given monster brute1 down-right 10 still
+given monster brute1 down 10 still
+given monster brute1 down-left 10 still
+given monster brute1 left 10 still
+given monster brute1 up-left 10 still
+
+until enemies=8
+hold steer-away
+quiet
+  interrupts Surrounded, Gargantuan Beast
+  log [steer] away: cut
+release steer-away
+do keyboard-target-next
+  interrupts Gargantuan Beast, <direction>, <n>
+repeat do act until enemies=7
+  allow Gargantuan Beast, <direction>
+  allow Gargantuan Beast
+# the blows stepped up to the one struck: back to the middle, or there may be an ordinary way out past where it stood
+make place blood-moor 5200,6170
+hold steer-away
+walked 12
+  log [steer] away: gap
+  never Surrounded
+release steer-away

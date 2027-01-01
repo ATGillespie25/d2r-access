@@ -45,6 +45,9 @@ private:
 // an order within the body's reach, the cells just past it.
 std::vector<Cell> Blamed(const CollisionWorld::World& world, Position order);
 
+// Whether a unit shuts one of the cells blamed for `order`, one of `living` or a pet: Refusals::Note then keeps nothing.
+bool SomebodyThere(const CollisionWorld::World& world, Position order, const std::vector<Position>& living);
+
 // Refused cells, shut for the walks planned after the refusal until the cell
 // changes, `RefusalMs` passes, or the level or game does.
 class Refusals {

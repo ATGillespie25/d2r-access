@@ -205,6 +205,7 @@ inline constexpr Table zhTW {
 	.retreatTo = "撤退，%s",
 	.retreatEntrance = "入口",
 	.awayBlocked = "受阻",
+	.awaySurrounded = "被包圍，%s",
 	.targetNone = "沒有敵人",
 	.jumpNone = {"沒有未探索區域", "沒有戰利品", "沒有物件", "沒有出口", "沒有玩家", "沒有居民"},
 	.targetOutOfReach = "超出範圍，%s",

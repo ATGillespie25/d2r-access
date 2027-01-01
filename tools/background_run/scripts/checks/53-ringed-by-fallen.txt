@@ -1,0 +1,24 @@
+# S among Fallen, which come on of themselves: one is named to cut through, and Tab picks it.
+start play
+character claudetest
+allow <any>
+given character-level 40
+given place blood-moor 5200,6170
+given clear
+given monster fallen1 up 8
+given monster fallen1 up-right 8
+given monster fallen1 right 8
+given monster fallen1 down-right 8
+given monster fallen1 down 8
+given monster fallen1 down-left 8
+given monster fallen1 left 8
+given monster fallen1 up-left 8
+
+hold steer-away
+quiet
+  says Surrounded, <any>
+  log [steer] away: cut
+  never Blocked
+release steer-away
+do keyboard-target-next
+  says <any>, <direction>, <n>

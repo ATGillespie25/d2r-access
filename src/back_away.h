@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -20,6 +21,8 @@ struct Foe {
 	uint32_t id = 0;
 	Position at{};
 	bool target = false; // the current target, which weighs more than all the others together
+	double tough = 1;    // what cutting through it costs: a plain unhurt one 1
+	size_t name = 0;     // alike for those the player hears by the same name; 0 is like no other
 };
 
 // Policy, not game constants. Distances are collision subtiles. docs/back-away.md says which are to be tuned by ear.
@@ -40,12 +43,23 @@ struct Settings {
 	double stretch = 8;           // the part of the way that its direction is told by
 	double order = 20;            // the farthest an order to walk is given (AutoWalk)
 	size_t most = 12;             // enemies weighed, the nearest first
+	// Ringed (Find). An enemy's zone is the ground within `fit + closing * the way to run` of it.
+	double fit = 2;               // the body beside an enemy's centre
+	double closing = 0.25;        // GUESS: how far the flanks come in while the character runs, per subtile run
+	double roomy = 6;             // a gap that keeps this far from every enemy is as good as open ground
+	double narrowCost = 2;        // and each subtile less than that
+	double cutPrice = 12;         // subtiles an enemy on the way through costs, times its `tough`
+	double cutChange = 6;         // another enemy to cut through must be this much better than the one chosen
+	// Ground seen before (Ground::known).
+	double unseenCost = 8;        // the most a place pays when its ways on lead to ground not known
+	double pastEdge = 4;          // how far past the edge of the screen that is asked
 };
 
 struct Ground {
 	const CollisionWorld::World& world;
 	const Navigation::Grid& grid;                     // its terrain layer: what stands on the floor is no wall
 	const std::vector<NativeRooms::Room>* rooms = nullptr; // this level's: ground outside them is another area's
+	std::function<bool(Position)> known{}; // seen before; empty: nothing can be told, and nothing is preferred
 };
 
 struct Way {
@@ -54,57 +68,28 @@ struct Way {
 	std::vector<Position> leg;   // from the player as far as they can go straight, never coming nearer an enemy
 	double gain = 0;             // how much farther off the enemies are from there, weighed
 };
-// The best place to go, or nothing: cornered. `foes` are never come nearer to; `beyond` are others on
-// screen, too far off to flee but not to be run into. `last`: the way being taken, which is kept for as
-// long as nothing is clearly better.
+// What there is to do, in the order it is tried.
+enum class Out : uint8_t {
+	Open, // a way that comes no nearer to any enemy
+	Gap,  // none such: a way through a gap between them
+	Cut,  // no gap: one of them to cut through
+	Shut, // no way out even without them
+};
+struct Found {
+	Out out = Out::Shut;
+	std::optional<Way> way; // Open, Gap
+	uint32_t through = 0;   // Cut: the enemy
+	bool around = false;    // Cut: enemies on every side, as against one side and walls
+	double tightest = 0;    // Gap: how near an enemy the way passes
+};
+// `foes` are fled; `beyond` are others on screen, too far off to flee but not to be run into. `last`: the
+// answer before, whose way or whose enemy is kept for as long as nothing is clearly better.
+Found Find(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond = {},
+	const Found* last = nullptr, const Settings& settings = {});
+// The way of an Open answer, or nothing.
 std::optional<Way> Choose(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond = {},
 	const Way* last = nullptr, const Settings& settings = {});
 
 // The unit direction away from `foes` with walls left out of account, for a hop that crosses them.
 Position Clear(Position player, const std::vector<Foe>& foes);
-
-// Which enemies count, from look to look: those within Near that can reach or see the player, else all
-// on screen that can.
-class Watch {
-public:
-	static constexpr double Near = 20;       // the owner's choice (docs/target-design.md)
-	static constexpr double StillNear = 24;  // GUESS: one that counted goes on counting to here, so none flickers in and out
-	static constexpr uint64_t RememberMs = 3000; // GUESS: out of sight they are still behind the player this long
-	// `seen`: those on screen that can reach or see the player. `alive`: every enemy that was read,
-	// wherever it is; one remembered that is not among them is dead or gone.
-	void Look(Position player, const std::vector<Foe>& seen, const std::vector<uint32_t>& alive, uint64_t now);
-	const std::vector<Foe>& Foes() const { return foes_; }
-	const std::vector<Foe>& Beyond() const { return beyond_; }
-	void Clear() { *this = {}; }
-private:
-	struct Known { Foe foe; uint64_t seenMs = 0; bool near = false; };
-	std::vector<Known> known_;
-	std::vector<Foe> foes_, beyond_;
-};
-
-// One hold of the key, look after look: the way taken, when it has none, and what is to be said of it.
-class Course {
-public:
-	static constexpr uint64_t CorneredMs = 400;   // GUESS, to be settled by ear: nowhere to go for this long is said; the character stops at once
-	static constexpr double CorneredAgain = 5;    // GUESS: and said again only once the player has got this far from there
-	static constexpr double Turned = 0.55;        // radians off the word last said that make it news: past the half way to the next word, 0.39, by some
-	static constexpr uint64_t SayAgainMs = 1000;  // GUESS, to be settled by ear: directions are said no closer together than this
-	enum class Say { Nothing, Direction, Cornered };
-	struct Step {
-		const Way* way = nullptr; // null: stand still
-		Say say = Say::Nothing;
-	};
-	void Start() { *this = {}; }
-	Step Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, uint64_t now,
-		const Settings& settings = {});
-	const Way* Last() const { return way_ ? &*way_ : nullptr; }
-private:
-	std::optional<Way> way_;
-	Position said_{};            // the way of the eight last said; zero for none
-	uint64_t saidMs_ = 0;
-	bool turned_ = false;        // the look before found it turned too
-	bool looked_ = false, saidCornered_ = false;
-	uint64_t corneredMs_ = 0;    // since when there is nowhere to go; 0 while there is
-	Position corneredAt_{};
-};
 }

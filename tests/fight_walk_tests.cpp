@@ -11,7 +11,9 @@
 #include "inventory_cursor.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
+#include "jump_service.h"
 #include "known_ground_service.h"
+#include "native_status.h"
 #include "level_fixture.h"
 #include "game_session.h"
 #include "level_memory.h"
@@ -229,8 +231,15 @@ bool Crosses(const Entity&) { return false; }
 bool MoveToCrossing(Entity&, const std::vector<CollisionWorld::LevelExit>&) { return false; }
 std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World&, const NativeLevelExits::Layout&, double, const std::vector<CollisionWorld::LevelExit>&) { return {}; }
 }
+namespace D2RAccess::JumpService {
+void Offer(const Play::Lifecycle&, uint32_t, Position) {}
+void Withdraw() {}
+void OfferInstead(uint32_t) {}
+}
+namespace D2RAccess::NativeStatus { std::optional<int> MonsterLife(uint32_t) noexcept { return std::nullopt; } }
 namespace D2RAccess::KnownGroundService {
 void Limit(const Play::Lifecycle&, CollisionWorld::World&, const Play::Errand&) {}
+std::function<bool(Position)> SeenBefore(const Play::Lifecycle&, Position) { return {}; }
 void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& target, const std::optional<LevelRoute::Area>&, bool) {
 	said.push_back(Play::Format(Strings::Current().walkNoRoute, target.name.c_str()));
 }

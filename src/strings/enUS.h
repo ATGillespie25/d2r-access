@@ -205,6 +205,7 @@ inline constexpr Table enUS {
 	.retreatTo = "Retreat, %s",
 	.retreatEntrance = "the entrance",
 	.awayBlocked = "Blocked",
+	.awaySurrounded = "Surrounded, %s",
 	.targetNone = "No enemies",
 	.jumpNone = {"No unexplored ground", "No loot", "No objects", "No exits", "No players", "No townsfolk"},
 	.targetOutOfReach = "Out of reach, %s",

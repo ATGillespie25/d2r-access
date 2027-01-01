@@ -113,7 +113,7 @@ the exception, and that a setting lifts the limit. These details are ours. Each 
 - The share of a level spoken by the area overview stays the player's own.
 - When only unknown ground is in the way nobody moves, and the refusal names where to explore. The walk doesn't go as far
   as it can.
-- Retreat, fights on screen, S and the arrows are not limited.
+- Retreat, fights on screen, S and the arrows are not limited. S prefers ground already seen.
 
 ## Building the keys
 
@@ -138,8 +138,11 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
   backs away from the target, whatever that is.
 - With the middle finger on S, every skill key is still free: Q and A for the ring finger, the rest for the index.
 - W and S act while held and stop on release. S weighs the enemies on screen within 20 subtiles that can reach or
-  see the player, or all on screen if none is that near. It only uses reachable ground on screen, never a way that
-  brings an enemy closer.
+  see the player, or all on screen if none is that near. It only uses reachable ground on screen. It brings an enemy
+  closer only on the way through a gap in a ring of them (the owner, 2026-12-31), which it takes without a word: with no such gap it names whom to cut
+  through, and Tab picks that one. It prefers ground already seen, without being limited to it (the same day). The lines
+  have no direction, the owner's choice; the rest of the details are ours ([W and S](back-away.md)). None of it has been
+  played by the owner.
 - Displaced functions go to Alt with a letter: Q quest log, C character screen, S and A the right-hand and
   left-hand skill lists, R run or walk, K, L and J the tutorial's previous, next and first message.
 - The mod keeps E, F and G from the game in play and leaves them to it in menus, so what the game does with them
@@ -149,7 +152,7 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
 
 ## Open
 
-- What "away from a group" means: which enemies count, and what to do when the way out is blocked.
+- What "away from a group" means: which enemies count.
 - Following a friend continuously, or only walking to where they are.
 
 ## Settled

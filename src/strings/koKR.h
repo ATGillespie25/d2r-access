@@ -205,6 +205,7 @@ inline constexpr Table koKR {
 	.retreatTo = "후퇴, %s",
 	.retreatEntrance = "입구",
 	.awayBlocked = "막힘",
+	.awaySurrounded = "포위됨, %s",
 	.targetNone = "적 없음",
 	.jumpNone = {"미탐험 지역 없음", "전리품 없음", "사물 없음", "출구 없음", "플레이어 없음", "주민 없음"},
 	.targetOutOfReach = "닿지 않음, %s",

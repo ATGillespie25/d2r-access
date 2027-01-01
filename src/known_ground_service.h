@@ -9,6 +9,7 @@
 
 #include <D2RLPlugin/api.h>
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -43,6 +44,11 @@ std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Co
 // known ground is in the way: "Blocked", and what it is and where, when it can be told.
 void SayNoWay(const Play::Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target,
 	const std::optional<LevelRoute::Area>& border, bool asked = true); // `asked`: to answer a key, not on the way
+
+// Whether ground near a player at `player` has been seen: on their own screen this game (seen_ground.h), in a room
+// a friend has had on theirs, or in one the player stood in during an earlier game. S prefers it, and nothing is
+// closed by it (back_away.h). Empty when the level's rooms can't be read.
+std::function<bool(CollisionWorld::Position)> SeenBefore(const Play::Lifecycle& state, CollisionWorld::Position player);
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.
 std::vector<NativeRooms::Room> FriendRooms(int level, const std::vector<NativeRooms::Room>& rooms);

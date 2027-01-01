@@ -205,6 +205,7 @@ inline constexpr Table ptBR {
 	.retreatTo = "Recuo, %s",
 	.retreatEntrance = "a entrada",
 	.awayBlocked = "Bloqueado",
+	.awaySurrounded = "Cercado, %s",
 	.targetNone = "Nenhum inimigo",
 	.jumpNone = {"Nenhum terreno inexplorado", "Nenhum saque", "Nenhum objeto", "Nenhuma saída", "Nenhum jogador", "Nenhum morador"},
 	.targetOutOfReach = "Fora de alcance, %s",

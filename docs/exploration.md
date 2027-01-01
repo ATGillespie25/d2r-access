@@ -135,6 +135,15 @@ copy, at most once a second, and the search, which takes the place of the one a 
 Blanking the loaded world takes about 0.04 ms a look. A refused walk adds up to two searches and H adds one, each once
 per press. The readers of rooms, automap and roster are not in these numbers: the log's `ms=` has them.
 
+## Ground seen
+
+S prefers ground that has been seen ([W and S](back-away.md)), and rooms are too coarse for that: a room counts as known
+once any part of it was on screen. `seen_ground.*` keeps, for one game, the blocks of 4 by 4 subtiles whose middle has been
+on the player's own screen, marked at each poll (every 250 ms). `KnownGroundService::SeenBefore` adds the rooms friends had
+on their screens, and the rooms stood in during earlier games: as first read in this game, without the room the player is
+then in, since a room counts as stood in from the first step into it. It is not saved, closes nothing to any walk, and
+Shift+O forgets it with the rest.
+
 ## Friends' ground
 
 `party_trail` keeps where party members have stood and counts the rooms their screens touched as explored. It is read four

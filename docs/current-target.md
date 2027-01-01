@@ -24,6 +24,8 @@ townspeople ([keys](keyboard-keys.md)). A press makes the next one the target an
 and leaves the target as it was. A key held down steps once. The character never moves for it. `src/jump.*` is the pure part
 (`tests/jump_tests.cpp`), `src/jump_service.*` gathers the things and speaks.
 
+After S has said whom to cut through, the next plain Tab names that enemy first, once ([W and S](back-away.md)).
+
 - **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
   change places are each heard once. Shift goes back over what was heard. What is gone is passed over, both ways.
 - **Ctrl with a jump key** starts at the nearest at once, wherever the pass was, and says it again even when it is the target

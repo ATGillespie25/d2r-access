@@ -19,6 +19,7 @@
 #include "play_reach.h"
 #include "play_scene.h"
 #include "screen_reader.h"
+#include "seen_ground.h"
 #include "speech_strings.h"
 #include "terrain_service.h"
 #include "zone_transitions.h"
@@ -54,6 +55,10 @@ uint64_t g_session = 0, g_nextPoll = 0, g_nextLog = 0;
 // The rooms the player's own screen has touched, by level: known to a walk, but explored only once the
 // automap draws them, so neither the scanner nor H is told.
 std::map<int, Ids> g_screens;
+SeenGround::Ledger g_seen; // the same, block by block
+// By level, the rooms stood in during earlier games: as first read in this one, since a room counts as stood in from
+// the first step into it.
+std::map<int, Ids> g_before;
 PartyTrail::Ledger g_friends;
 std::map<uint32_t, uint64_t> g_rosterLogged;
 double g_slowestMs = 0;
@@ -89,6 +94,8 @@ void Enter(uint64_t session) {
 	if (session == g_session) return;
 	g_session = session;
 	g_screens.clear();
+	g_seen.Clear();
+	g_before.clear();
 	g_friends.Clear();
 	g_rosterLogged.clear();
 	g_logged = {};
@@ -102,6 +109,19 @@ std::vector<Room> LevelRooms(int level) {
 	std::vector<Room> rooms;
 	(void)NativeRooms::Read(NativeWorld::PlayerRoom(), rooms, level);
 	return rooms;
+}
+
+// Read once a game and level, without the room being stood in.
+const Ids& StoodInBefore(int level, const std::vector<Room>& rooms, Position player) {
+	static const Ids none;
+	if (const auto found = g_before.find(level); found != g_before.end()) return found->second;
+	const auto visited = TerrainService::VisitedRooms(level, rooms);
+	if (visited.empty()) return none;
+	const size_t here = NativeRooms::Containing(rooms, player);
+	auto& ids = g_before[level];
+	for (const auto& room : visited)
+		if (here == NativeRooms::None || room.id != rooms[here].id) ids.insert(room.id);
+	return ids;
 }
 
 const Explored& ExploredOf(int level, const std::vector<Room>& rooms, Position player, bool fresh, uint64_t now) {
@@ -256,7 +276,11 @@ void Tick() {
 	const auto started = std::chrono::steady_clock::now();
 	const auto rooms = LevelRooms(state.level);
 	const auto player = Standing();
-	if (player) KnownGround::Touch(*player, rooms, g_screens[state.level]);
+	if (player) {
+		KnownGround::Touch(*player, rooms, g_screens[state.level]);
+		g_seen.See(state.session, state.level, *player);
+		if (!rooms.empty()) (void)StoodInBefore(state.level, rooms, *player); // before they walk into more
+	}
 	FollowFriends(state, now);
 	(void)g_friends.Touched(state.level, rooms); // found a few at a time here, not all at the next key
 	g_slowestMs = std::max(g_slowestMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
@@ -341,7 +365,29 @@ void Forget(int level) {
 	g_explored.reset();
 	g_refused = {};
 	g_screens.erase(level);
+	g_seen.Forget(level);
+	g_before[level].clear(); // not read again: the record is being forgotten with it
 	g_friends.Forget(level);
+}
+
+std::function<bool(Position)> SeenBefore(const Lifecycle& state, Position player) {
+	Enter(state.session);
+	const auto* graph = LevelMemory::Rooms(state);
+	if (!graph || graph->rooms.empty()) return {};
+	g_seen.See(state.session, state.level, player);
+	const auto& friends = g_friends.Touched(state.level, graph->rooms);
+	const auto& before = StoodInBefore(state.level, graph->rooms, player);
+	// The rooms that reach the screen or a little past it, picked out once and not for each cell asked about.
+	constexpr CombatTarget::Screen screen{};
+	constexpr double Reach = (screen.halfWidth + screen.halfHeight) / 2 + SeenGround::Ledger::Block * 2;
+	std::vector<NativeRooms::Bounds> about;
+	for (const auto& room : graph->rooms)
+		if ((friends.contains(room.id) || before.contains(room.id)) && KnownGround::Away(player, NativeRooms::Subtiles(room)) <= Reach * 2)
+			about.push_back(NativeRooms::Subtiles(room));
+	return [level = state.level, about = std::move(about)](Position at) {
+		return g_seen.Seen(level, at) || std::any_of(about.begin(), about.end(), [&](const NativeRooms::Bounds& room) {
+			return NativeRooms::Contains(room, static_cast<int>(std::floor(at.x)), static_cast<int>(std::floor(at.y))); });
+	};
 }
 
 std::vector<Room> FriendRooms(int level, const std::vector<Room>& rooms) {

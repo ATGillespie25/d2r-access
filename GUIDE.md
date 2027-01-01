@@ -60,7 +60,7 @@ These keys act on what you chose, however far away it is on the level.
 | Q, E, R, A, D, G, C, V | cast your eight skills at it, walking into range first. Hold the key to go on |
 | Shift with F or a skill key | the same, but an enemy is fought from where you stand |
 | W, held | walks toward it and stops beside it, using nothing |
-| S, held | backs away from the enemies on screen, or from what you chose if there are none |
+| S, held | backs away from the enemies on screen, or from what you chose if there are none. Says the way it takes. Surrounded, it runs out between them if there is room |
 | 1 to 4 | drink from your belt; "Empty" when that slot has nothing |
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
@@ -106,6 +106,8 @@ The mod tells you what came of it, usually with the name of the thing.
 | Killed | an enemy has died, and you did not ask. "Killed 3" when there were several |
 | Blocked | something is in the way |
 | Blocked, going round | something is in the way, and another way is being tried |
+| Surrounded, Fallen | S found no gap: fight your way through that one. Tab picks it |
+| Blocked, Fallen | the same, with walls on the other sides |
 | Waiting | you have only just changed areas, and the way out is taken in a moment by itself |
 | No known way | no way leads there over ground you know |
 | Out of reach | it can't be reached from here |
