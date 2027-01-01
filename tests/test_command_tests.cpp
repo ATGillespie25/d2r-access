@@ -19,7 +19,7 @@ int main() {
 	Check(Word(Verb::Settle) == "settle" && Word(Verb::Unknown) == "unknown", "each is called in the log what it is called on the pipe");
 
 	Check(Parse("console help cheats 2") == Command{Verb::Console, "help cheats 2"} && Parse("look") == Command{Verb::Look, ""}, "a line for the loader's console, and a look around");
-	for (const char* line : {"access-say probe", "help", "help cheats sethealth", "goto 2", "goto 2,5100,4980", "heal", "clearitems", "clearcorpses", "spawnloc 5100,4980",
+	for (const char* line : {"access-say probe", "access-skill-text soak 1000", "help", "help cheats sethealth", "goto 2", "goto 2,5100,4980", "heal", "clearitems", "clearcorpses", "spawnloc 5100,4980",
 		"cheat sethealth 20", "cheat mspawn fallen1,1,None @ 5100,4980", "cheat monster fallen1,2", "cheat spawn cst,num=1", "cheat skillTestCleanup"})
 		Check(MayConsole(line), std::string("may be sent: ") + line);
 	// Settings of the loader, on or off or saved; what rewrites the character; what writes a file or ends the game; operators.

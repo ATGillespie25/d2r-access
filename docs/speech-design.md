@@ -745,7 +745,8 @@ The name, then the details, never where it is: the jumps and Home say that. A sk
 - **Ground item:** its label.
 - **Townsperson with a quest mark:** "Akara. Quest". A teleport pad and a Chaos Sanctuary seal have their notes.
 - Nothing to add: "Warriv. Nothing more". No target: "No target". A lost or dead target is told as Home tells it.
-- **A skill**, comma held with its key: "Prayer. " and the game's own sentence, with no level and no numbers. A key with none: "Empty".
+- **A skill**, comma held with its key: "Prayer. " and the game's description with the numbers of the player's level, without those of the next. Where that can't be built, the game's
+  plain sentence, with no numbers rather than wrong ones. A key with none: "Empty".
 
 ## 11. Before and after
 

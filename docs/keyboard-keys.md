@@ -35,7 +35,7 @@ called comes from the order of the game's key binding screen and was not checked
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
 | comma | describe the [current target](current-target.md): its name, then its details, without where it is ([what is said](speech-design.md#109-what-comma-describes)). Shift+comma the same |
-| comma held with a skill key | what that skill does, in the game's own sentence; nothing is cast, with Shift or without. Press comma first. The number keys still drink from the belt while comma is held |
+| comma held with a skill key | what that skill does, in the game's words and with its numbers at your level; nothing is cast, with Shift or without. Press comma first. The number keys still drink from the belt while comma is held |
 | F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest enemy on screen is struck; with no enemy, the nearest loot or chest is taken, but not what you dropped yourself |
 | Shift+F | the same, but an enemy is struck from where you stand, with no walking |
 | Alt+Q | the quest log: open or shut |

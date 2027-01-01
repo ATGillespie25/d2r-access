@@ -100,6 +100,7 @@ class FormatTests(unittest.TestCase):
         self.assertEqual([(step.number, step.command) for step in script.givens], [(3, 'make place blood-moor'), (4, 'make clear')])
         self.assertTrue(script.own_game)
         self.assertTrue(scripts.parse(HEADER + 'make dead', 'it').own_game)
+        self.assertEqual(scripts.parse(HEADER + 'console access-skill-text watch', 'it').steps[0].command, 'console access-skill-text watch')
         self.assertTrue(scripts.parse(HEADER + 'repeat 2 make skill-points 1', 'it').own_game)
         self.assertFalse(scripts.parse(HEADER + 'repeat 2 do act', 'it').own_game)
         repeats = [step.repeat for step in scripts.parse(HEADER + 'repeat 3 do act\nrepeat do act until enemies=0', 'it').steps]

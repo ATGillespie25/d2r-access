@@ -1,4 +1,4 @@
-# A class skill under comma says the game's sentence about it, with Shift down or not.
+# A class skill under comma says the game's description with its numbers, with Shift down or not.
 # Key 2 holds Prayer in the prepared save.
 start play
 character claudetest
@@ -8,12 +8,12 @@ quiet
   interrupts No target
 hold skill-two
 quiet
-  interrupts Prayer. <any>
+  interrupts Prayer. <any>Mana Cost: <any>
 release skill-two
 hold shift
 hold skill-two
 quiet
-  interrupts Prayer. <any>
+  interrupts Prayer. <any>Mana Cost: <any>
 release skill-two
 release shift
 release describe

@@ -39,7 +39,7 @@ constexpr std::string_view OthersPanels[] = {MultiplayerWindow::Panel, "PartyPan
 constexpr std::string_view MultiplayerButton = "TCP"; // MainMenuPanel/TCP, docs/multiplayer.md
 
 // `goto` is the loader's own warp and `spawnloc` the place where its next spawns come, for this game only.
-constexpr std::string_view ConsoleWords[] = {"access-say", "cheat", "clearcorpses", "clearitems", "goto", "heal", "help", "spawnloc"};
+constexpr std::string_view ConsoleWords[] = {"access-say", "access-skill-text", "cheat", "clearcorpses", "clearitems", "goto", "heal", "help", "spawnloc"};
 // Each acts once. Among those left out on purpose: freeze, monfreeze, god, easykill, invincible, savecheatitems and the
 // *only ones, which are settings; spawnmode, which breaks every later cheat; expansion and class, which rewrite the character.
 constexpr std::string_view Cheats[] = {"gold", "killme", "killmonster", "level", "monster", "mspawn", "sethealth", "setmana", "skillTestCleanup",

@@ -1,0 +1,52 @@
+# What the mod builds for a skill is byte for byte what the skill tree draws, and again with nothing open: with the points
+# all spent, with some left, and with an amulet that adds a level. docs/native-skill-text.md
+start play
+character claudetest
+given bag empty
+given character-level 12
+allow <any>
+
+console access-skill-text watch
+press t
+do keyboard-usable-next
+repeat press enter until skill-points=0
+repeat 2 do keyboard-read-previous
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+press escape
+console access-skill-text compare
+  log compared 30, same 30, in play 1
+
+make skill-points 3
+console access-skill-text forget
+press t
+repeat 2 do keyboard-read-previous
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+press escape
+console access-skill-text compare
+  log compared 30, same 30, in play 1
+
+make item amu unique bag
+press i
+do skill-four-in-place
+press escape
+console access-skill-text forget
+press t
+repeat 2 do keyboard-read-previous
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+do keyboard-read-next
+repeat 9 press down
+press escape
+console access-skill-text compare
+  log compared 30, same 30, in play 1
+console access-skill-text soak 1000
+  log soak: 1000 calls, 0 empty

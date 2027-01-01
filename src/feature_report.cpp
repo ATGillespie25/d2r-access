@@ -20,7 +20,7 @@ constexpr Entry Entries[] = {
 	{"skill-grid", KeyboardMenus},
 	{"menu-mouse", Details}, {"menu-clicks", Details}, {"typing", Details}, {"begin-edit", Details}, {"text-boxes", Details}, {"text-box-keys", Details}, {"values", Details}, {"classes", Details}, {"rows", Details},
 	{"sort", Details}, {"stash-pages", Details}, {"belt", Details}, {"belt-fill", Details}, {"belt-rows", Details},
-	{"skill-hand", Details}, {"skill-icons", Details}, {"skill-bar", Details}, {"skill-assign", Details},
+	{"skill-hand", Details}, {"skill-icons", Details}, {"skill-bar", Details}, {"skill-assign", Details}, {"skill-text", Details},
 	// The ground, the monsters, and the player's own place among them, which the item reader finds for both.
 	{"world", Walking | Fighting | Scanner | Sounds},
 	{"scan", Fighting | Scanner | Sounds}, {"items", Fighting | Scanner | Sounds},

@@ -72,6 +72,7 @@
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
 #include "skill_hotkey_service.h"
+#include "skill_text_probe.h"
 #include "progress_service.h"
 #include "quest_service.h"
 #include "mod_config.h"
@@ -359,6 +360,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
 	{"FocusProbe", Tick<FocusProbe::Tick>},
 	{"UpdatePaceLog", Tick<UpdatePaceLog::Tick>},
+	{"SkillTextProbe", Tick<SkillTextProbe::Tick>, Start<SkillTextProbe::Register>, HoldsNothing},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 	{"News", Tick<News::Tick>, Start<News::Register>, News::Unregister, "[news] Its session listener failed."},
@@ -403,7 +405,7 @@ constexpr const char* StartOrder[] = {
 	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
-	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "OwnDropsService", "KeyboardService", "KeyboardMenu", "BeltFill",
+	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "SkillTextProbe", "AreaDescription", "OwnDropsService", "KeyboardService", "KeyboardMenu", "BeltFill",
 	"Widgets",
 };
 

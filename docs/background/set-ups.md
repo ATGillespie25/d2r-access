@@ -5,9 +5,9 @@ A test makes its world before it acts: by the loader's console for trying things
 ## Set-ups by the loader
 
 For trying which situations the loader can make for a test. What each line does, and its traps, is in [engine facts](../engine-facts.md#the-loaders-cheats). Check scripts can't use these commands: they say
-what they want with [set-ups](#set-ups), not how it is done.
+what they want with [set-ups](#set-ups), not how it is done. The one exception is the mod's own probe, `console access-skill-text ...` ([what it compares](../native-skill-text.md#proven)).
 
-- `console <line>` goes to the loader's own `ExecuteConsoleCommand`. Its first word must be `access-say`, `cheat`, `clearcorpses`, `clearitems`, `goto`, `heal`, `help` or `spawnloc`, and after `cheat` comes one of
+- `console <line>` goes to the loader's own `ExecuteConsoleCommand`. Its first word must be `access-say`, `access-skill-text`, `cheat`, `clearcorpses`, `clearitems`, `goto`, `heal`, `help` or `spawnloc`, and after `cheat` comes one of
   `gold`, `killme`, `killmonster`, `level`, `monster`, `mspawn`, `sethealth`, `setmana`, `skillTestCleanup`, `skillpoints`, `spawn`, `spawngoldpiles`, `stat` or `waypoints`. **Never add one that switches something on
   and off or that the loader saves,** such as `freeze`, `god` or `savecheatitems`: it may write them into `d2rloader/config`, which the owner's games share.
 - The answer `accepted` proves nothing: the loader takes lines that do nothing too, and what it writes to its console can't be read. Go by what the log says changed, and by `look`. The answer also says how long the call took, on which thread, and whether the loader is in debug mode and runs a mod.

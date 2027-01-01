@@ -107,8 +107,8 @@ screen. An aura stays on once its key is pressed. After any other skill your han
 Teleport and leaps go the way of the arrow you hold, or away from the enemies while you hold S, or else toward what you
 chose. [Skill keys](docs/skill-hotkeys.md) has the finer points.
 
-To hear what a skill on a key does, hold comma and then press the key: you hear its name and the game's own sentence about it, and
-nothing is cast. Press comma first, or the skill is cast. Its numbers, such as damage and mana cost, are in the skill tree.
+To hear what a skill on a key does, hold comma and then press the key: you hear its name and the game's description, with its
+numbers at your level, and nothing is cast. Press comma first, or the skill is cast. What the next level would give is in the skill tree.
 The number keys 1 to 4 still drink from your belt while comma is held.
 
 ### What you hear back

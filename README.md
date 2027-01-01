@@ -122,6 +122,7 @@ Ctrl+grave opens the loader's developer console in the game, if `enable_console`
 - `access-route`: the way to the target, as Ctrl+E says it.
 - `access-say <text>`
 - `access-skill-grid on|off`
+- `access-skill-text <id>|watch|stop|compare|soak <calls>|forget`: the mod's own text of a skill, held against the game's tooltips, in the log.
 - `access-terrain`: the area overview, as Ctrl+O says it.
 - `access-text on|off|repeat|dump`: the reading of the game's texts.
 - `access-trace on|off`: every message of the game's interface in the log.
