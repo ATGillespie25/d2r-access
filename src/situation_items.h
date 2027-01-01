@@ -8,7 +8,7 @@
 #include <string>
 
 // Items made for a test by the SDK's createItem, for test mode alone. It is called on the game's own thread, which only
-// whoever runs the game has. UI thread only. docs/testing.md#set-ups-by-the-loader
+// whoever runs the game has. UI thread only. docs/background/set-ups.md#set-ups-by-the-loader
 namespace D2RAccess::SituationItems {
 // Why it can't be asked for now, or nullptr: then Take has an answer in a later update. One at a time.
 const char* Ask(const D2RL::PluginContext* context, const TestCommand::Item& item);

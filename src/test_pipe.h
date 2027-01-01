@@ -8,7 +8,7 @@
 
 // The line between a test's runner and the game: a named pipe with one client at a time, open to the user the game
 // runs as and to nobody else, and on this computer only. Its thread carries lines and decides nothing.
-// docs/testing.md#in-the-background
+// docs/background/driving.md
 namespace D2RAccess {
 class TestPipe {
 public:

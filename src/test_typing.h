@@ -7,7 +7,7 @@
 // A text typed by a test, letter after letter, as keys of the game's own window: each goes down there as a message, the
 // game makes a character of it as of any key, and that character is made the one that was asked for, whatever Shift or
 // Caps Lock say on the real keyboard. Nothing of the text is ever logged: it may be a password. UI thread, test mode
-// alone. docs/testing.md#typed-text
+// alone. docs/background/driving.md#typed-text
 namespace D2RAccess::TestTyping {
 enum class State {
 	Typing,

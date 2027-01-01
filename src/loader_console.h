@@ -6,7 +6,7 @@
 #include <string>
 
 // The loader's console, for test mode alone: the one place that calls ExecuteConsoleCommand of D2RCore.dll. UI thread only.
-// docs/testing.md#set-ups-by-the-loader
+// docs/background/set-ups.md#set-ups-by-the-loader
 namespace D2RAccess::LoaderConsole {
 // Looks the function up by its ordinal, and holds the name against it. Logs what came of it. Without test mode it does nothing.
 void Start(const D2RL::PluginContext* context);

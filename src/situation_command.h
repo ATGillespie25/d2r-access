@@ -13,7 +13,7 @@
 
 // What can be made for a test or a debug menu: the one table of set-ups, their text form, the line each sends to the
 // loader's console, and whether the game then shows it. Pure; unit-tested (tests/situation_command_tests.cpp).
-// docs/testing.md#set-ups
+// docs/background/set-ups.md#set-ups
 namespace D2RAccess::SituationCommand {
 enum class Kind : uint8_t { Place, Clear, Monster, ItemGround, ItemBag, BagFull, Life, SkillPoints, Dead };
 

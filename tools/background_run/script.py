@@ -1,5 +1,5 @@
 """A check script and what it makes of the log: the format, the matching and the verdict. Nothing here talks to a game.
-docs/testing.md, "Check scripts"."""
+docs/background/check-scripts.md."""
 from dataclasses import dataclass, field
 import re
 

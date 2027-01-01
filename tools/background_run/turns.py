@@ -1,4 +1,4 @@
-"""Whose turn it is for which test game. Only the rules: nothing here knows a file, a game or a clock. docs/testing.md,
+"""Whose turn it is for which test game. Only the rules: nothing here knows a file, a game or a clock. docs/background/pool.md,
 "One pool of games", says them for people.
 
 The caller with the fewest games comes first, and among those with none the one that has waited longest. So everybody has

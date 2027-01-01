@@ -1,5 +1,5 @@
 """Plays check scripts in the game in the background: gets the game to where each one starts, sends its commands and
-judges what the mod said. docs/testing.md, "Check scripts"."""
+judges what the mod said. docs/background/check-scripts.md."""
 from dataclasses import dataclass
 import itertools
 from pathlib import Path

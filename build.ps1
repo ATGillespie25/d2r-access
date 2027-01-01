@@ -3,7 +3,7 @@
 # environment variable, else found in Steam's libraries. -GameDir may be any folder, to stage a
 # build without touching the install. -Release names the build the plugin speaks at start.
 # -Jobs caps the compilers run at once, for several builds side by side. -Warm brings the test copies
-# that are kept loaded up on this build, once it is done (docs/testing.md, "Warm copies").
+# that are kept loaded up on this build, once it is done (docs/background/pool.md, "Warm copies").
 param([string]$Config = "Release", [string]$BuildDir, [string]$GameDir, [string]$Release, [int]$Jobs, [switch]$Warm)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "tools\find-tools.ps1")

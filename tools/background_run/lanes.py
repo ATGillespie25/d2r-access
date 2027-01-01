@@ -1,5 +1,5 @@
 """A whole check: finds the scripts, plays them in as many games at once as the pool gives it (pool.py), and tells what
-came of it. docs/testing.md, "Check scripts" and "One pool of games"."""
+came of it. docs/background/check-scripts.md and docs/background/pool.md."""
 from collections import Counter
 import functools
 import os

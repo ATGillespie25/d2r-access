@@ -59,7 +59,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 ## The loader's cheats
 
 Game 3.4.95041, loader 1.4.1-beta, a single game on a copy of the test character, on 2026-12-30. "Seen" was read back from the game by the mod, in one run unless it says more. "Read" stands in the strings of
-`D2RCore.dll` and was not tried. How to send these is in [testing](testing.md#set-ups-by-the-loader).
+`D2RCore.dll` and was not tried. How to send these is in [set-ups](background/set-ups.md#set-ups-by-the-loader).
 
 - **`ExecuteConsoleCommand` works from an update of ours on the UI thread, without debug mode, with a mod active and with the console window off** (seen). `IsDebugModeEnabled` answered 1 while the plugin was being
   loaded and 0 in every later call.
@@ -301,7 +301,7 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 
 ## Running behind other windows
 
-Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experiment of two and a half minutes, and two runs in [test mode](testing.md#in-the-background).
+Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experiment of two and a half minutes, and two runs in [test mode](background/driving.md).
 
 - **It runs at full speed while the display is on,** 60 updates a second at the title, on the character list and in a level, and a level isn't paused.
 - **<a id="about-7-updates-a-second"></a>With the display switched off it makes about 7,** up to 282 ms apart, often two close together and then a gap. Windows' log of the display (System log, Kernel-Power, event 566) fits every start
@@ -335,7 +335,7 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
 
 ### Several games at once
 
-Seen on 2026-12-31 with 3.4.95041 and loader 1.4.1. [How the tests use it](testing.md#test-copies).
+Seen on 2026-12-31 with 3.4.95041 and loader 1.4.1. [How the tests use it](background/pool.md#test-copies).
 
 - **A second copy of the game starts beside the first** under this loader, without anything done for it. The event by which the game is known to look for other copies was not among the names that the running game holds.
 - **It plays from a folder outside Steam's library** when `steam_appid.txt` and the rest are copied, without the loader's `state.json`, which it does without.
@@ -343,7 +343,7 @@ Seen on 2026-12-31 with 3.4.95041 and loader 1.4.1. [How the tests use it](testi
   and attributes are shared.
 - **368 of the loader's files are read-only,** in `d2rloader\data`, and so are their copies; deleting one fails until that is taken off.
 - **The game runs inside `D2RLoader.exe`** when started that way: that is the path by which Windows knows the program.
-- **Eight at once keep the pace:** 55 to 59 updates a second in each under the cap of 60, with the display off, and about 3 GB of memory each. [What that takes](testing.md#one-pool-of-games).
+- **Eight at once keep the pace:** 55 to 59 updates a second in each under the cap of 60, with the display off, and about 3 GB of memory each. [What that takes](background/pool.md#one-pool-of-games).
 - **The graphics settings are in `Settings.json` under plain names,** and 0 is taken by all of them: `Texture Quality`, `Shadow Quality`, `Character Detail` and so on. `Window Mode` 0 is a window, whose size is `Screen Resolution (Windowed)`, a text like `1280x720`. `Texture Quality` 0 to 3
   made no difference to the card's memory at the main menu (5.6 to 5.8 GB in use by everything), and the loader's log says "quality: Very High" at each.
 

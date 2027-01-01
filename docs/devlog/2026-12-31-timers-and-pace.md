@@ -32,7 +32,7 @@ Turned down: letting every queued line pass. Answers are queued too, and one sai
 The owner wants more scripts not to mean more minutes. A second copy of the game starts without a fight: the known check for other copies was not among the names the running game holds, under this loader. What stood in the way was our runner.
 Two copies played seven scripts each at the same time and all 14 passed. Each had a game folder of its own, with hard links to the large data files, so the owner's installation is not used.
 
-The same day `check --saves` got that as its [default](../testing.md#test-copies). How it works was decided while building it, not by the owner. All 18 scripts passed in 1 min 47 s with four copies, 2 min 14 s with three and 3 min 0 s with two, against 6 min 51 s one at a time. Four is the default; more were not tried.
+The same day `check --saves` got that as its [default](../background/pool.md#test-copies). How it works was decided while building it, not by the owner. All 18 scripts passed in 1 min 47 s with four copies, 2 min 14 s with three and 3 min 0 s with two, against 6 min 51 s one at a time. Four is the default; more were not tried.
 
 - **A queue, not a fixed share.** A copy takes the next script when it is free. Shares worked out beforehand would be wrong as soon as one script fails or a game starts slowly.
 - **Scripts that share a game stay together,** for a start costs more than most scripts.

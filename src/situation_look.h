@@ -10,7 +10,7 @@
 #include <utility>
 
 // What a set-up is judged by, read by the mod's own readers. For test mode alone; UI thread only.
-// docs/testing.md#set-ups
+// docs/background/set-ups.md#set-ups
 namespace D2RAccess::SituationLook {
 // Where the player stands, its life, points and gold, the enemies, what lies on the ground and in the bag, and which
 // ground around is open.
