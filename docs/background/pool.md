@@ -90,6 +90,8 @@ Its guard brings it back there whenever it is given back. The code is `warm.py`.
 the last taken out. What the process holds stays, as between the scripts of one check, but for longer:
 
 - The shared stash. The game reads its file once, so it can't be put back from outside. No script puts anything there; one that does should say `fresh`.
+- The last order that was sent, and when by the game's clock. The same one at the same time in the next game [is left out](../engine-facts.md#an-order-that-is-left-out), so in test mode the mod gives an order of its own first: to walk to where
+  the character stands. The log has it as `[test] the first order of this game`, and a `command 0x03` after it.
 - The mod's settings and the lessons the tutorial has given. A script that changes a setting should say `fresh`.
 - Explored places are kept by the character's name, so none is met again. Their files, the loader's backups and the mod's log grow until the game ends. `logs/<script>.log` has only what came in the check at hand.
 - The owner's settings and the prepared character's are those of the moment the game was started, and the character's is of the moment the script begins.

@@ -254,6 +254,22 @@ MEASURED 2026-12-31 in test games on 3.4.95041, by the mod's log.
   worked 6 times of 6. The screen shows "Press ESC to continue." all the while.
 - An Escape that comes too early leaves no trace but that `MiniMenuPanel` goes. The screen stays, and the key has to be pressed again.
 - Decide by the mode, never by the second: `BodyState::Falls`.
+- Escape on a character that lies dead shuts the screen and sends command `0x3F` in one go (`0xD00B0`). In each update the game opens the screen again for a player who is still dead (`0xD0770`). So if the order is lost the
+  screen comes back at once, and the key has to be pressed again.
+- That order was lost only to the [rule on equal orders](#an-order-that-is-left-out), and only in test games. **A player doesn't meet it:** to rise must be the last thing
+  ordered in one game and the first in the next, at the same time since the start of each, to 40 ms. One step between them prevents it. The belt's key 1 and I before the
+  Escape have nothing to do with it: one death a game, 1 of 70 lost with them and 6 of 70 with no key at all. Of 210 deaths of which several were in one game none was lost. Since the order below, none of 140.
+
+### An order that is left out
+
+READ in `D2RCore.dll` of loader 1.4.1-beta (`0xA55790`, which the game sends all its commands through), and MEASURED 2026-12-31.
+
+- **An order that is the same as the last one sent, byte for byte, and comes at the same time on the game's clock, is not sent.** Nobody is told: the host never sees it, and the SDK's observers have no event for it. Only `0x3A` is always sent,
+  and some forms of `0x38`.
+- The clock is the game's own, in milliseconds and in steps of 40 (`0x8F220`, which reads `+0x0C` of the structure at `0x2A236E0`). It begins anew with each game, **but what was sent last, and when, is kept from one game to the next.**
+- So the first order in a game is lost if it equals the last one of the game before and comes at the same time since the start. Scripts that play the same thing in one loaded game do that. In 70 plays of a script that orders
+  nothing but to rise, the clock was the same as in the game before 3 times, and those 3 were lost; it differed 67 times, and all were sent.
+- In test mode the mod begins each game with an order to walk to where the character stands (`first_order`), so that the last one of the game before is no longer the last.
 
 ## Levels and rooms
 
@@ -402,7 +418,7 @@ Python's `subprocess` drops `lpDesktop` without an error, and the window then op
 - TCP/IP games use local characters. The host's default port is 4000, and a custom `game_port` must match on both sides ([multiplayer](multiplayer.md)). Being client-only, this plugin isn't compared between players.
 - **Server data exists only on the host.** The [server units](history/server-units-re.md) structures (units in distant rooms, kill counters) aren't there for a guest. Those functions haven't been rechecked on 3.4.
 - Read statically on 3.3.93787, unchecked ([server units](history/server-units-re.md)): single player's local game is `0x4062F0(0x4061E0(1))`. A room nobody is in is freed after a while, and its living monsters are kept as saved records, so counting a level's monsters needs both the units of live rooms and those records. Each level has a monster region at `game+0x1D0+level*8` with a spawn count at `+0x2CC` and a kill count at `+0x2D0`; the Den of Evil's counter is their difference. Never call `0x3267C0` to look a level up there: it creates a missing one.
-- SDK network observers: only the host sees client commands, only a client sees server commands. `src/` uses neither.
+- SDK network observers: only the host sees client commands, only a client sees server commands. `src/` uses them in test mode only (`command_log`).
 - Other players' units exist on your client only when near. For party members farther away, read the roster at `0x2A4DB90`. Its position arrives only beyond 50 subtiles, so it is stale when someone is close ([party roster](entity-units-re.md)).
 - How often that position is refreshed for a guest is **unmeasured**. The log's `[known] roster: member ... ms after the last` lines will tell; they are written at most once a second for each member.
 - Trade state is in fixed globals ([trade](trade.md)). The host form's LAN Only box disables its text boxes, by the loader's design.

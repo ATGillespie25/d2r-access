@@ -151,6 +151,8 @@ as the loader would (`InputActions::Fire`) in the next update, and lets go at th
 what a real key does. What it may not do is decided in `test_command`, pure. To tell when the mod is at rest it asks
 `owed_answers`, a table that asks each service whether it is [still owed an answer](background/driving.md#what-settle-waits-for).
 
+`first_order` has the character ordered to where it stands as each game of a test begins, so that no order of the script is [left out](engine-facts.md#an-order-that-is-left-out) as a repeat of the game before.
+
 Two things change the game for a test: `loader_console`, the only caller of the loader's `ExecuteConsoleCommand`, and
 `situation_items`, the only one of `createItem`. Both ask `situation_gate` right before they act. `situation_look` reads back
 what came of it, and `situation_facts`, pure, words it. [What they take](background/set-ups.md#set-ups-by-the-loader).

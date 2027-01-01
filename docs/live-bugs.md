@@ -21,9 +21,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### Checks that sometimes fail, 2026-12-31
 
-- **Escape on the death screen didn't take the player to town,** once, in `situations/06-dead-keys`, 19:29:12. The character had lain dead for seconds (mode 17). The game shut `YouDiedModal` and opened it again 10 ms later, and the log has no
-  `command 0x3F`, which follows in every try that worked. The player hears "You have died. Press ESC to continue. Continue" again and has to press again. The script presses 1 and I before the Escape since that day: with them 1 of 18 tries failed,
-  without them 0 of 12, which doesn't tell whether they matter.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
 ### Found in the background, 2026-12-30

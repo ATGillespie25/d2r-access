@@ -1,6 +1,7 @@
 // Test mode and the seam it answers through (game_window.h), in a process of its own for each: "off" is every player's
 // game, "on" has the variable a runner sets.
 #include "fed_keys.h"
+#include "first_order.h"
 #include "game_window.h"
 #include "settings_file.h"
 #include "stay_behind.h"
@@ -27,6 +28,16 @@ void Keys() {
 	Check(!keys.Down(0) && !keys.Down(-1) && !keys.Down(256), "what is no key is never down");
 	keys.Clear();
 	Check(!keys.Down(VK_SPACE), "all come up together");
+}
+
+void OneFirstOrder() {
+	FirstOrder::Watch watch;
+	Check(!watch.Due(0, true), "no order without a game");
+	Check(!watch.Due(7, false), "nor while the character is not standing in play");
+	Check(watch.Due(7, true) && watch.Due(7, true), "one is due until it was given");
+	watch.Given(7);
+	Check(!watch.Due(7, true), "then no other in this game");
+	Check(!watch.Due(0, true) && watch.Due(9, true), "and one in the next");
 }
 
 // Who has the front when Windows asks whether the game's window may be activated.
@@ -111,6 +122,7 @@ void On() {
 int main(int argc, char** argv) {
 	Keys();
 	WhoMayActivate();
+	OneFirstOrder();
 	Values();
 	if (argc == 2 && std::string(argv[1]) == "on") { Wrong(); On(); }
 	else Off();
