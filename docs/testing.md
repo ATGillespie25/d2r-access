@@ -37,7 +37,7 @@ folder and keep it. `-Jobs 10` caps the compilers when several trees build at on
   file starts gets `CREATE_NO_WINDOW`, which a test checks. On 2026-12-30 the stand-in's console windows moved the owner's focus again and again.
 - **A test that tries to take the focus runs on a [desktop of its own](engine-facts.md#a-desktop-of-its-own)** (`tests/background_front_tests.py`), and the program that tries refuses anywhere else. Such a desktop shows whether the game's own calls activate
   its window. It can't show who is in front, whom Windows chooses or refuses, or Alt+Tab: those are modelled there, and only the real game shows them.
-- A passing suite shows the policy is right, not that a native read matches the live game or that a cue can be understood by ear. Those need a live check.
+- A passing suite shows the policy is right, not that a native read matches the live game or that a cue can be understood by ear. The first is for a [check script](background/check-scripts.md), the second for a live check.
 
 ## Logs
 
@@ -63,9 +63,11 @@ More, one page for each question: [driving the game](background/driving.md), [ma
 
 ## Live check
 
+Only for what is likely to need more work and can't be settled without the owner. Nothing is put on the [list](live-checks.md) because it is new, mended or unheard; what a script could prove goes to the [checks to write](background/checks-to-write.md).
+
 The game's text language is English, and the player uses NVDA and hears with one ear.
 
 1. Build into the real game folder with the game closed.
-2. Write each step as an input followed by the speech or cue expected. Never ask the player to look at the screen.
+2. Say what to do and what would be wrong, in a sentence or two. Never ask the player to look at the screen.
 3. Do not rely on stereo position: anything left and right panning conveys must also be clear in one ear, through speech or a difference in the sound itself.
 4. Confirm the result in the log, and ask the player what they heard. A log line shows that speech or audio was submitted, not that it was audible or useful.
