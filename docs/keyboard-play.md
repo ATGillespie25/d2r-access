@@ -361,7 +361,7 @@ do wins over that. Pads on floor lead out from the waypoint; pads on a shut cell
 - Using a pad and jumping says "Teleported".
 - The reach search goes through pads. A walk to something past them stops at the first pad ("Arrived at Teleport Pad"),
   and F uses it; a walk never uses a pad itself, and the target stays the thing past it.
-- That the game uses an edge pad from the walkway's end is not measured; no use of one is in any log.
+- The game takes the use of an edge pad from the walkway's end: MEASURED 2027-01-01, the one at 25475,5392 from two cells off, out and back.
 
 ### Where a pad leads, said
 
