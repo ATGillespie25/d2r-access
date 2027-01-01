@@ -463,4 +463,5 @@ void SetMercenaryBark(bool on) { g_mercenaryBark = on; }
 bool VoicedDialogue() { return g_voicedDialogue.load(); }
 void SetVoicedDialogue(bool on) { g_voicedDialogue = on; }
 bool Owes() { return g_shopMessage.Waits(MenuActions::LastClick()); }
+bool BesideShop() { return !g_shopMessage.Shown().empty(); }
 }

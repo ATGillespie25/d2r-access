@@ -39,14 +39,25 @@ struct Standing {
 	bool button = false; // on something a click answers with, and not on a text
 	bool frontEnd = false; // no game is under way: no chat for Enter to open, and no point it could spend
 	bool items = false;  // in a panel with places for items, where a click picks things up; another panel beside it is none
+	bool game = false;   // a game is under way and no text is being typed: left to it, Enter opens its chat
+	bool asked = false;  // a townsperson's box stands beside a shop (covered_message.h): the game's Enter answers it
 };
 // On a text the player went to, Enter is the cursor's too and answers with nothing: left to the game it opened the chat
-// from a resistance of the character sheet.
+// from a resistance of the character sheet. So over the bag, the stash and a trade, whatever the cursor is on, and on a
+// text a menu was entered on (the owner, 2026-12-31): with a window open the game gets Enter only on a button nothing
+// has been moved to, and with the cursor nowhere.
 constexpr bool Ours(const Standing& at) {
 	if (at.list) return true;
 	if (at.box) return false;
-	return at.dialog || at.choice || at.onBox || at.sealed || (!at.items && ((at.moved && at.thing) || (at.frontEnd && at.button)));
+	// The cursor stays on the goods under the question before buying, so this is how it is answered.
+	if (at.asked && !at.dialog && !at.choice) return false;
+	return at.dialog || at.choice || at.onBox || at.sealed || (at.moved && at.thing) || (at.frontEnd && at.button)
+		|| (at.game && (at.items || (at.thing && !at.button)));
 }
+
+// Whether a button the cursor is on is one Enter may press. In a panel with places for items only once a key has brought
+// the cursor or turned something there, as nothing else says that the player means it.
+constexpr bool Presses(bool button, bool items, bool moved) { return button && (moved || !items); }
 
 // `left`: a new press that is the game's.
 struct Verdict { bool keep = false, pressed = false, left = false; };

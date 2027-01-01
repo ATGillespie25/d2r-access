@@ -7,6 +7,7 @@
 #include "dialog_answer.h"
 #include "focus_tracker.h"
 #include "game_session.h"
+#include "game_text_reader.h"
 #include "input_direction.h"
 #include "keyboard_service.h"
 #include "loader_notifications.h"
@@ -158,6 +159,8 @@ bool AnswersEnter(bool inBox, bool editing) {
 	// A skill answers from the moment the tree opens.
 	if (!inBox && !editing && MenuParts::AtOnce(At())) return true;
 	const auto* entry = EntryOf(At().widget);
+	const bool game = GameSession::Now().ready && !editing;
+	const auto holdsItems = [](const MenuModel::Entry& one) { return MenuModel::HasItems(one.panel); };
 	return DialogAnswer::Ours({
 		.dialog = !g_dialog.empty(),
 		.choice = entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices,
@@ -168,7 +171,10 @@ bool AnswersEnter(bool inBox, bool editing) {
 		.thing = entry != nullptr,
 		.button = entry && Clickable(*entry),
 		.frontEnd = !GameSession::Now().ready && !editing,
-		.items = entry && MenuModel::HasItems(entry->panel),
+		// With the cursor nowhere as yet, the window is still the bag's.
+		.items = entry ? holdsItems(*entry) : std::ranges::any_of(MenuModel::Entries(), holdsItems),
+		.game = game,
+		.asked = GameTextReader::BesideShop(),
 	});
 }
 
@@ -180,9 +186,11 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	const bool busy = MenuMouse::Busy();
 	if (!busy) Refresh(context, now);
 	const auto* entry = EntryOf(place.widget);
+	// A dialog's buttons and a townsperson's choices are pressed as ever, over a bag or not.
+	const bool items = entry && g_dialog.empty() && GameSession::Now().ready && MenuModel::HasItems(entry->panel);
 	const DialogAnswer::Cursor cursor{
 		.stayed = stayed && place.widget && Menu() == menu && At() == place && !KeyboardService::SettingsOpen(),
-		.button = entry && Clickable(*entry),
+		.button = entry && DialogAnswer::Presses(Clickable(*entry), items, MenuCursorService::Moved()),
 		.box = OnBox(entry),
 		// A part that answers at once says itself why something is off.
 		.enabled = !entry || MenuParts::AtOnce(place) || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),

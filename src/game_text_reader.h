@@ -28,4 +28,6 @@ void SetVoicedDialogue(bool on);
 std::string NameSpeaker(std::string text);
 // A townsperson's box beside the shop may still answer a click.
 bool Owes();
+// Such a box stands, with words said and a row to answer with.
+bool BesideShop();
 }
