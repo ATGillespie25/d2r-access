@@ -33,6 +33,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
+#include "text_field.h"
 #include "trade_service.h"
 #include "ui_text.h"
 #include "ui_notifications.h"
@@ -419,7 +420,7 @@ bool Tick(const D2RL::PluginContext* context) {
 		g_areaReader.Reset();
 		g_area.BannerGone();
 	}
-	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
+	for (const auto& notice : g_notices.Update(notices, now, deliveries, TextField::ReadChat().panel != 0)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
 		// An item put on that can't be was "I can't use this yet" in both voices, over the reason (2026-12-30).

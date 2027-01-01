@@ -1,3 +1,4 @@
+#include "text_field.h"
 #include "game_text_reader.h"
 #include "game_session.h"
 #include "interaction_reader.h"
@@ -128,6 +129,7 @@ std::string ReadName(uintptr_t widget) {
 }
 }
 namespace D2RAccess::FocusTracker { void Reset() {} }
+namespace D2RAccess::TextField { Chat ReadChat() { return {}; } }
 namespace D2RAccess::InteractionReader {
 bool HandlesFocus(NativeUi::Focus current) { return current.widget == 81 || current.widget == 82; }
 bool Tick(const D2RL::PluginContext*, uint64_t, NativeUi::Focus, bool conversation, std::string_view) { ++interactionTicks; return inventoryOwns && !conversation; }

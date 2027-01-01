@@ -14,8 +14,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
-- **The last chat line is said again each time the chat is closed.** Write "hello", send it: "claudetest: hello". Open the chat and press Escape while the line is still on the screen: "claudetest: hello" once more, as often as you do it
-  (every try, 2026-12-31). The list of messages is hidden while the chat is open, and `UiNotifications::Reader` forgets what it no longer sees (READ). A friend's line should do the same.
 - **What came of Shift+A or Ctrl+A on a worn item comes second:** "Left weapon slot. Empty", then "Unequipped: Damaged Buckler, Inventory" or "To the personal stash, Damaged Buckler". From the bag the outcome leads, as it should. Every try, 2026-12-31;
   `14-equip-with-shift` and `26-stash-moves` take either order until it is mended.
 - **The box for dropping gold is named again after the first digit:** "2", and at once over it "Drop Gold, text field, 2". The digits after the first are said alone. Every try, 2026-12-31.

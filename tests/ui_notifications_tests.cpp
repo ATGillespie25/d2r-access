@@ -34,6 +34,10 @@ int main() {
 	Check(reader.Update(messages, 80) == messages, "stable notification is delivered");
 	Check(reader.Update(messages, 400).empty(), "persistent notification remains silent");
 	Check(reader.Repeat() == warning, "current notification can be repeated");
+	(void)reader.Update({}, 420, {}, true);
+	(void)reader.Update(messages, 440);
+	Check(reader.Update(messages, 520).empty(), "a line hidden for a while, as under the chat, is not news again");
+	Check(reader.Repeat() == warning, "and can still be repeated");
 	messages.push_back("A second message");
 	(void)reader.Update(messages, 500);
 	Check(reader.Update(messages, 580) == std::vector<std::string>{"A second message"}, "only newly added text is read");

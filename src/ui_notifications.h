@@ -11,7 +11,10 @@ std::vector<Delivery> Deliveries(const UiText::Snapshot& snapshot);
 
 class Reader {
 public:
-	std::vector<std::string> Update(const std::vector<std::string>& visible, uint64_t now, const std::vector<Delivery>& deliveries = {});
+	// `hidden`: the game hides its list of messages, as while the chat is open. What is missing then has not gone, and
+	// is no news when the list is back.
+	std::vector<std::string> Update(const std::vector<std::string>& visible, uint64_t now, const std::vector<Delivery>& deliveries = {},
+		bool hidden = false);
 	void Reset();
 	const std::string& Repeat() const { return last_; }
 private:
