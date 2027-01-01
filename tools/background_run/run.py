@@ -256,13 +256,14 @@ def restore(home):
     ours = lock.Lock(home, guard.LOCK)
     ours.take()
     try:
-        _restore(session, home, say)
+        put_back(session, home, say)
     finally:
         ours.close()
     print('\n'.join(said_by_guard(home)))
 
 
-def _restore(session, home, say):
+def put_back(session, home, say):
+    """What a guard that was ended has left. Only with the guard's lock, and in a thread that has no window yet."""
     if session.desktop:  # its windows can only be asked from there; if it is gone, so are they
         own_desktop.join(session.desktop)
     mute, own = audio.Mute(), guard.Guard(session, home, say)

@@ -43,7 +43,8 @@ neither has logged anything for a minute, which is the only wait, as nothing sig
 ## What it makes and puts back
 
 A process of its own, the guard, does all that changes something and undoes it, also when the runner or its terminal is gone. It writes each thing down before doing it, in
-`%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest.
+`%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest. For a
+test copy the [next check](pool.md#test-copies) does it itself.
 
 - A `-mod` folder, `d2ra-test`, or `d2ra-test-<n>` in a test copy, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
   VSync is switched off in the first copy, against [the slow pace](../engine-facts.md#about-7-updates-a-second), and the frame cap set to 60, the pace of play. The window and the graphics are [the smallest that work](pool.md#one-pool-of-games). All 18 scripts took 6 min 51 s with it, one game at a time, and 26 min 22 s before (2026-12-31).

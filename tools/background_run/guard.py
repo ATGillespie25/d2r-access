@@ -245,8 +245,9 @@ def main():
     desktop.real_pixels()
     # A program that fails must not show Windows' box about it over the owner's work.
     ctypes.WinDLL('kernel32').SetErrorMode(0x1 | 0x2)
-    say, lock, session = Say(home), Lock(home, LOCK), run.load(home)
-    if not lock.take() or not session:
+    say, lock = Say(home), Lock(home, LOCK)
+    # Read only with the lock: before it, a check may still be putting back what we were to run.
+    if not lock.take() or not (session := run.load(home)):
         return
     try:
         Guard(session, home, say).go(characters)

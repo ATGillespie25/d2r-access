@@ -326,7 +326,7 @@ def play_in_copies(paths, home, saves=None, characters=None, game=None, build=No
     home.mkdir(parents=True, exist_ok=True)
     if guard.alive(home):
         raise run.Refused('a run is under way; "run.py stop" ends it, or leave --saves away to check in it')
-    jobs, share = jobs_for(found(paths), known_times(home)), pool.Pool(home, games)
+    jobs, share = jobs_for(found(paths), known_times(home)), pool.Pool(home, games, note)
     logs = home / 'logs' / re.sub(r'[^\w.-]', '_', Path(caller).name)
     logs.mkdir(parents=True, exist_ok=True)
 
@@ -380,7 +380,7 @@ def _play_in_installation(jobs, home, game, sharing, folder, out, note, desktop_
 def warm_up(number, home, build=None, until=None, characters=run.CHARACTERS, out=print, root=run.COPIES, make_session=run.Session, games=None, caller=CALLER):
     """Sees to it that `number` games are loaded with this build, and returns while they load. It takes nothing that a check
     is waiting for."""
-    share = pool.Pool(home, games)
+    share = pool.Pool(home, games, out)
     if not 1 <= number <= share.games:
         raise run.Refused(f'1 to {share.games} games can be loaded; "run.py stop --all" ends them')
     until = until or warm.tie()
@@ -395,7 +395,12 @@ def warm_up(number, home, build=None, until=None, characters=run.CHARACTERS, out
     with share.join(caller, (installed, build), build, until) as place:
         shop = Workshop(home, root, installed, build, place, make_session, lambda name: run.character_folder(name, characters), out)
         shop.tie = until
-        while (missing := number - place.fitting()) > 0 and not place.stopped() and (turn := place.ask(lambda loaded: (0, missing))):
+        while (missing := number - place.fitting()) > 0 and not place.stopped():
+            if not (turn := place.ask(lambda loaded: (0, missing))):
+                if not any(thread.is_alive() for thread in share.healing):  # no copy is on its way back
+                    break
+                time.sleep(runner.LOOK_SECONDS)
+                continue
             try:
                 shop.make_ready(turn.copy)
                 shop.kept(turn.copy, first).launch(out)

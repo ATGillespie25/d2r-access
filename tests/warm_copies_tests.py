@@ -475,10 +475,45 @@ case.check({endless!r}, {endless!r})
             desktop.terminate(pid)
         self.gone(1, 2)
         self.assertEqual(self.said_of(runner.status)[-1], 'An earlier run was not put back: Copy 1, Copy 2.')
-        with self.assertRaisesRegex(run.Refused, 'copies 1 and 2 are out of use until "run.py restore"'):
-            self.warm()
         restorer = self.helper(f'import sys; from pathlib import Path; sys.path.insert(0, {str(Path(runner.__file__).parent)!r}); import run; run.restore_all(Path({str(self.home)!r}))')
         restorer.wait()
+        self.assertAllPutBack()
+
+    def test_a_check_puts_back_what_guards_that_were_killed_have_left(self):
+        self.warm()
+        self.at_rest(1, 2)
+        for pid, parent, name in desktop.processes():
+            if parent == os.getpid() and name.lower().startswith('pythonw'):
+                desktop.terminate(pid)
+        self.gone(1, 2)
+        self.assertTrue(self.check(ACT, ACT), self.out)
+        self.assertEqual(len([line for line in self.notes if 'it is being put back' in line]), 2, self.notes)
+        self.assertEqual([line for line in self.said_of(runner.stop_checks) if 'PROBLEM' in line], [])
+        self.assertAllPutBack()
+
+    def test_a_check_ended_between_writing_the_run_down_and_its_guard_coming_up(self):
+        code = f'''
+import sys, time
+sys.argv[1:] = [{str(base.STAND_IN)!r}]
+sys.path.insert(0, {str(Path(__file__).parent)!r})
+import warm_copies_tests as tests
+from pathlib import Path
+case = tests.EndTests()
+case.game, case.saves, case.home, case.name, case.broken = Path({str(self.game)!r}), Path({str(self.saves)!r}), Path({str(self.home)!r}), {self.name!r}, ()
+case.root_of_copies, case.stage, tests.copies.LINKED_FROM, tests.warm.tie = case.home / 'lanes', case.home / 'stage', 100, lambda: {self.host.pid}
+tests.runner.launch_guard = lambda *given: time.sleep(600)
+case.check({ACT!r}, games=1)
+'''
+        killed = self.helper(code)
+        while not run.load(self.own(1)):
+            self.assertIsNone(killed.poll())
+            time.sleep(0.05)
+        killed.kill()
+        killed.wait()
+        self.assertEqual(self.said_of(runner.status)[-1], 'An earlier run was not put back: Copy 1.')
+        self.assertTrue(self.check(ACT, games=1), self.out)
+        self.assertIn('Copy 1 was left by a run that was cut off; it is being put back.', self.notes)
+        self.said_of(runner.stop_checks)
         self.assertAllPutBack()
 
     def test_no_character_or_nobody_to_end_with(self):

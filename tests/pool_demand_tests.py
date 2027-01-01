@@ -10,6 +10,7 @@ from pathlib import Path
 import random
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -338,6 +339,73 @@ class TrimTests(unittest.TestCase):
         run.forget(self.own(1))  # the last thing its guard does
         with self.share.table() as table:
             self.assertIn(1, self.share.survey(table)[0], 'free once its game has gone')
+
+
+class HealTests(unittest.TestCase):
+    """Copies whose run was left behind. The putting back itself is made up here; warm_copies_tests.py does it for real."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.own = runner.copy_home(self.home, 1)
+        self.own.mkdir()
+        run.save(run.Session(game=str(self.home), copy=1), self.own)
+        self.calls, self.may_end, self.said = [], threading.Event(), []
+        self.addCleanup(self.may_end.set)
+        self.fails = False
+        patch = mock.patch.object(runner, 'put_back', self.put_back)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def put_back(self, session, home, say):
+        self.calls.append(session.copy)
+        self.may_end.wait()
+        if self.fails:
+            raise OSError('no')
+        run.forget(home)
+
+    def place(self):
+        share = pool.Pool(self.home, 1, self.said.append)
+        place = share.join('w')
+        self.addCleanup(place.leave)
+        return share, place
+
+    def ask(self, place):
+        return place.ask(lambda loaded: (0, 1))
+
+    def over(self, *shares):
+        self.may_end.set()
+        for share in shares:
+            for thread in share.healing:
+                thread.join()
+
+    def test_one_of_two_puts_it_back_and_neither_waits(self):
+        (first, one), (second, two) = self.place(), self.place()
+        self.assertIsNone(self.ask(one))
+        self.assertIsNone(self.ask(two))  # the other is at it, and this returns all the same
+        self.assertIsNone(self.ask(one))
+        self.assertEqual((one.broken, two.broken), ([], []), 'no reason to give up')
+        with second.table() as table:
+            self.assertEqual(second.survey(table)[:3], ([], {}, False), 'nobody takes it meanwhile')
+        self.over(first, second)
+        self.assertEqual(self.calls, [1])
+        self.assertEqual(self.ask(one).copy, 1, "the one that came first")
+
+    def test_one_that_can_not_be_put_back_is_left_out(self):
+        self.fails = True
+        share, place = self.place()
+        self.ask(place)
+        self.over(share)
+        self.assertIsNone(self.ask(place))
+        self.assertEqual((place.broken, self.calls), ([1], [1]), 'and it is not tried again')
+        self.assertIn('could not be put back', self.said[-1])
+
+    def test_the_owners_installation_is_never_touched(self):
+        run.forget(self.own)
+        run.save(run.Session(game=str(self.home)), self.home)
+        _, place = self.place()
+        self.assertEqual(self.ask(place).copy, 1)
+        self.assertEqual(self.calls, [])
 
 
 class OlderToolsTests(unittest.TestCase):

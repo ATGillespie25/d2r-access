@@ -7,6 +7,9 @@ its process lives, so Windows says who is still there.
 
 **Why it can't lock up:** whoever holds a game gives it back after one script and waits for nobody meanwhile, so every wait
 ends when a script does. The table's lock is let go before anything is waited for.
+
+A copy whose guard was ended is put back by the check that finds it, in a thread of its own. It holds the guard's lock for
+that, so that only one does it, and the others, older versions of this tool too, see a copy whose game is ending.
 """
 import contextlib
 from dataclasses import dataclass
@@ -15,6 +18,8 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import sys
+import threading
 import time
 
 import copies
@@ -22,6 +27,7 @@ import desktop
 import guard
 from lock import held, Lock, patiently
 import run as runner
+import session as run
 import turns
 import warm
 
@@ -58,8 +64,9 @@ class Turn:
 
 
 class Pool:
-    def __init__(self, home, games=None):
-        self.home, self.games = Path(home), games or GAMES
+    def __init__(self, home, games=None, say=lambda line: print(line, file=sys.stderr, flush=True)):
+        self.home, self.games, self.say = Path(home), games or GAMES, say
+        self.healing, self.beyond_us = [], set()  # threads that put copies back, and the copies where that failed
         self.folder = self.home / FOLDER
         self.ended = []  # the copies whose games we have told to end, as the last in line
 
@@ -121,6 +128,44 @@ class Pool:
                 continue
             free.append(copy)
         return free, loaded, quiet, broken
+
+    def heal(self, copy):
+        """Begins to put back what a run left in this test copy whose guard is gone, and doesn't wait for it. Only with the
+        table's lock. Whether it is seen to, by us or by another."""
+        own = runner.copy_home(self.home, copy)
+        if copy in self.beyond_us:
+            return False
+        ours = Lock(own, guard.LOCK)
+        if not ours.take():
+            ours.close()
+            return True
+        (own / 'stop').write_text('')  # with the lock and this, all take it for a game that is ending
+        self.healing.append(threading.Thread(target=self._put_back, args=(copy, own, ours), name=f'putting back copy {copy}'))
+        self.healing[-1].start()
+        return True
+
+    def _put_back(self, copy, own, lock):
+        """As "run.py restore" does. In a thread of its own, for it joins the run's desktop."""
+        try:
+            session = run.load(own)
+            if not session:
+                return
+            running = desktop.programs(session.names)
+            if session.owners(running):
+                raise run.Refused('the owner\'s game is running')
+            self.say(f'Copy {copy} was left by a run that was cut off; it is being put back.')
+            told = len(runner.said_by_guard(own))
+            runner.put_back(session, own, guard.Say(own))
+            for line in runner.said_by_guard(own)[told:]:
+                if 'CHANGED' in line or 'PROBLEM' in line:
+                    self.say(f'Copy {copy}: {line}')
+            if run.load(own):
+                raise run.Refused('not all of it could be put back')
+        except Exception as problem:  # whatever it is, the check goes on without this copy
+            self.beyond_us.add(copy)
+            self.say(f'Copy {copy} could not be put back and is left out: {problem}. "run.py restore" is for a person to try.')
+        finally:
+            lock.close()
 
     def trim(self, table):
         """Tells the loaded games beyond KEEP_LOADED to end, the least recently used first, and none that "run.py warm" asked
@@ -198,7 +243,8 @@ class Place:
     def _survey(self, table, me, wish):
         """Writes down what we wish for, as the copies are now. `wish` gives (scripts, starts), as in turns.Asker, from the
         number of loaded games with our build that we could have."""
-        free, loaded, quiet, self.broken = self.pool.survey(table)
+        free, loaded, quiet, broken = self.pool.survey(table)
+        self.broken = [copy for copy in broken if not self.pool.heal(copy)]
         self._wish(me, *wish(sum(bool(self.build) and loaded.get(copy) == self.build for copy in free if copy not in me.avoids)))
         return free, loaded, quiet
 

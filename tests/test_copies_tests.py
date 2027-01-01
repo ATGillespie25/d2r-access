@@ -465,8 +465,6 @@ tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, charact
         self.assertEqual(self.said_of(runner.status)[-1], 'An earlier run was not put back: Copy 1, Copy 2.')
         with self.assertRaisesRegex(run.Refused, 'restore'):
             runner.stop_checks(self.home)
-        self.assertFalse(self.play(ACT))
-        self.assertEqual(self.out[1], 'not run 0: no copy was left to play it: copies 1 and 2 are out of use until "run.py restore"')
         restorer = self.helper(f'import sys; from pathlib import Path; sys.path.insert(0, {str(Path(runner.__file__).parent)!r}); import run; run.restore_all(Path({str(self.home)!r}))',
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(restorer.stdout.close)
