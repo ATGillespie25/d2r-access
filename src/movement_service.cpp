@@ -536,6 +536,7 @@ LookDue::Facts FactsNow(uint64_t now, bool waits) {
 }
 
 bool Due(uint64_t now, bool early) {
+	if (g_walk.TakeRerouted()) g_look.Ask(); // nothing else changes as the character stands blocked
 	if (g_mode == Mode::Idle || !g_look.Due(FactsNow(now, early))) return false;
 	const auto& body = BodyState::Now();
 	// The death screen speaks for a player who died on the way.

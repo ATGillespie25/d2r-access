@@ -8,7 +8,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **After "Blocked, going round" the character stands for up to 235 ms** before the first step of the new way, which waits for the next look (`measure/16-step-off`, 2026-12-31). A look due straight after `Reroute` should mend it. Low.
 - What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed.
 
 ### In menus and windows

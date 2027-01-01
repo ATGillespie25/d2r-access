@@ -752,6 +752,20 @@ void GroundTheGameRefuses() {
 		Tap();
 		Check(RunOut(6000) && strikes.size() == 1 && Times(round) == 1, "the next fight knows of it from the start");
 	}
+	// The first step of the new way is ordered in the next update, whatever the pace, and not when a look comes round anyway.
+	for (const uint64_t each : {7, 16, 33}) {
+		NewGame();
+		SetPace(each);
+		AddFoe(1, "Fallen", {14, 0}, 50);
+		Fence(6, 0, 6, 0, Refusing);
+		Press();
+		for (const uint64_t until = now + 6000; now < until && !Times(round);) Update();
+		Check(Times(round) == 1, "fixture: the way is refused");
+		const int before = orders;
+		Update();
+		Check(orders == before + 1, "the character does not stand about before the first step of the new way");
+	}
+	SetPace(25);
 	// The enemy stands on refused ground itself: that is no reason not to go at it.
 	NewGame();
 	AddFoe(1, "Fallen", {14, 0}, 50);

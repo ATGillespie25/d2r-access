@@ -22,4 +22,7 @@ The same order ending short on the same cell twice in one walk, with the way no 
 
 ## Left
 
-What shuts the way in the Blood Moor is not known: the cells on the line read as open. A circle whose orders are all reached is still ended by time. A new plan after "Blocked, going round" gets its first order about 200 ms later.
+What shuts the way in the Blood Moor is not known: the cells on the line read as open. A circle whose orders are all reached is still ended by time.
+
+A new plan after "Blocked, going round" got its first order about 200 ms later, since a standing character gives no reason to look. Now the plan itself is one,
+and the order comes in the next update. Measured with `measure/16-step-off`, not played by the owner.
