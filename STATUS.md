@@ -30,4 +30,4 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
   what it scanned.
 - **One ear:** the sounds don't serve it yet. Left and right are carried by pan alone.
 - **After a game patch** walking and combat can be off until their fingerprints are renewed; the title screen says what is.
-- **Installed in the owner's game (2026-12-31):** b21a1c4a. Backups: `d2r-access-backup` in their user folder.
+- **Installed in the owner's game (2027-01-01):** ec5989f8. Backups: `d2r-access-backup` in their user folder.
