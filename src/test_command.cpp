@@ -28,8 +28,8 @@ constexpr Key Keys[] = {{"space", VK_SPACE, false, true}, {"enter", VK_RETURN, f
 	// menu only: the character screen, the quest log, the help. Left out on purpose: P, the
 	// party, and M, its messages, which are about other people; F4, which with Alt ends the game.
 	{"1", '1'}, {"2", '2'}, {"3", '3'}, {"4", '4'}, {"i", 'I'}, {"b", 'B'}, {"t", 'T'}, {"o", 'O'}, {"c", 'C'}, {"q", 'Q'}, {"h", 'H'},
-	// They change a text or go about in it. Delete on a character would ask whether to delete it.
-	{"backspace", VK_BACK, false, false, Key::Use::Text}, {"delete", VK_DELETE, true, false, Key::Use::Text},
+	// They change a text or go about in it. Delete on a character asks whether to delete it.
+	{"backspace", VK_BACK, false, false, Key::Use::Text}, {"delete", VK_DELETE, true, false, Key::Use::TextOrRow},
 	{"home", VK_HOME, true, false, Key::Use::Text}, {"end", VK_END, true, false, Key::Use::Text},
 	{"shift", VK_SHIFT, false, false, Key::Use::Modifier}, {"ctrl", VK_CONTROL, false, false, Key::Use::Modifier},
 	{"alt", VK_MENU, false, false, Key::Use::Modifier}};
@@ -145,8 +145,8 @@ Others Near(std::span<const std::string> openPanels, std::string_view focus, std
 	return open ? Others::Open : chat ? Others::OwnChat : focus == MultiplayerButton || cursor == MultiplayerButton ? Others::Button : Others::None;
 }
 
-bool MayPress(Others others, const Key& key, bool text) {
-	if (key.use == Key::Use::Text && !text) return false;
+bool MayPress(Others others, const Key& key, bool text, bool row) {
+	if ((key.use == Key::Use::Text || key.use == Key::Use::TextOrRow) && !text && !(row && key.use == Key::Use::TextOrRow)) return false;
 	return others == Others::None || others == Others::OwnChat || (others == Others::Button ? !key.presses : key.code == VK_ESCAPE);
 }
 

@@ -74,7 +74,7 @@ This table lists what each line did. The short of it: everything a first set of 
 | `cheat sethealth 20`, `heal` | life 93 to 20, and back to full; the low-life warning came by itself | seen |
 | `cheat setmana 5` | mana 5, a little later; this character's mana drains by itself | seen |
 | `cheat skillpoints 1` | one more to spend | seen |
-| `cheat stat gold,500` and `stat statpts,9` | sets the value, with a comma | seen |
+| `cheat stat gold,500` and `stat statpts,9` | sets the value, with a comma; of `gold,90` the game showed 180, so sums below 256 are left alone | seen |
 | `cheat gold 500` | adds to it | seen |
 | `cheat level 6` | level, points, life and mana as by play, and the mod says so | seen |
 | `cheat waypoints` | the waypoint's list has the others of the act | seen |

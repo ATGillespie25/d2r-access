@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <mutex>
+#include <vector>
 
 namespace D2RAccess::SituationItems {
 namespace {
@@ -21,6 +22,7 @@ struct Request {
 	uint64_t session = 0;
 	D2RL::PlayerHandle player = D2RL::InvalidPlayerHandle;
 	TestCommand::Item item;
+	bool empties = false; // the bag, instead of making `item`
 	std::optional<Outcome> outcome;
 };
 std::mutex g_mutex; // the game's thread answers
@@ -46,11 +48,32 @@ ItemCreateSpec SpecOf(const TestCommand::Item& item) {
 	spec.itemSeed = ItemSeed;
 	spec.quantity = DefaultValue;
 	spec.durability = DefaultValue;
-	spec.stateFlags = ItemStateIdentified;
+	spec.stateFlags = item.identified ? ItemStateIdentified : 0;
 	spec.destination.structSize = sizeof(spec.destination);
 	spec.destination.container = ItemContainer::Inventory;
 	spec.destination.placement = Placement::Automatic;
 	return spec;
+}
+
+auto __cdecl Collect(const D2RL::PluginContext*, const ItemInfo* info, void* handles) noexcept -> D2RL::Inventory::IterationAction {
+	try {
+		if (info && info->structSize >= ItemInfoRequiredSize && info->container == ItemContainer::Inventory)
+			static_cast<std::vector<D2RL::ItemHandle>*>(handles)->push_back(info->handle);
+		return D2RL::Inventory::IterationAction::Continue;
+	} catch (...) { return D2RL::Inventory::IterationAction::Stop; }
+}
+
+Outcome Empty(const D2RL::PluginContext* context, const D2RL::ItemService& items, D2RL::PlayerHandle player) {
+	const D2RL::InventoryService* inventory = nullptr;
+	if (context->QueryService(&inventory) != D2RL::ServiceQueryResult::Success || !D2RL::HasInventoryServiceField(inventory, D2RL::InventoryServiceRequiredSize)
+		|| !inventory->forEachInventoryItem || !items.destroyItem) return {false, "the loader can't remove items"};
+	const D2RL::Inventory::ItemFilter filter{.structSize = sizeof(filter), .flags = 0, .containerMask = ContainerBit(ItemContainer::Inventory), .reserved = 0};
+	std::vector<D2RL::ItemHandle> handles;
+	if (const auto result = inventory->forEachInventoryItem(context, player, &filter, Collect, &handles); result != D2RL::Inventory::Result::Success)
+		return {false, "the bag can't be read"};
+	for (const auto handle : handles) if (const auto result = items.destroyItem(context, player, handle, SocketedItemPolicy::DestroyContents); result != Result::Success)
+		return {false, "destroyItem answered " + std::to_string(static_cast<unsigned>(result))};
+	return {true, std::to_string(handles.size()) + " items removed"};
 }
 
 Outcome Make(const D2RL::PluginContext* context, const Request& request) {
@@ -58,6 +81,7 @@ Outcome Make(const D2RL::PluginContext* context, const Request& request) {
 	if (const char* why = SituationGate::Refusal(context)) return {false, why};
 	if (context->QueryService(&items) != D2RL::ServiceQueryResult::Success || !D2RL::HasItemServiceField(items, D2RL::ItemServiceRequiredSize)
 		|| !items->createItem || !items->getItemInfo) return {false, "the loader has no item service"};
+	if (request.empties) return Empty(context, *items, request.player);
 	D2RL::ItemHandle handle{};
 	char text[160]{};
 	const auto spec = SpecOf(request.item);
@@ -93,9 +117,8 @@ void __cdecl OnGameThread(const D2RL::PluginContext* context, void* number) noex
 		if (g_request.number == mine) g_request.outcome.emplace();
 	}
 }
-}
 
-const char* Ask(const D2RL::PluginContext* context, const TestCommand::Item& item) {
+const char* Send(const D2RL::PluginContext* context, Request request) {
 	if (const char* why = SituationGate::Refusal(context)) return why;
 	const auto now = GameSession::Now();
 	if (!now.ready) return "no game is being played";
@@ -104,7 +127,8 @@ const char* Ask(const D2RL::PluginContext* context, const TestCommand::Item& ite
 	if (context->QueryService(&inventory) != D2RL::ServiceQueryResult::Success || !D2RL::HasInventoryServiceField(inventory, D2RL::InventoryServiceRequiredSize)
 		|| !inventory->getLocalPlayer || context->QueryService(&threads) != D2RL::ServiceQueryResult::Success
 		|| !D2RL::HasThreadServiceField(threads, D2RL::ThreadServiceRequiredSize)) return "the loader lacks a service for it";
-	Request request{.number = ++g_last, .session = now.session, .item = item};
+	request.number = ++g_last;
+	request.session = now.session;
 	if (inventory->getLocalPlayer(context, &request.player) != D2RL::Inventory::Result::Success || request.player == D2RL::InvalidPlayerHandle)
 		return "the loader does not know the player";
 	{
@@ -115,6 +139,10 @@ const char* Ask(const D2RL::PluginContext* context, const TestCommand::Item& ite
 	Forget();
 	return "the game does not run on this computer";
 }
+}
+
+const char* Ask(const D2RL::PluginContext* context, const TestCommand::Item& item) { return Send(context, {.item = item}); }
+const char* AskEmpty(const D2RL::PluginContext* context) { return Send(context, {.empties = true}); }
 
 std::optional<Outcome> Take() {
 	std::lock_guard lock(g_mutex);

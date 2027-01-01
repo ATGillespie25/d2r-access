@@ -50,6 +50,7 @@ struct Item {
 	enum class Quality : uint8_t { Normal, Magic, Rare, Unique };
 	Quality quality = Quality::Normal;
 	std::array<char, 4> code{}; // filled up with spaces, as in the game's tables
+	bool identified = true; // a set-up may ask for one that is not
 	bool operator==(const Item&) const = default;
 };
 std::optional<Item> ParseItem(std::string_view text);
@@ -62,7 +63,8 @@ std::optional<int> Distance(std::string_view text);
 
 // The keys that Press and Hold take. An action of the mod has none of these names (tests/test_command_tests.cpp).
 struct Key {
-	enum class Use : uint8_t { Any, Text, Modifier }; // Text: only where a text has the keys. Modifier: only held
+	// Text: only where a text has the keys. TextOrRow: also on a character of the main menu's list. Modifier: only held
+	enum class Use : uint8_t { Any, Text, TextOrRow, Modifier };
 	std::string_view name;
 	int code = 0;
 	bool extended = false; // the arrows of the main block, not those of the number pad
@@ -80,8 +82,8 @@ enum class Others : uint8_t { None, Button, OwnChat, Open };
 Others Near(std::span<const std::string> openPanels, std::string_view focus, std::string_view cursor, bool alone);
 // Over an open one only Escape, which shuts it. On the button, what moves or reads and nothing else: an action not
 // known to do only that is refused. In the chat the loader calls no action. `text`: a box of text or the chat has the
-// keys, or the cursor is on such a box.
-bool MayPress(Others others, const Key& key, bool text);
+// keys, or the cursor is on such a box. `row`: the cursor is on a character that is the test's.
+bool MayPress(Others others, const Key& key, bool text, bool row = false);
 bool MayDo(Others others, std::string_view action);
 bool MayType(Others others, bool text);
 }

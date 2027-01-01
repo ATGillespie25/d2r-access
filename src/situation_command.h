@@ -15,10 +15,10 @@
 // loader's console, and whether the game then shows it. Pure; unit-tested (tests/situation_command_tests.cpp).
 // docs/background/set-ups.md#set-ups
 namespace D2RAccess::SituationCommand {
-enum class Kind : uint8_t { Place, Clear, Monster, ItemGround, ItemBag, BagFull, Life, SkillPoints, Dead };
+enum class Kind : uint8_t { Place, Clear, Monster, ItemGround, ItemBag, BagFull, BagEmpty, Life, SkillPoints, Gold, Rank, Dead };
 
 // What a parameter is, so that a menu can offer its values.
-enum class Parameter : uint8_t { None, Level, Monster, Item, Count, Direction, Distance, Percent, Points };
+enum class Parameter : uint8_t { None, Level, Monster, Item, Count, Direction, Distance, Percent, Points, Amount, Rank };
 struct Row {
 	Kind kind;
 	std::string_view name; // the first word of its text
@@ -32,16 +32,17 @@ enum class Way : uint8_t { Up, UpRight, Right, DownRight, Down, DownLeft, Left, 
 struct Setup {
 	Kind kind = Kind::Clear;
 	std::string name; // Place: the level's slug or id. Monster: its MonStats id. Items: the game's code.
-	int number = 0;   // Monster: groups. Life: percent. SkillPoints: how many more.
+	int number = 0;   // Monster: groups. Life: percent. SkillPoints: how many more. Gold: what is carried. Rank: the character's level.
 	Way way = Way::Up;
 	int distance = 0; // subtiles
 	bool still = false;
 	std::optional<std::pair<int, int>> at; // Place: the subtile to stand on
 	TestCommand::Item::Quality quality = TestCommand::Item::Quality::Normal;
+	bool identified = true;
 	bool operator==(const Setup&) const = default;
 };
 // "place <level> [x,y]", "clear", "monster <id> [groups] <direction> <n> [still]", "item <code> ground",
-// "item <code> [quality] bag", "bag full [code]", "life <percent>", "skill-points <n>", "dead".
+// "item <code> [quality [unidentified]] bag", "bag full [code]", "bag empty", "life <percent>", "skill-points <n>", "gold <n>", "character-level <n>", "dead".
 std::optional<Setup> Parse(std::string_view text);
 
 // The level's name as a set-up spells it: lower case, what is no letter or digit as one "-".

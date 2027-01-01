@@ -13,6 +13,7 @@
 #include "menu_mouse.h"
 #include "movement_service.h"
 #include "owed_answers.h"
+#include "native_list_rows.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "news.h"
@@ -146,6 +147,7 @@ namespace MenuCursorService { const MenuCursor::Place& At() { static MenuCursor:
 namespace MenuMouse { bool Busy() { return false; } }
 namespace MovementService { bool Underway() { return g_walking; } }
 namespace NativeUi { Type Classify(uintptr_t) { return {.kind = g_cursor == "Name" ? UiText::Kind::TextInput : UiText::Kind::Other}; } Focus CurrentFocus() { return {1, g_focus.empty() ? 0u : 2u}; } }
+namespace NativeListRows { bool TwoClicks(uintptr_t) { return g_cursor == "ListItem0"; } }
 namespace NativeWidgets { std::string ReadName(uintptr_t widget) { return widget == 3 ? g_cursor : g_focus; } }
 namespace News { void Note(Fact) {} }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_panels; } bool IsOpen(std::string_view) { return false; } }
@@ -173,7 +175,7 @@ const D2RL::InputService input{D2RL::InputServiceSize, D2RL::InputService::AbiVe
 
 void Error(const D2RL::PluginContext*, const char* text) noexcept { g_log.emplace_back(text); }
 const D2RL::PluginApi api{.apiSize = D2RL::PluginApiSize, .logInfo = Error, .logWarn = Error, .logError = Error};
-const D2RL::PluginContext context{.contextSize = sizeof(D2RL::PluginContext), .api = &api};
+D2RL::PluginContext context{.contextSize = sizeof(D2RL::PluginContext), .api = &api};
 
 struct Call { std::string id; ActionEventKind kind; bool keyDown, controlDown; };
 std::vector<Call> g_calls;
@@ -332,6 +334,17 @@ void Keys(Runner& runner, HWND window) {
 	Check(runner.Ask("press backspace").ends_with(" done"), "a text can be changed");
 	g_cursor.clear();
 	Check(runner.Ask("press delete").find("no text has the keys") != std::string::npos, "and only a text");
+	g_cursor = "ListItem0";
+	context.activeMod = "another";
+	Check(runner.Ask("press delete").find("refused") != std::string::npos, "nor a character, when the loader runs another mod than the test's");
+	g_panels = {"MainMenuPanel", "DeleteCharacterModal"};
+	Check(runner.Ask("press enter").find("refused") != std::string::npos && runner.Ask("hold skill-four").find("refused") != std::string::npos, "and no deletion is agreed to there");
+	context.activeMod = "d2ra-test";
+	Check(runner.Ask("press enter").ends_with(" done"), "with the test's own it is");
+	g_panels.clear();
+	Check(runner.Ask("press delete").ends_with(" done") && runner.Ask("press backspace").find("refused") != std::string::npos, "and the test's character can be asked about");
+	context.activeMod = nullptr;
+	g_cursor.clear();
 	(void)Taken(window);
 
 	g_panels = {"HUDPanel", "ChatPanel"};

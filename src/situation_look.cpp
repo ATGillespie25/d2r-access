@@ -118,7 +118,7 @@ std::string Words(const D2RL::PluginContext* context) {
 	if (facts.life && facts.life->most > 0) life = facts.life->now * 100 / facts.life->most;
 	if (facts.mode) dead = BodyState::BodyOf(static_cast<uint32_t>(*facts.mode)) == BodyState::Body::Down ? 1 : 0;
 	return said("level", facts.level) + said("life", life) + said("enemies", seen(facts.enemies)) + said("loot", seen(facts.ground))
-		+ said("dead", dead) + said("skill-points", facts.skills);
+		+ said("dead", dead) + said("skill-points", facts.skills) + said("gold", facts.gold);
 }
 
 bool Playing() { return KeyboardService::Playing() && !PlayScreen::Loading(); }

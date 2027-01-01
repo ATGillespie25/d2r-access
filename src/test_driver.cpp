@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "binding_store.h"
+#include "delete_countdown.h"
 #include "game_window.h"
 #include "held_key_watch.h"
 #include "body_state.h"
@@ -13,6 +14,7 @@
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
+#include "native_list_rows.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "owed_answers.h"
@@ -21,6 +23,7 @@
 #include "process_lifetime.h"
 #include "screen_reader.h"
 #include "situation_command.h"
+#include "situation_gate.h"
 #include "situation_items.h"
 #include "situation_look.h"
 #include "situation_service.h"
@@ -135,6 +138,15 @@ bool Text() {
 	return TypingGuard::Active() || KeyboardMenu::Typing() || (cursor && NativeUi::Classify(cursor).kind == UiText::Kind::TextInput);
 }
 
+// Whether the cursor is on a character, and the loader itself says that the characters are the test's.
+bool OnTestsCharacter(const D2RL::PluginContext* context) {
+	return NativeListRows::TwoClicks(MenuCursorService::At().widget) && !SituationGate::Refusal(context);
+}
+// Over the question whether to delete a character nothing is pressed unless the characters are the test's.
+bool DeletesAnothers(const D2RL::PluginContext* context) {
+	return std::ranges::find(PanelState::OpenPanels(), DeleteCountdown::Panel) != PanelState::OpenPanels().end() && SituationGate::Refusal(context);
+}
+
 bool PostKey(const TestCommand::Key& key, bool down) {
 	const HWND window = GameWindow::Window();
 	// As a keyboard's own: one press, the scan code, and for a release that it was down before.
@@ -154,6 +166,7 @@ void Release(const D2RL::PluginContext* context, const Held& held) {
 }
 
 constexpr const char* Refused = "refused: it could reach other players";
+constexpr const char* NotTheTests = "refused: the character is not the test's";
 
 // The key goes down in one update and its action is called in the next, so that InputDirection has seen the press
 // before the answer to it is spoken, as with a real key. A tap comes up as that update ends (AfterUpdate), when
@@ -167,6 +180,7 @@ void PressAction(const D2RL::PluginContext* context) {
 		if (const auto key = KeyOf(context, run.command.name)) run.key = *key;
 		else return Finish("error: no action has that name");
 		if (!TestCommand::MayDo(Near(), run.command.name)) return Finish(Refused);
+		if (DeletesAnothers(context)) return Finish(NotTheTests);
 		Feed(run.key, true);
 		return;
 	case 2:
@@ -193,9 +207,10 @@ void PressKey(const D2RL::PluginContext* context) {
 	if (run.updates == 1) {
 		if (std::ranges::find(g_held, run.command.name, &Held::name) != g_held.end()) return Finish("not taken: it is held already");
 		if (key->use == TestCommand::Key::Use::Modifier && !holds) return Finish("error: that key is only held");
-		const bool text = Text();
-		if (key->use == TestCommand::Key::Use::Text && !text) return Finish("refused: no text has the keys");
-		if (!TestCommand::MayPress(Near(), *key, text)) return Finish(Refused);
+		const bool text = Text(), row = OnTestsCharacter(context);
+		if (!TestCommand::MayPress(TestCommand::Others::None, *key, text, row)) return Finish("refused: no text has the keys");
+		if (!TestCommand::MayPress(Near(), *key, text, row)) return Finish(Refused);
+		if (DeletesAnothers(context)) return Finish(NotTheTests);
 		Stopwatch::Mark(context, ("key " + run.command.name).c_str());
 		const bool down = PostKey(*key, true);
 		if (down && holds) { g_held.push_back({.name = run.command.name, .ofGame = key}); return; }

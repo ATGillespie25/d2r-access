@@ -60,7 +60,7 @@ gets copies through a queue and never touches the game, but for the game's own, 
 |---|---|
 | Speech, `screen_reader.cpp` | the calls into PRISM; `SpeechQueue`, pure, decides the order |
 | Test pipe, `test_pipe.cpp` | carries lines between a test's runner and `TestDriver`; only in test mode |
-| The game's own, `situation_items.cpp`, `situation_look.cpp` | makes an item for a test and counts its turns, by the loader's `runOnGameThread`; only in test mode |
+| The game's own, `situation_items.cpp`, `situation_look.cpp` | makes an item for a test, empties the bag and counts its turns, by the loader's `runOnGameThread`; only in test mode |
 | Log, `async_log.cpp` | writes the log, because the loader's logger flushes the disk |
 | Sound, `item_audio.cpp`, `entity_cue_audio.cpp`, `low_life_audio.cpp`, `charge_chord.cpp` | mixing and playing |
 | Archive, `ExploredStore::Store` | reads and writes the explored maps |

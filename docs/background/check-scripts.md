@@ -75,7 +75,8 @@ list. What the scripts still share is [the process](pool.md#warm-copies). A scri
 rest go on in a new one. So does a script that can't get to its start in a loaded game: the check says why, and that game's log is kept as `<script>-not-reached.log`. `--fresh` gives every script its own; on 2026-12-31 both ways gave the same results on ten scripts, 937 s together against 968 s for each alone.
 
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
-game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
+game the runner starts, and never written back. Save files are never committed. `claudefirst` holds
+three, for the script that deletes one: copies of `claudetest` under the names claudefirst, claudesecond and claudethird, made with `roster.renamed`. Such a script also says `fresh`, since a game of the pool has two characters of its own. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
 
 The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, and those in `scripts/checks` play one thing each. What to write next is in the [checks to write](checks-to-write.md). Each
 run tells the time each script took, on the error output.

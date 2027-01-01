@@ -16,6 +16,8 @@ What a run does to keep off the screen, the keys and the files of whoever uses t
 - **It doesn't keep the pointer.** A game that confines the pointer to its window while behind is closed.
 - **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
 - **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. What the game asks for keys it is told by us.
+- **Only the test's characters can be deleted.** On a row of the character list Delete is pressed, and over the question that follows any key, only while the loader itself says that it runs the test's mod, whose folder holds copies and nothing else
+  (`OnTestsCharacter`, `DeletesAnothers`).
 - **Nothing reaches other players.** While the multiplayer window, the party, a trade or the chat is open, only Escape is pressed; the chat of a player who is alone in the game may be written in. With the game's focus or the mod's cursor on the button that opens the first, keys and
   actions that move or read work, so that the cursor can leave it, and all others are refused.
 - **A typed text is not logged.** Nor is a line that is no command, or sent back, so nothing typed in the wrong place ends up in a log.
