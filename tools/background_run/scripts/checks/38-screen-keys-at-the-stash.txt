@@ -1,0 +1,43 @@
+# Beside the stash none of the game's other screens opens, and each key for one is answered. I shuts the stash, which is its
+# answer; and where a screen does open, it is that.
+start play
+character claudetest
+
+do jump-object-nearest
+  allow <any>
+do jump-object-next
+  says Your Private Stash, <direction>, <n>
+do act
+  allow <any>
+  log command="OpenPanel" text="BankExpansionLayout"
+
+do screen-character
+  interrupts unavailable
+do screen-quest-log
+  interrupts unavailable
+press t
+  interrupts unavailable
+press o
+  interrupts unavailable
+press c
+  interrupts unavailable
+press q
+  interrupts unavailable
+press h
+  interrupts unavailable
+
+press i
+  log command="ClosePanel" text="BankExpansionLayout"
+  never unavailable
+press t
+  log command="OpenPanel" text="SkillsTreePanel"
+  allow <any>
+  never unavailable
+press c
+  log command="OpenPanel" text="CharacterStatsPanel"
+  allow <any>
+  never unavailable
+press c
+  log command="ClosePanel" text="CharacterStatsPanel"
+  allow <any>
+  never unavailable

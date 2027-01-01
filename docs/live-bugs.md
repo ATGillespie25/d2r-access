@@ -14,7 +14,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- Alt+C and Alt+Q in a shop seem to be silent: the character screen and the quest log don't open beside one. Seen in one exploratory run, 2026-12-31, not looked into. Ctrl+Tab there was silent for the same reason.
+- O in play says nothing when there is no mercenary, since the game then opens nothing. Seen in one exploratory run, 2026-12-31. In a menu the same key is answered since that day (`screen_keys`).
+- Backslash on the help screen says "Rogue Encampment", the last area named, instead of the help. Seen in the same run.
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31. It is the last stop of the sheet, and Down past an end says
   the stop again, as the design has it: nothing was changed.
 - Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.

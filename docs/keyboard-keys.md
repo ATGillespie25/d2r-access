@@ -89,7 +89,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Ctrl+D | right click with Ctrl. Until 2026-09-28 it was autodetail's switch, which is now only in the Ctrl+S list (the user's choice) |
 | W | nothing: it is kept from the game, whose W swaps weapons |
 | Y | swap weapons |
-| Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too |
+| Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too. Beside a shop, the stash or a townsperson's choices they don't open: "unavailable" |
 | backslash | say it again; where the menu is in lists, with the place in the list: "NO, button, 2/2", over a question the question first, and of an item in a grid its row, column and size |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
@@ -208,6 +208,8 @@ sounds for items and those for chests, which had Ctrl+H, L and K. The automap's 
 console's `access-automap watch`.
 
 ## The game's own keys, from a character's key file
+
+In a menu I, B, T, O, P, M, C, Q and H are "unavailable" where the game opens and shuts nothing for them ([how](menus.md#a-screen-that-does-not-open)). P and M are not pressed in tests, so for them that is untried.
 
 | key | the game's action | reaches the game? |
 |---|---|---|

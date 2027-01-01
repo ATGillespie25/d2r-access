@@ -38,4 +38,5 @@ Townsfolk, voiced dialogue, the quest log, waypoints, chests, shops and hiring.
 
 ## Keys in a shop
 
-The question before buying is heard as one line, such as "Buy. Tome of Town Portal. Gold: 350". Ctrl+Tab says where the cursor is again. The gold in the bag is "0 gold" when there is none.
+The question before buying is heard as one line, such as "Buy. Tome of Town Portal. Gold: 350". Ctrl+Tab says where the cursor is again. I, T, O, Alt+C and Alt+Q are "Unavailable" there and among a townsperson's choices, and at the stash all but I, which shuts it. P and M too, which no test presses: if one of them opens something
+and you hear "Unavailable" all the same, send the log. The gold in the bag is "0 gold" when there is none.

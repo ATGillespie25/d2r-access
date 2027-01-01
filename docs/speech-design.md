@@ -497,6 +497,12 @@ Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-me
 98. Enter on the help button beside the version list in character creation says the version chosen: "Game Version, Reign of the Warlock".
 99. Texts put one after the other get no full stop after one that ends in a colon or a stop of its own: "Gold: 350".
 
+Chosen 2026-12-31 by an assistant ([why](devlog/2026-12-31-updates-and-time.md)). Unratified.
+
+100. A key for one of the game's screens, in a menu beside which that screen doesn't open, is "Unavailable". It goes for Alt+C and Alt+Q and for the game's own I, B, T, O, P, M, C, Q and H, beside a shop, the stash, a townsperson's
+     choices and the game menu. A key that opens or shuts anything says no more than the window does.
+101. In a text Left, Right, Home and End say the character as the caret comes to it, also while the key is held. Before, a held key was read only where it stopped, and that only on a slow screen.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target

@@ -368,6 +368,8 @@ add_library(d2r-access SHARED
 	src/key_watch.cpp
 	src/game_keys.cpp
 	src/game_keys_belt.cpp
+	src/screen_keys.cpp
+	src/screen_keys_watch.cpp
 	src/keyboard_console.cpp
 	src/hop_watch.cpp
 	src/jump_service.cpp
@@ -1137,6 +1139,8 @@ if(BUILD_TESTING)
 	add_test(NAME menu-answer COMMAND menu-answer-tests)
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
+	d2r_test(screen-keys-tests tests/screen_keys_tests.cpp src/screen_keys_watch.cpp)
+	add_test(NAME screen-keys COMMAND screen-keys-tests)
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.
 	d2r_test(game-keys-tests tests/game_keys_tests.cpp src/game_keys_belt.cpp)
 	add_test(NAME game-keys COMMAND game-keys-tests)

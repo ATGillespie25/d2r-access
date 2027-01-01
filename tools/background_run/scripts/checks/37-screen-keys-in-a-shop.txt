@@ -1,0 +1,56 @@
+# Beside a townsperson's choices and a shop none of the game's screens opens, and each key for one is answered.
+start play
+character claudetest
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-previous
+  says <Akara|Charsi|Gheed>, <direction>, <n>
+do act
+  allow <any>
+press enter
+  says <Akara|Charsi|Gheed>. talk
+
+do screen-character
+  interrupts unavailable
+do screen-quest-log
+  interrupts unavailable
+press t
+  interrupts unavailable
+press o
+  interrupts unavailable
+press c
+  interrupts unavailable
+press q
+  interrupts unavailable
+press h
+  interrupts unavailable
+press i
+  interrupts unavailable
+
+press down
+  interrupts <trade|trade/repair>
+press enter
+  allow <any>
+
+do screen-character
+  interrupts unavailable
+do screen-quest-log
+  interrupts unavailable
+press t
+  interrupts unavailable
+press o
+  interrupts unavailable
+press c
+  interrupts unavailable
+press q
+  interrupts unavailable
+press h
+  interrupts unavailable
+press i
+  interrupts unavailable
+do survey-repeat
+  allow <any>
+  never unavailable

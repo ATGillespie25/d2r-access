@@ -1,5 +1,7 @@
 #pragma once
 
+#include "patience.h"
+
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -8,19 +10,6 @@
 // the limits are for a click that changes nothing, which nothing tells of. Pure; tests/menu_answer_tests.cpp.
 // docs/menus.md#how-soon-a-menu-answers
 namespace D2RAccess::MenuAnswer {
-
-// The limit of a wait. Both have to pass: updates alone are as long as the player's screen makes them, a tenth of a
-// second at 144 a second where 7 a second take two, and time alone can pass between two of them.
-class Patience {
-public:
-	constexpr Patience(int updates, uint64_t ms) : updates_(updates), ms_(ms) {}
-	constexpr void Begin(uint64_t now) { seen_ = 0; since_ = now; }
-	// Once in each update of the wait.
-	constexpr bool Over(uint64_t now) { return ++seen_ >= updates_ && now - since_ >= ms_; }
-private:
-	int updates_, seen_ = 0;
-	uint64_t ms_, since_ = 0;
-};
 
 // After a click the menu is read again in every update, for as long as an answer is likely: the game shows most in the
 // update the button comes up in, a host's server one or two later (docs/answer-times.md). What comes later still, as a

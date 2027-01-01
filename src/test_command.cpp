@@ -24,9 +24,10 @@ constexpr Spelling Verbs[] = {{"do", Verb::Do, true}, {"hold", Verb::Hold, true}
 
 constexpr Key Keys[] = {{"space", VK_SPACE, false, true}, {"enter", VK_RETURN, false, true}, {"escape", VK_ESCAPE}, {"tab", VK_TAB}, {"up", VK_UP, true},
 	{"down", VK_DOWN, true}, {"left", VK_LEFT, true}, {"right", VK_RIGHT, true},
-	// The belt's, and the game's own windows: the inventory (two), the skill tree, the hireling. Left out on purpose: P, the
+	// The belt's, and the game's own windows: the inventory (two), the skill tree, the hireling, and those that reach it in a
+	// menu only: the character screen, the quest log, the help. Left out on purpose: P, the
 	// party, and M, its messages, which are about other people; F4, which with Alt ends the game.
-	{"1", '1'}, {"2", '2'}, {"3", '3'}, {"4", '4'}, {"i", 'I'}, {"b", 'B'}, {"t", 'T'}, {"o", 'O'},
+	{"1", '1'}, {"2", '2'}, {"3", '3'}, {"4", '4'}, {"i", 'I'}, {"b", 'B'}, {"t", 'T'}, {"o", 'O'}, {"c", 'C'}, {"q", 'Q'}, {"h", 'H'},
 	// They change a text or go about in it. Delete on a character would ask whether to delete it.
 	{"backspace", VK_BACK, false, false, Key::Use::Text}, {"delete", VK_DELETE, true, false, Key::Use::Text},
 	{"home", VK_HOME, true, false, Key::Use::Text}, {"end", VK_END, true, false, Key::Use::Text},

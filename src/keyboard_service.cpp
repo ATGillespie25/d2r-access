@@ -47,6 +47,7 @@
 #include "play_requests.h"
 #include "play_screen.h"
 #include "press_gate.h"
+#include "screen_keys.h"
 #include "screen_reader.h"
 #include "settings_menu.h"
 #include "skill_assign_service.h"
@@ -372,6 +373,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_dead = state.ready && !inPlay && Dead();
 	const auto keys = Now();
 	GameKeys::Tick(context, {.plays = KeyBindings::Plays(keys), .dead = state.ready && !keys.loading && Dead(), .elsewhere = keys.typing || keys.editing || keys.menuBox});
+	ScreenKeys::Tick(context, keys, state.ready && MenuKeys::Foreground() && !keys.typing && !keys.editing && !keys.menuBox, now);
 	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -551,6 +553,7 @@ void Unregister() {
 	HopWatch::Reset();
 	SettingsMenu::Reset();
 	KeyboardConsole::Reset();
+	ScreenKeys::Reset();
 	g_revision = 0;
 	(void)g_waiting.Drop();
 	WalkOrders::Overtaken();

@@ -36,7 +36,7 @@ struct Adjusting {
 	int before = 0;
 	bool up = false, clicked = false;
 	uint64_t look = 0;
-	MenuAnswer::Patience patience{MenuAnswer::Lookout::Updates, MenuAnswer::Lookout::LookMs}; // for a click that changes nothing
+	Patience patience{MenuAnswer::Lookout::Updates, MenuAnswer::Lookout::LookMs}; // for a click that changes nothing
 };
 Adjusting g_adjusting;
 struct SeenValue { uintptr_t widget = 0; int value = 0; };

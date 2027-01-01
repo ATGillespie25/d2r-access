@@ -58,6 +58,9 @@ void MovieStarted();
 void MovieEnded();
 bool MoviePlaying();
 
+// Rises whenever a panel opens or shuts, by a message or in the game's list. Parts of the HUD count by messages alone.
+unsigned Changes();
+
 void Reset();
 
 // The messages and the game's list disagree about a panel, and the game's word is yet to win.
