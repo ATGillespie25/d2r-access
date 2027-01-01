@@ -204,6 +204,8 @@ inline constexpr Table jaJP {
 	.retreatTo = "退却、%s",
 	.retreatEntrance = "入口",
 	.awayBlocked = "進めません",
+	.awayGap = "隙間",
+	.awaySurrounded = "囲まれました、%s",
 	.targetNone = "敵なし",
 	.jumpNone = {"未探索の場所なし", "戦利品なし", "オブジェクトなし", "出口なし", "プレイヤーなし", "住民なし"},
 	.targetOutOfReach = "届きません、%s",

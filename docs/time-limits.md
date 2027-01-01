@@ -24,7 +24,7 @@ Each of these decides that something is stuck or over, so replacing one needs pl
   Instead: the game has the character standing.
 - `RefusalMs` 60 s (`walk_obstacles.h`): a blocked spot is avoided. Instead: what stood there moved, or a door opened.
 - `LingerMs` 1 s and `StandMs` 0.4 s (`standing_units.h`): the way goes round a monster that left. Instead: it still stands there.
-- `RememberMs` 3 s, `CorneredMs` 0.4 s, `SayAgainMs` 1 s (`back_away.h`). Instead: the enemy is dead or far, and no way is open.
+- `RememberMs` 3 s, `SayAgainMs` 1 s (`away_course.h`). Instead: the enemy is dead or far.
 - `UnseenMs` 1 s (`combat_service`), `UnreadMs` 2 s (`steer_hold.h`): "can't read the world". Instead: whether the game is loading.
 
 ## 3. The rest

@@ -204,6 +204,8 @@ inline constexpr Table ruRU {
 	.retreatTo = "Отход, %s",
 	.retreatEntrance = "месту входа",
 	.awayBlocked = "Путь закрыт",
+	.awayGap = "Проход",
+	.awaySurrounded = "Окружение, %s",
 	.targetNone = "Врагов нет",
 	.jumpNone = {"Неисследованной местности нет", "Добычи нет", "Объектов нет", "Выходов нет", "Игроков нет", "Жителей нет"},
 	.targetOutOfReach = "Вне досягаемости, %s",

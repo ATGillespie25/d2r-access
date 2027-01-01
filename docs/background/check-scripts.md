@@ -46,6 +46,8 @@ come about: line N, "given ...": <answer>`, never FAILED, and the exit code is 1
 A line `fresh` before the first command asks for a game that no script has played in.
 
 `repeat <n> <command>` sends a `do`, `press` or `make` that often, and `repeat <command> until <words of the status>` until the status has them, at most 100 times. Its expectations are of all the rounds together.
+The mod can notice a death a few looks after the status has one enemy less, so the line for the last blow of a repeat may come in a later step: a script that checks something else after it
+writes `allow <Dead|Killed Fallen>` above the first command.
 `quick <do|press ...>, <do|press ...>, ...` sends two or more of these one right after the other, without the `settle` that comes between steps, for what only quick fingers show.
 
 After a command stand its expectations:

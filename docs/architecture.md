@@ -88,6 +88,7 @@ Each piece of state has one owner, and everyone else asks it. This table names t
 | The skill key pressed last | `SkillKeyService`; `SkillPress`, pure, holds the rules |
 | The enemy being fought | `CombatService` |
 | W, S and the arrows | `SteerService` |
+| The enemy S offers the next Tab | `JumpService` |
 | What was seen of the levels walked | `LevelMemory` |
 | Which ground a walk may cross | `KnownGroundService` |
 | Rooms and places explored, also on disk | `ExplorationStore` |

@@ -66,6 +66,28 @@ struct Chase {
 	bool closer = false;      // a way was given that comes nearer to a beast in plain sight
 	uint64_t lastOrderMs = 0, tightest = 100000;
 	std::function<void(Chase&)> each;
+	std::function<bool(Position)> known{};
+
+	// A beast shuts the cell it stands on to the body, as the game has it: stamped while the player looks and
+	// moves. Off, beasts are walked through.
+	bool solid = false;
+	std::vector<std::pair<size_t, uint16_t>> stamped;
+	void Stamp() {
+		if (!solid) return;
+		auto& room = world.rooms.front();
+		for (const auto& beast : beasts) {
+			const auto index = static_cast<size_t>(std::lround(beast.foe.at.y)) * room.width + static_cast<size_t>(std::lround(beast.foe.at.x));
+			stamped.push_back({index, room.cells[index]});
+			room.cells[index] |= 0x1100;
+		}
+	}
+	void Unstamp() {
+		for (auto was = stamped.rbegin(); was != stamped.rend(); ++was) world.rooms.front().cells[was->first] = was->second;
+		stamped.clear();
+	}
+	std::vector<uint32_t> through; // the enemies named to cut through, in turn
+	std::vector<uint32_t> chosen;  // and those chosen, told or not
+	bool onEnemy = false;          // a way led through the cell a solid beast stands on
 
 	Course course;
 	Watch watch;
@@ -99,13 +121,25 @@ struct Chase {
 		}
 		watch.Look(world.player, seen, alive, now);
 		if (watch.Foes().empty()) { Halt(); return; }
-		const auto turn = course.Look({world, grid}, watch.Foes(), watch.Beyond(), now);
-		if (turn.say == Course::Say::Cornered) { ++cornered; said.push_back("Blocked"); }
+		const auto turn = course.Look({world, grid, nullptr, known}, watch.Foes(), watch.Beyond(), now, running);
+		const auto& found = *course.Last();
+		if (found.out == Out::Cut && (chosen.empty() || chosen.back() != found.through)) chosen.push_back(found.through);
+		if (turn.say == Course::Say::Shut) { ++cornered; said.push_back("Blocked"); }
+		if (turn.say == Course::Say::Cut) {
+			++cornered;
+			through.push_back(turn.through);
+			said.push_back((turn.around ? "Surrounded, " : "Blocked, ") + std::to_string(turn.through));
+		}
+		if (turn.say == Course::Say::Gap) said.push_back("Gap");
 		if (turn.say == Course::Say::Direction) { ++directions; said.push_back(SpokenDirection::Of(turn.way->heading, English)); }
 		if (!turn.way) { Halt(); return; }
+		if (solid)
+			for (const auto cell : turn.way->leg)
+				for (const auto& beast : beasts)
+					onEnemy = onEnemy || (std::lround(beast.foe.at.x) == cell.x && std::lround(beast.foe.at.y) == cell.y);
 		if (heading.x * turn.way->heading.x + heading.y * turn.way->heading.y < -0.5) ++reversals;
 		heading = turn.way->heading;
-		for (const auto cell : turn.way->leg)
+		if (found.out == Out::Open) for (const auto cell : turn.way->leg)
 			for (const auto& foe : watch.Foes())
 				if (Distance(cell, foe.at) < Distance(world.player, foe.at) - 1.8 && EntityModel::LineOfSight(world, cell, foe.at)) closer = true;
 		AutoWalk::Settings settings;
@@ -129,7 +163,8 @@ struct Chase {
 		}
 	}
 	void Halt() {
-		if (moving) { ++stops; sent.push_back({now + lag, std::nullopt}); }
+		if (running) ++stops;
+		if (moving || running) sent.push_back({now + lag, std::nullopt});
 		moving = false;
 		walker.Stop();
 		heading = {};
@@ -142,9 +177,11 @@ struct Chase {
 		longest = std::max(longest, still);
 	}
 	void Step(double seconds) {
+		Stamp();
 		if (Struck()) { sent.clear(); order.reset(); left = 0; }
 		while (!sent.empty() && sent.front().first <= now) {
 			order = sent.front().second;
+			if (!order) left = 0; // stopped: nothing of a step is owed
 			sent.erase(sent.begin());
 			from = world.player;
 			at = 0;
@@ -165,6 +202,7 @@ struct Chase {
 				world.player = to;
 			}
 		}
+		Unstamp();
 		for (auto& beast : beasts) {
 			const double away = Distance(beast.foe.at, world.player);
 			nearest = std::min(nearest, away);
@@ -180,14 +218,19 @@ struct Chase {
 				to = route.path[std::min<size_t>(route.path.size() - 1, 2)];
 			}
 			const double way = Distance(beast.foe.at, to), step = std::min(way, beast.speed * seconds);
-			if (way > 0) beast.foe.at = {beast.foe.at.x + (to.x - beast.foe.at.x) * step / way, beast.foe.at.y + (to.y - beast.foe.at.y) * step / way};
+			if (way <= 0) continue;
+			const Position next{beast.foe.at.x + (to.x - beast.foe.at.x) * step / way, beast.foe.at.y + (to.y - beast.foe.at.y) * step / way};
+			// In the game monsters don't stand in one another: one that shuts its cell waits behind the one in front.
+			if (solid && std::ranges::any_of(beasts, [&](const Beast& other) {
+				return &other != &beast && Distance(other.foe.at, next) < 2 && Distance(other.foe.at, next) < Distance(other.foe.at, beast.foe.at); })) continue;
+			beast.foe.at = next;
 		}
 	}
 	Chase& Run(double seconds) {
 		for (int tick = 0; tick < static_cast<int>(seconds * 20); ++tick, now += 50) {
 			const bool blow = Struck(), freed = std::exchange(wasStruck, blow) && !blow;
 			if (blow) { walker.Lose(now); lastOrderMs = 0; }
-			if (now >= nextLook || freed) { nextLook = now + 200; if (each) each(*this); Look(); }
+			if (now >= nextLook || freed) { nextLook = now + 200; if (each) each(*this); Stamp(); Look(); Unstamp(); }
 			Advance(0.05);
 		}
 		return *this;

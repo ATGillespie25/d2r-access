@@ -51,6 +51,7 @@ Play::Lifecycle play{true, Me, 1, 0, Wilds, 0, 0};
 bool playing = true, roomsReadable = true, recordReadable = true;
 Position standing;
 std::vector<NativeRooms::Room> levelRooms = Level{}.Rooms(), explored;
+std::vector<NativeRooms::Room> visited; // stood in, as the level's record has it
 std::vector<CorpseMemory::Owner> roster;
 std::vector<Entity> loadedPlayers, things;
 Level level;             // as the game has it, for what reads the world afresh
@@ -116,6 +117,7 @@ bool ReadPlayersHere(uint32_t, int, std::vector<Entity>& players) { players = lo
 }
 namespace D2RAccess::TerrainService {
 OwnGround OwnExploredRooms(int, const std::vector<NativeRooms::Room>&, Position) { return {explored, recordReadable}; }
+std::vector<NativeRooms::Room> VisitedRooms(int, const std::vector<NativeRooms::Room>&) { return visited; }
 }
 namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
 namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
@@ -555,6 +557,9 @@ void Friends() {
 	KnownGroundService::Tick();
 	const auto rooms = KnownGroundService::FriendRooms(play.level, levelRooms);
 	Check(rooms.size() == 4, "the rooms round a friend are theirs");
+	// Middle(2, 0) is two rooms off, past the screen's edge: seen through the friend alone.
+	Check(KnownGroundService::SeenBefore(play, Start)(Middle(2, 0)) && !KnownGroundService::SeenBefore(play, Start)(Middle(2, 2)),
+		"S counts a room on a friend's screen as seen, and no other");
 	Check(KnownGroundService::FriendRooms(play.level + 1, levelRooms).empty(), "on their level alone");
 	explored = {RoomAt(2, 0)};
 	Check(KnownGroundService::FriendsOnly(play.level, levelRooms, Start).size() == 3, "and what the player explored too is not theirs only");
@@ -563,6 +568,28 @@ void Friends() {
 	Check(world.view != 0 && !LevelMemory::CutOff(play, world, exit), "a walk crosses what a friend explored");
 	++play.session;
 	Check(KnownGroundService::FriendRooms(play.level, levelRooms).empty(), "another game has none of it");
+}
+}
+
+namespace {
+void SeenGround() {
+	NewGame({});
+	const Position arrived = Middle(2, 2), corner{arrived.x + 19, arrived.y - 19}; // in that room, off the screen
+	visited = {RoomAt(2, 2), RoomAt(4, 4)};
+	const auto seen = KnownGroundService::SeenBefore(play, arrived);
+	Check(seen(arrived) && !seen(Middle(4, 2)), "what is on screen is seen, what is past it is not");
+	Check(seen(Middle(4, 4)) && !seen(Middle(0, 4)), "so is a room stood in during an earlier game");
+	Check(!seen(corner), "but not, whole, the room arrived in, which counts as stood in from the first step");
+	standing = Middle(4, 2);
+	visited = {RoomAt(2, 2), RoomAt(4, 4), RoomAt(0, 4)}; // what this game adds is not read again
+	const auto later = KnownGroundService::SeenBefore(play, standing);
+	Check(later(arrived) && !later(Middle(0, 2)) && !later(Middle(0, 4)), "behind the player is seen, ahead is not");
+	KnownGroundService::Forget(Wilds);
+	const auto forgot = KnownGroundService::SeenBefore(play, standing);
+	Check(!forgot(arrived) && !forgot(Middle(4, 4)), "a level forgotten is seen no longer");
+	visited.clear();
+	roomsReadable = false;
+	++play.session;
 }
 }
 
@@ -580,6 +607,7 @@ int main() {
 	AShutDoor();
 	Screens();
 	Friends();
+	SeenGround();
 	Passed();
 	return 0;
 }

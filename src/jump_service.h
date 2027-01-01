@@ -3,6 +3,7 @@
 #include "jump.h"
 #include "known_ground.h"
 #include "map_survey.h"
+#include "collision_world.h"
 #include "play_command.h"
 #include "play_lifecycle.h"
 
@@ -27,5 +28,10 @@ bool Unexplored(const Play::Lifecycle& state, std::vector<MapSurvey::Landmark>& 
 // The next H names this room first, then goes on in the usual order; dropped by that press, on another
 // level, and when something else is chosen.
 void Suggest(const Play::Lifecycle& state, uint64_t room);
+// The enemy S said to cut through: the next plain Tab names it first, once. Dropped by Shift+Tab and Ctrl+Tab, when
+// that enemy is gone, another target is chosen, the player is more than a few subtiles from `player`, on another
+// level, and by Withdraw.
+void Offer(const Play::Lifecycle& state, uint32_t enemy, CollisionWorld::Position player);
+void Withdraw(); // S has found a way
 void Reset() noexcept;
 }

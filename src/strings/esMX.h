@@ -204,6 +204,8 @@ inline constexpr Table esMX {
 	.retreatTo = "Retirada, %s",
 	.retreatEntrance = "la entrada",
 	.awayBlocked = "Bloqueado",
+	.awayGap = "Hueco",
+	.awaySurrounded = "Rodeado, %s",
 	.targetNone = "Sin enemigos",
 	.jumpNone = {"Sin terreno por explorar", "Sin botín", "Sin objetos que usar", "Sin salidas", "Sin jugadores", "Sin aldeanos"},
 	.targetOutOfReach = "Fuera de alcance, %s",

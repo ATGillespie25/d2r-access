@@ -54,12 +54,14 @@ bool Floor(const Navigation::Grid& grid, int x, int y) {
 }
 
 // The least cost from `starts` to each cell `enter` lets in, cells in the order they are got to.
-// Costs in hand differ by one diagonal step at most, so a ring of a few buckets keeps the order.
+// Costs in hand differ by one step at most, price and all, so a ring of that many buckets keeps the order.
 struct Flood { std::vector<int> cost; std::vector<int32_t> from; std::vector<size_t> order; };
-template <typename Enter>
-Flood Spread(const Window& window, const std::vector<size_t>& starts, Enter enter) {
+struct Free { int operator()(size_t, size_t) const { return 0; } };
+// `price(from, to)`: what a step costs beyond its length, `dearest` at most.
+template <int Dearest = 0, typename Enter, typename Price = Free>
+Flood Spread(const Window& window, const std::vector<size_t>& starts, Enter enter, Price price = {}) {
 	Flood flood{std::vector<int>(Cells, Unreached), std::vector<int32_t>(Cells, -1), {}};
-	std::array<std::vector<size_t>, Diagonal + 1> ring;
+	std::array<std::vector<size_t>, Diagonal + Dearest + 1> ring;
 	for (const size_t start : starts) { flood.cost[start] = 0; ring[0].push_back(start); }
 	size_t empty = 0;
 	for (int cost = 0; empty < ring.size(); ++cost) {
@@ -75,7 +77,8 @@ Flood Spread(const Window& window, const std::vector<size_t>& starts, Enter ente
 				const int nx = x + step.x, ny = y + step.y;
 				if (!window.Inside(nx, ny)) continue;
 				const size_t next = window.Index(nx, ny);
-				const int total = cost + step.cost;
+				int total = cost + step.cost;
+				if constexpr (Dearest > 0) total += std::min(Dearest, price(index, next));
 				if ((flood.cost[next] != Unreached && flood.cost[next] <= total) || !enter(next)) continue;
 				// Two corners that touch are no way through for a body.
 				if (step.x && step.y && !enter(window.Index(nx, y)) && !enter(window.Index(x, ny))) continue;
@@ -91,6 +94,8 @@ Flood Spread(const Window& window, const std::vector<size_t>& starts, Enter ente
 
 // One enemy as the search sees it: how far off each cell is, in a straight line and on foot.
 struct Threat {
+	uint32_t id = 0;
+	double tough = 1;
 	Position at{};
 	double share = 0;
 	double here = 0;       // the straight line from the player
@@ -98,7 +103,7 @@ struct Threat {
 	int footHere = Unreached;
 	// Round a wall it is as far off as the way round is long.
 	double Off(double line, int cost) const { return cost == Unreached ? line : std::max(line, cost * Octile / Straight); }
-	double Off(const Window& window, size_t index) const { return Off(Distance(window.At(index), at), foot[index]); }
+	double Off(const Window& window, size_t index) const { return Off(Distance(window.At(index), at), foot.empty() ? Unreached : foot[index]); }
 	double Now() const { return Off(here, footHere); }
 	// Whether the player would be nearer to it there than now, by more than `slack`: in a straight
 	// line, and on foot as well unless it would see them. With a wall between, a way that turns back
@@ -138,7 +143,7 @@ std::vector<Threat> Weigh(const Window& window, Position player, std::vector<Foe
 	std::vector<Threat> threats;
 	double others = 0;
 	for (const auto& foe : foes) {
-		Threat threat{foe.at, 0, Distance(foe.at, player)};
+		Threat threat{foe.id, foe.tough, foe.at, 0, Distance(foe.at, player)};
 		// The nearer the more it matters, but no difference is made between two that are both upon the player.
 		threat.share = 1 / std::max(threat.here, 2.0);
 		if (!foe.target) others += threat.share;
@@ -161,13 +166,16 @@ std::vector<Threat> Weigh(const Window& window, Position player, std::vector<Foe
 // For each cell got to: how near the enemies the way on from it has to pass, that is to the edge of the
 // screen, where nobody can see that it ends. Below zero: nothing leads on, as from a dead end, or in a room
 // all of which is in view.
-std::vector<double> WaysOn(const Ground& ground, Position player, const Window& window, const Flood& reached, const std::vector<double>& off) {
+// `exit`: which of the cells beside floor off the screen count as leading on.
+template <typename Exit>
+std::vector<double> WaysOn(const Ground& ground, Position player, const Window& window, const Flood& reached, const std::vector<double>& off, Exit exit) {
 	std::vector<double> best(Cells, -1);
 	std::priority_queue<std::pair<double, size_t>> queue;
 	for (const size_t index : reached.order)
 		for (const auto step : Steps) {
 			const int x = window.X(index) + step.x, y = window.Y(index) + step.y;
 			if (CombatTarget::OnScreen(player, {static_cast<double>(x), static_cast<double>(y)}) || !Floor(ground.grid, x, y)) continue;
+			if (!exit(index)) break;
 			best[index] = off[index];
 			queue.push({off[index], index});
 			break;
@@ -196,84 +204,348 @@ double Room(const Navigation::Grid& grid, int x, int y) {
 	for (int dy = -4; dy <= 4; dy += 2) for (int dx = -4; dx <= 4; dx += 2) { ++looked; open += Floor(grid, x + dx, y + dy); }
 	return static_cast<double>(open) / looked;
 }
+
+// Whether floor off the screen is right beside a cell.
+bool AtEdge(const Ground& ground, Position player, const Window& window, size_t index) {
+	return std::any_of(Steps.begin(), Steps.end(), [&](const Delta& step) {
+		const int x = window.X(index) + step.x, y = window.Y(index) + step.y;
+		return !CombatTarget::OnScreen(player, {static_cast<double>(x), static_cast<double>(y)}) && Floor(ground.grid, x, y);
+	});
+}
+// Whether any way leads off the screen from here, enemies left out of account. An enemy's way on foot to the
+// player has been over all that ground already.
+bool LeadsOff(const Ground& ground, Position player, const Window& window, size_t origin, const std::vector<Threat>& threats) {
+	const auto at = [&](size_t index) { return AtEdge(ground, player, window, index); };
+	for (const auto& threat : threats)
+		if (threat.footHere != Unreached) {
+			for (size_t index = 0; index < Cells; ++index)
+				if (threat.foot[index] != Unreached && at(index)) return true;
+			return false;
+		}
+	const auto reached = Spread(window, {origin}, [&](size_t index) { return window.floor[index] != 0; });
+	return std::any_of(reached.order.begin(), reached.order.end(), at);
+}
+
+// The corners of the smallest outline round the enemies, in turn (Andrew's monotone chain).
+std::vector<Position> Hull(const std::vector<Foe>& foes) {
+	std::vector<Position> points;
+	for (const auto& foe : foes) points.push_back(foe.at);
+	std::sort(points.begin(), points.end(), [](Position a, Position b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+	if (points.size() < 3) return {};
+	const auto turns = [](Position o, Position a, Position b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); };
+	std::vector<Position> hull;
+	for (int half = 0; half < 2; ++half) {
+		const size_t keep = hull.size();
+		for (const auto point : points) {
+			while (hull.size() >= keep + 2 && turns(hull[hull.size() - 2], hull.back(), point) <= 0) hull.pop_back();
+			hull.push_back(point);
+		}
+		hull.pop_back();
+		std::reverse(points.begin(), points.end());
+	}
+	return hull.size() < 3 ? std::vector<Position>{} : hull;
+}
+// An outline with no inside, as of two enemies or three in a row, has everything outside it.
+bool Outside(const std::vector<Position>& hull, Position at) {
+	for (size_t i = 0; i < hull.size(); ++i) {
+		const Position a = hull[i], b = hull[(i + 1) % hull.size()];
+		if ((b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (at.x - a.x) < 0) return true;
+	}
+	return hull.empty();
+}
+
+// Enemies on every side: no arc free of their bearings is as wide as this.
+bool Around(Position player, const std::vector<Foe>& foes) {
+	constexpr double Open = 225 * std::numbers::pi / 180; // three neighbouring direction words leave more than this free
+	std::vector<double> bearings;
+	for (const auto& foe : foes) bearings.push_back(std::atan2(foe.at.y - player.y, foe.at.x - player.x));
+	std::sort(bearings.begin(), bearings.end());
+	double widest = bearings.front() + 2 * std::numbers::pi - bearings.back();
+	for (size_t i = 1; i < bearings.size(); ++i) widest = std::max(widest, bearings[i] - bearings[i - 1]);
+	return widest < Open;
+}
+
+// One look's search. The floods it asks for share what `Weigh` found of the enemies.
+class Search {
+public:
+	Search(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, const Found* last, const Settings& settings)
+		: ground_(ground), foes_(foes), beyond_(beyond), last_(last), settings_(settings),
+		player_{std::round(ground.world.player.x), std::round(ground.world.player.y)}, window_(See(ground, player_)),
+		origin_(window_.Index(Cell(player_.x), Cell(player_.y))), threats_(Weigh(window_, player_, foes, settings)) {}
+
+	Found Run() {
+		if (auto open = Open()) return *open;
+		Zones();
+		hull_ = Hull(foes_);
+		leadsOff_ = LeadsOff(ground_, player_, window_, origin_, threats_);
+		if (auto gap = Gap()) return *gap;
+		if (auto cut = Cut()) return *cut;
+		return {};
+	}
+
+private:
+	// A flood and what is known of the places it got to.
+	struct Reached {
+		Flood flood;
+		std::vector<double> off;      // the nearest enemy's distance
+		std::vector<double> on;       // WaysOn
+		std::vector<double> onKnown;  // the same toward ground seen before; empty when none leads there
+		std::vector<size_t> bend;     // where each way is `stretch` along, or its end
+		std::vector<int> paid;        // what the way there cost beyond its length
+	};
+	struct Place { size_t index = 0; double score = 0, gain = 0; };
+
+	// `headings`: whether a way is to be taken from it, and not only a place judged.
+	Reached Survey(Flood flood, std::vector<int> paid = {}, bool headings = true) const {
+		Reached reached{std::move(flood), std::vector<double>(Cells, 0), {}, {}, std::vector<size_t>(Cells, origin_), std::move(paid)};
+		for (const size_t index : reached.flood.order) {
+			reached.off[index] = std::numeric_limits<double>::max();
+			for (const auto& threat : threats_) reached.off[index] = std::min(reached.off[index], threat.Off(window_, index));
+		}
+		reached.on = WaysOn(ground_, player_, window_, reached.flood, reached.off, [](size_t) { return true; });
+		if (ground_.known) {
+			bool any = false;
+			auto onKnown = WaysOn(ground_, player_, window_, reached.flood, reached.off, [&](size_t index) {
+				const Position at = window_.At(index), out = Unit(player_, at);
+				const bool known = ground_.known({at.x + out.x * settings_.pastEdge, at.y + out.y * settings_.pastEdge});
+				any = any || known;
+				return known;
+			});
+			// Nothing known leads on: all places are alike in that, and none pays.
+			if (any) reached.onKnown = std::move(onKnown);
+		}
+		for (const size_t index : reached.flood.order)
+			if (headings && index != origin_) {
+				const auto from = static_cast<size_t>(reached.flood.from[index]);
+				reached.bend[index] = Length(reached, from) >= settings_.stretch ? reached.bend[from] : index;
+			}
+		return reached;
+	}
+	static double Length(const Reached& reached, size_t index) {
+		return static_cast<double>(reached.flood.cost[index] - (reached.paid.empty() ? 0 : reached.paid[index])) / Straight;
+	}
+	// A place as it scores, if it leaves the enemies at least `least` farther off. `way`: the way being taken. Nothing
+	// too when it can't score above `beat`, which is asked before what is dear to look up.
+	std::optional<Place> Judge(const Reached& reached, size_t index, double least, const Way* way,
+		double beat = std::numeric_limits<double>::lowest()) const {
+		if (reached.flood.cost[index] == Unreached) return std::nullopt;
+		const double length = Length(reached, index);
+		if (length < settings_.shortest) return std::nullopt;
+		Place place{index};
+		for (const auto& threat : threats_) place.gain += threat.share * (threat.Off(window_, index) - threat.Now());
+		if (place.gain < least || place.gain - settings_.lengthCost * length + settings_.roomWorth <= beat) return std::nullopt;
+		place.score = place.gain - settings_.lengthCost * length + settings_.roomWorth * Room(ground_.grid, window_.X(index), window_.Y(index));
+		const double on = reached.on[index], off = reached.off[index];
+		place.score -= on < 0 ? settings_.pocketMost : std::min(settings_.pocketMost, settings_.pocketCost * std::max(0.0, off - on));
+		if (!reached.onKnown.empty() && on >= 0) {
+			const double known = reached.onKnown[index];
+			place.score -= known < 0 ? settings_.unseenCost : std::min(settings_.unseenCost, settings_.pocketCost * std::max(0.0, on - known));
+		}
+		const Position at = window_.At(index);
+		for (const auto& foe : beyond_) place.score -= 0.3 * std::clamp(Distance(player_, foe.at) - Distance(at, foe.at), 0.0, 10.0);
+		if (way) place.score -= settings_.turnCost * (1 - Dot(Unit(player_, window_.At(reached.bend[index])), way->heading));
+		return place;
+	}
+	bool Nearer(size_t index) const {
+		return std::any_of(threats_.begin(), threats_.end(), [&](const Threat& threat) { return threat.Nearer(ground_.world, window_, index, 0); });
+	}
+	// The best of the places `judge` takes within a leg, or the one being gone to while nothing is clearly better.
+	template <typename Judged>
+	std::optional<Place> Best(const Reached& reached, const Way* way, Judged judge) const {
+		std::optional<Place> best;
+		for (const size_t index : reached.flood.order) {
+			if (reached.flood.cost[index] > settings_.leg * Straight) break;
+			if (const auto place = judge(index); place && (!best || place->score > best->score)) best = place;
+		}
+		if (way && Distance(player_, way->goal) > settings_.nearly && window_.Inside(Cell(way->goal.x), Cell(way->goal.y)))
+			if (const auto kept = judge(window_.Index(Cell(way->goal.x), Cell(way->goal.y))); kept && (!best || best->score <= kept->score + settings_.change))
+				best = kept;
+		return best;
+	}
+	Way To(const Reached& reached, const Place& best) const {
+		Way way{window_.At(best.index), Unit(player_, window_.At(reached.bend[best.index])), {}, best.gain};
+		std::vector<Position> path;
+		for (size_t index = best.index; index != origin_; index = static_cast<size_t>(reached.flood.from[index])) path.push_back(window_.At(index));
+		std::reverse(path.begin(), path.end());
+		// As far as one order goes: a straight line that cuts no corner past an enemy either.
+		const auto open = [&](Position to) {
+			const int steps = static_cast<int>(std::max(std::abs(to.x - player_.x), std::abs(to.y - player_.y)));
+			for (int i = 1; i <= steps; ++i)
+				if (reached.flood.cost[window_.Index(Cell(player_.x + (to.x - player_.x) * i / steps), Cell(player_.y + (to.y - player_.y) * i / steps))] == Unreached) return false;
+			return AutoWalk::Straight(ground_.world, player_, to, CollisionWorld::Layer::Movement);
+		};
+		size_t along = 1;
+		for (size_t i = 1; i < path.size() && Distance(player_, path[i]) <= settings_.order; ++i) if (open(path[i])) along = i + 1;
+		path.resize(along);
+		way.leg = std::move(path);
+		return way;
+	}
+	bool Fits(size_t index) const {
+		return window_.floor[index] && ground_.world.Body(window_.X(index), window_.Y(index), CollisionWorld::Layer::Movement) == CollisionWorld::State::Open;
+	}
+	const Way* Taken() const { return last_ && last_->way ? &*last_->way : nullptr; }
+	double Least(Out kind) const { return last_ && last_->out == kind ? settings_.keepGain : settings_.startGain; }
+
+	// Every cell on screen got to without coming nearer to any of them, and so every way over it.
+	std::optional<Found> Open() const {
+		enum : uint8_t { NotAsked, May, MayNot };
+		std::vector<uint8_t> asked(Cells, NotAsked);
+		const auto reached = Survey(Spread(window_, {origin_}, [&](size_t index) {
+			if (asked[index] != NotAsked) return asked[index] == May;
+			const bool may = Fits(index) && std::none_of(threats_.begin(), threats_.end(),
+				[&](const Threat& threat) { return threat.Nearer(ground_.world, window_, index, settings_.slack); });
+			asked[index] = may ? May : MayNot;
+			return may;
+		}));
+		const auto best = Best(reached, Taken(), [&](size_t index) -> std::optional<Place> {
+			const auto place = Judge(reached, index, Least(Out::Open), Taken());
+			return place && !Nearer(index) ? place : std::nullopt;
+		});
+		if (!best) return std::nullopt;
+		return Found{Out::Open, To(reached, *best)};
+	}
+
+	// Who shuts ground to a way out. Those not weighed, and those off the screen, do so by the straight line.
+	void Zones() {
+		const auto straight = [&](const Foe& foe) { shutters_.push_back({foe.id, foe.tough, foe.at, 0, Distance(foe.at, player_)}); };
+		for (const auto& threat : threats_)
+			// One with no way on foot to the player can't shut a way.
+			if (threat.footHere != Unreached || !CombatTarget::OnScreen(player_, threat.at)) shutters_.push_back(threat);
+		for (const auto& foe : foes_)
+			if (std::none_of(threats_.begin(), threats_.end(), [&](const Threat& threat) { return threat.id == foe.id; })) straight(foe);
+		for (const auto& foe : beyond_) straight(foe);
+		// A gap is entered with room to spare, and given up only when the body no longer fits.
+		closing_ = last_ && last_->out == Out::Gap ? 0 : settings_.closing;
+		owner_.assign(Cells, Unasked);
+	}
+	// The nearest enemy whose zone a cell is in, or -1. Nothing the player is as near to is in one, or an enemy at
+	// arm's length would pin the search.
+	int Owner(size_t index) {
+		if (owner_[index] != Unasked) return owner_[index];
+		const double need = settings_.fit + closing_ * Distance(player_, window_.At(index));
+		int owner = -1;
+		double nearest = std::numeric_limits<double>::max();
+		const Position at = window_.At(index);
+		for (size_t i = 0; i < shutters_.size(); ++i) {
+			const auto& threat = shutters_[i];
+			// Never nearer than the straight line, which is quick to rule out: this is asked of every cell for every enemy.
+			const double dx = at.x - threat.at.x, dy = at.y - threat.at.y;
+			if (dx * dx + dy * dy >= need * need) continue;
+			const double off = threat.Off(window_, index);
+			// The one chosen to be cut through comes before any nearer one, or a neighbour's step would change the choice.
+			const double rank = last_ && threat.id == last_->through && last_->out == Out::Cut ? -1 : off;
+			if (off < need && off < threat.Now() && rank < nearest) { nearest = rank; owner = static_cast<int>(i); }
+		}
+		return owner_[index] = owner;
+	}
+	// A way out ends nearer to nobody, or outside them all: from off the middle the flanks of a far gap end nearer.
+	bool OutOfThem(size_t index) const { return Outside(hull_, window_.At(index)) || !Nearer(index); }
+
+	std::optional<Found> Gap() {
+		const auto reached = Survey(Spread(window_, {origin_}, [&](size_t index) { return Fits(index) && Owner(index) < 0; }));
+		// The tightest point of the way to each cell.
+		std::vector<double> tight(Cells, std::numeric_limits<double>::max());
+		for (const size_t index : reached.flood.order)
+			if (index != origin_) {
+				tight[index] = tight[static_cast<size_t>(reached.flood.from[index])];
+				for (const auto& threat : shutters_) tight[index] = std::min(tight[index], threat.Off(window_, index));
+			}
+		const auto best = Best(reached, Taken(), [&](size_t index) -> std::optional<Place> {
+			auto place = Judge(reached, index, Least(Out::Gap), Taken());
+			// Nobody is run through a ring into a pocket.
+			if (!place || !OutOfThem(index) || (leadsOff_ && reached.on[index] < 0)) return std::nullopt;
+			place->score -= settings_.narrowCost * std::max(0.0, settings_.roomy - tight[index]);
+			return place;
+		});
+		if (!best) return std::nullopt;
+		return Found{Out::Gap, To(reached, *best), 0, false, tight[best->index]};
+	}
+
+	// Whether only enemies' own stamps, which a blow removes, keep the body off a cell.
+	bool ShutByThemAlone(size_t index) const {
+		for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) {
+			if ((dx || dy) && !CollisionWorld::InBody(ground_.world.bodyPattern, dx, dy)) continue;
+			const int x = window_.X(index) + dx, y = window_.Y(index) + dy;
+			if (ground_.world.Cell(x, y, CollisionWorld::Layer::Movement) != CollisionWorld::State::Blocked) continue;
+			// A live stamp can sit a cell off where its unit is drawn (collision_world.h LeftMarkers).
+			if (std::none_of(shutters_.begin(), shutters_.end(), [&](const Threat& threat) {
+				return std::abs(Cell(threat.at.x) - x) <= 1 && std::abs(Cell(threat.at.y) - y) <= 1; })) return false;
+		}
+		return true;
+	}
+	std::optional<Found> Cut() {
+		constexpr int Dearest = 40 * Straight; // above what any enemy costs
+		// The one chosen before is the cheaper to go through by what another has to be better, so it stays until then.
+		const uint32_t chosen = last_ && last_->out == Out::Cut ? last_->through : 0;
+		const auto price = [&](size_t from, size_t to) {
+			const int owner = Owner(to);
+			if (owner < 0 || owner == Owner(from)) return 0;
+			const auto& threat = shutters_[static_cast<size_t>(owner)];
+			const double subtiles = settings_.cutPrice * threat.tough - (threat.id == chosen ? settings_.cutChange : 0);
+			return std::clamp(static_cast<int>(std::lround(subtiles * Straight)), 0, Dearest);
+		};
+		enum : uint8_t { NotAsked, May, MayNot };
+		std::vector<uint8_t> asked(Cells, NotAsked);
+		auto flood = Spread<Dearest>(window_, {origin_}, [&](size_t index) {
+			if (asked[index] == NotAsked) asked[index] = window_.floor[index] && ShutByThemAlone(index) ? May : MayNot;
+			return asked[index] == May;
+		}, price);
+		// What each way paid, and the first enemy on it.
+		std::vector<int> paid(Cells, 0), first(Cells, -1);
+		for (const size_t index : flood.order)
+			if (index != origin_) {
+				const auto from = static_cast<size_t>(flood.from[index]);
+				paid[index] = paid[from] + price(from, index);
+				first[index] = first[from] >= 0 ? first[from] : Owner(index);
+			}
+		const auto reached = Survey(std::move(flood), std::move(paid), false);
+		std::optional<Place> best;
+		for (const size_t index : reached.flood.order) {
+			if (first[index] < 0) continue;
+			// Nobody runs to this place, so it may be as far as the screen goes, and a way that leads off it is one
+			// however little it gains.
+			const bool edge = reached.on[index] >= 0 && AtEdge(ground_, player_, window_, index);
+			if (leadsOff_ && reached.on[index] < 0) continue;
+			const double cost = static_cast<double>(reached.paid[index]) / Straight;
+			auto place = Judge(reached, index, edge ? std::numeric_limits<double>::lowest() : Least(Out::Cut), nullptr,
+				best ? best->score + cost : std::numeric_limits<double>::lowest());
+			if (!place || !OutOfThem(index)) continue;
+			place->score -= cost;
+			if (!best || place->score > best->score) best = place;
+		}
+		if (!best) return std::nullopt;
+		return Found{Out::Cut, std::nullopt, shutters_[static_cast<size_t>(first[best->index])].id, Around(player_, foes_)};
+	}
+	static constexpr int Unasked = -2;
+	const Ground& ground_;
+	const std::vector<Foe>& foes_;
+	const std::vector<Foe>& beyond_;
+	const Found* last_;
+	const Settings& settings_;
+	const Position player_;
+	const Window window_;
+	const size_t origin_;
+	const std::vector<Threat> threats_;
+	std::vector<Threat> shutters_;
+	std::vector<int> owner_;
+	std::vector<Position> hull_;
+	double closing_ = 0;
+	bool leadsOff_ = false;
+};
+}
+
+Found Find(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, const Found* last, const Settings& settings) {
+	if (foes.empty() || ground.grid.cells.empty()) return {};
+	return Search(ground, foes, beyond, last, settings).Run();
 }
 
 std::optional<Way> Choose(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond,
 	const Way* last, const Settings& settings) {
-	const auto& world = ground.world;
-	if (foes.empty() || ground.grid.cells.empty()) return std::nullopt;
-	const Position player{std::round(world.player.x), std::round(world.player.y)};
-	const Window window = See(ground, player);
-	const size_t origin = window.Index(Cell(player.x), Cell(player.y));
-	const auto threats = Weigh(window, player, foes, settings);
-
-	// Every cell on screen got to without coming nearer to any of them, and so every way below.
-	enum : uint8_t { NotAsked, May, MayNot };
-	std::vector<uint8_t> asked(Cells, NotAsked);
-	const auto reached = Spread(window, {origin}, [&](size_t index) {
-		if (asked[index] != NotAsked) return asked[index] == May;
-		const bool may = window.floor[index] && world.Body(window.X(index), window.Y(index), CollisionWorld::Layer::Movement) == CollisionWorld::State::Open
-			&& std::none_of(threats.begin(), threats.end(), [&](const Threat& threat) { return threat.Nearer(world, window, index, settings.slack); });
-		asked[index] = may ? May : MayNot;
-		return may;
-	});
-	std::vector<double> off(Cells, 0); // the nearest enemy's distance
-	for (const size_t index : reached.order) {
-		off[index] = std::numeric_limits<double>::max();
-		for (const auto& threat : threats) off[index] = std::min(off[index], threat.Off(window, index));
-	}
-	const auto on = WaysOn(ground, player, window, reached, off);
-	// Where each way is `stretch` along, or its end.
-	std::vector<size_t> bend(Cells, origin);
-	for (const size_t index : reached.order)
-		if (index != origin) {
-			const auto from = static_cast<size_t>(reached.from[index]);
-			bend[index] = reached.cost[from] >= settings.stretch * Straight ? bend[from] : index;
-		}
-
-	struct Place { size_t index = 0; double score = 0, gain = 0; };
-	const auto judge = [&](size_t index) -> std::optional<Place> {
-		const double length = static_cast<double>(reached.cost[index]) / Straight;
-		if (reached.cost[index] == Unreached || length < settings.shortest) return std::nullopt;
-		Place place{index};
-		for (const auto& threat : threats) {
-			if (threat.Nearer(world, window, index, 0)) return std::nullopt;
-			place.gain += threat.share * (threat.Off(window, index) - threat.Now());
-		}
-		if (place.gain < (last ? settings.keepGain : settings.startGain)) return std::nullopt;
-		place.score = place.gain - settings.lengthCost * length + settings.roomWorth * Room(ground.grid, window.X(index), window.Y(index));
-		place.score -= on[index] < 0 ? settings.pocketMost : std::min(settings.pocketMost, settings.pocketCost * std::max(0.0, off[index] - on[index]));
-		const Position at = window.At(index);
-		for (const auto& foe : beyond) place.score -= 0.3 * std::clamp(Distance(player, foe.at) - Distance(at, foe.at), 0.0, 10.0);
-		if (last) place.score -= settings.turnCost * (1 - Dot(Unit(player, window.At(bend[index])), last->heading));
-		return place;
-	};
-	std::optional<Place> best;
-	for (const size_t index : reached.order) {
-		if (reached.cost[index] > settings.leg * Straight) break;
-		if (const auto place = judge(index); place && (!best || place->score > best->score)) best = place;
-	}
-	if (last && Distance(player, last->goal) > settings.nearly && window.Inside(Cell(last->goal.x), Cell(last->goal.y)))
-		if (const auto kept = judge(window.Index(Cell(last->goal.x), Cell(last->goal.y))); kept && (!best || best->score <= kept->score + settings.change))
-			best = kept;
-	if (!best) return std::nullopt;
-
-	Way way{window.At(best->index), Unit(player, window.At(bend[best->index])), {}, best->gain};
-	std::vector<Position> path;
-	for (size_t index = best->index; index != origin; index = static_cast<size_t>(reached.from[index])) path.push_back(window.At(index));
-	std::reverse(path.begin(), path.end());
-	// As far as one order goes: a straight line that cuts no corner past an enemy either.
-	const auto open = [&](Position to) {
-		const int steps = static_cast<int>(std::max(std::abs(to.x - player.x), std::abs(to.y - player.y)));
-		for (int i = 1; i <= steps; ++i)
-			if (reached.cost[window.Index(Cell(player.x + (to.x - player.x) * i / steps), Cell(player.y + (to.y - player.y) * i / steps))] == Unreached) return false;
-		return AutoWalk::Straight(world, player, to, CollisionWorld::Layer::Movement);
-	};
-	size_t along = 1;
-	for (size_t i = 1; i < path.size() && Distance(player, path[i]) <= settings.order; ++i) if (open(path[i])) along = i + 1;
-	path.resize(along);
-	way.leg = std::move(path);
-	return way;
+	std::optional<Found> before;
+	if (last) before = Found{Out::Open, *last};
+	auto found = Find(ground, foes, beyond, before ? &*before : nullptr, settings);
+	if (found.out != Out::Open) return std::nullopt;
+	return std::move(found.way);
 }
 
 Position Clear(Position player, const std::vector<Foe>& foes) {

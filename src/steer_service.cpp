@@ -9,13 +9,16 @@
 #include "border_crossing.h"
 #include "combat_service.h"
 #include "current_target.h"
+#include "jump_service.h"
 #include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "movement_service.h"
 #include "native_actions.h"
+#include "native_status.h"
 #include "native_world.h"
 #include "news.h"
+#include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
@@ -23,6 +26,7 @@
 #include "target_service.h"
 #include "tutorial.h"
 #include "walk_leg.h"
+#include "walk_obstacles.h"
 #include "walk_orders.h"
 #include "wall_slide_service.h"
 #include "zone_transitions.h"
@@ -73,6 +77,10 @@ std::optional<Entity> g_pad; // the teleport pad that is the first leg of the wa
 BackAway::Watch g_watch;
 BackAway::Course g_course;
 AutoWalk::Walker g_walker;
+std::optional<Entity> g_through;  // the enemy to cut through, as last read
+Position g_at;                    // the player at the last look
+BackAway::Out g_out = BackAway::Out::Open; // the answer last logged
+uint32_t g_logged = 0;            // and its enemy
 
 const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 
@@ -103,6 +111,9 @@ void Begin(Key key) {
 	g_pad.reset();
 	g_watch.Clear();
 	g_course.Start();
+	g_through.reset();
+	g_out = BackAway::Out::Open;
+	g_logged = 0;
 	AsyncLog::InfoF(g_context, "[steer] %s", Name(key));
 }
 
@@ -213,9 +224,17 @@ void Threats(const Scene& scene, BackAway::Watch& watch, uint64_t now) {
 	watch.Look(scene.world.player, seen, alive, now);
 }
 
+// What cutting through each would cost: more for a champion, unique or boss, less for one already hurt.
+void Toughness(const Scene& scene, std::vector<BackAway::Foe>& foes) {
+	for (auto& foe : foes)
+		for (const auto& entity : scene.entities)
+			if (entity.kind == EntityModel::Kind::Enemy && entity.id == foe.id)
+				foe.tough = (KillNotice::Elite(entity) ? 3.0 : 1.0) * (0.5 + NativeStatus::MonsterLife(entity.id).value_or(100) / 200.0);
+}
+
 BackAway::Ground GroundOf(const Lifecycle& state, const Scene& scene) {
 	const auto* graph = LevelMemory::Rooms(state);
-	return {scene.world, scene.grid, graph ? &graph->rooms : nullptr};
+	return {scene.world, scene.grid, graph ? &graph->rooms : nullptr, KnownGroundService::SeenBefore(state, scene.world.player)};
 }
 
 // S has nowhere to go: said once until the player has got away from there.
@@ -223,6 +242,42 @@ void Cornered(const Scene& scene) {
 	Stand();
 	AsyncLog::InfoF(g_context, "[steer] away: nowhere to go from %.0f,%.0f, %zu enemies", scene.world.player.x, scene.world.player.y, g_watch.Foes().size());
 	Say(Strings::Current().awayBlocked, g_hold.Answers());
+}
+
+// "Surrounded, Fallen" or "Blocked, Fallen", and the next Tab names that one: only once it is to be heard.
+std::string CutWords(const Lifecycle& state, uint32_t through, bool around) {
+	const auto& strings = Strings::Current();
+	const char* format = around ? strings.awaySurrounded : strings.walkBlocked;
+	if (!g_through || g_through->id != through) return around ? Phrase::Bare(format) : std::string(strings.awayBlocked);
+	TargetService::Named(*g_through);
+	JumpService::Offer(state, through, g_at);
+	return Play::Format(format, Play::RankedName(*g_through).c_str());
+}
+// Says what the course has just answered, at once to answer the key, else as it then is when there is a gap to say it in.
+void Tell(const Lifecycle& state, BackAway::Out out) {
+	const auto words = [state, out]() -> std::string {
+		const auto* found = g_course.Last();
+		if (!found || found->out != out) return {};
+		return out == BackAway::Out::Gap ? std::string(Strings::Current().awayGap) : CutWords(state, found->through, found->around);
+	};
+	if (g_hold.Answers()) ScreenReader::Speak(words(), true);
+	else News::Note({.kind = News::Kind::Outcome, .words = words});
+}
+// What the look found: a line in the log for each change of it, and the offer to Tab ends with a way.
+void Note(const Scene& scene, size_t foes) {
+	const auto& found = *g_course.Last();
+	if (found.way) JumpService::Withdraw();
+	if (found.out == BackAway::Out::Cut) {
+		g_through.reset();
+		for (const auto& entity : scene.entities)
+			if (entity.kind == EntityModel::Kind::Enemy && entity.id == found.through) g_through = entity;
+	}
+	if (found.out == g_out && found.through == g_logged) return;
+	g_out = found.out;
+	g_logged = found.through;
+	constexpr const char* Names[] = {"open", "gap", "cut", "shut"};
+	AsyncLog::InfoF(g_context, "[steer] away: %s, %zu enemies, through id=%u around=%d, tightest %.1f", Names[static_cast<size_t>(found.out)], foes,
+		found.through, found.around ? 1 : 0, found.tightest);
 }
 
 void Away(const Lifecycle& state, uint64_t now) {
@@ -255,8 +310,13 @@ void Away(const Lifecycle& state, uint64_t now) {
 		break;
 	}
 	if (g_hold.Waits(now)) return;
-	const auto step = g_course.Look(GroundOf(state, scene), foes, g_watch.Beyond(), now);
-	if (step.say == BackAway::Course::Say::Cornered) Cornered(scene);
+	Toughness(scene, foes);
+	g_at = scene.world.player;
+	const auto step = g_course.Look(GroundOf(state, scene), foes, g_watch.Beyond(), now, BodyState::Now().body == BodyState::Body::Moving);
+	Note(scene, foes.size());
+	if (step.say == BackAway::Course::Say::Shut) Cornered(scene);
+	if (step.say == BackAway::Course::Say::Cut) Tell(state, BackAway::Out::Cut);
+	if (step.say == BackAway::Course::Say::Gap) Tell(state, BackAway::Out::Gap);
 	if (step.say == BackAway::Course::Say::Direction) {
 		AsyncLog::InfoF(g_context, "[steer] away from %zu enemies at %.0f,%.0f: to %.0f,%.0f, %.1f farther", foes.size(), scene.world.player.x,
 			scene.world.player.y, step.way->goal.x, step.way->goal.y, step.way->gain);
@@ -274,12 +334,17 @@ void Away(const Lifecycle& state, uint64_t now) {
 	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking, -1, g_hold.Standing());
 	g_hold.At(scene.world.player);
 	if (walked.event == AutoWalk::Event::Blocked) {
-		// The game would not walk there: another way is looked for round it.
-		const size_t shut = LevelMemory::NoteRefusal(scene.world, g_walker.LastOrder(), now);
+		// The game would not walk there: another way is looked for round it. Where somebody who walks stands in the
+		// way, no ground is shut for it, and the next look decides.
+		std::vector<Position> living;
+		for (const auto& entity : scene.entities)
+			if (entity.unit <= static_cast<uint8_t>(NativeActions::Unit::Monster) && !entity.immobile) living.push_back(entity.position);
+		const bool somebody = WalkObstacles::SomebodyThere(scene.world, g_walker.LastOrder(), living);
+		const size_t shut = LevelMemory::NoteRefusal(scene.world, g_walker.LastOrder(), now, &living);
 		AsyncLog::InfoF(g_context, "[steer] away: refused toward %.0f,%.0f from %.0f,%.0f, %zu cells newly shut", g_walker.LastOrder().x, g_walker.LastOrder().y,
 			scene.world.player.x, scene.world.player.y, shut);
 		g_walker.Start();
-		switch (g_hold.Refused(scene.world.player, shut > 0, now)) {
+		switch (g_hold.Refused(scene.world.player, shut > 0 || somebody, now)) {
 		case Hold::Refusal::Round:    break;
 		case Hold::Refusal::Cornered: Cornered(scene); break;
 		case Hold::Refusal::Stand:    Stand(); break;
@@ -446,7 +511,9 @@ std::optional<Position> AwayWay(const Lifecycle& state, const Scene& scene) {
 		if (!target || target->loss != CurrentTarget::Loss::None || !target->placed) return std::nullopt;
 		foes = {{target->entity.id, target->entity.position, true}};
 	}
-	const auto way = BackAway::Choose(GroundOf(state, scene), foes, watch.Beyond(), g_hold.Doing() == Key::Away ? g_course.Last() : nullptr);
+	// An ordinary way alone gives its heading: through a gap or to an enemy in the way, a hop goes straight over them.
+	const auto* last = g_hold.Doing() == Key::Away ? g_course.Last() : nullptr;
+	const auto way = BackAway::Choose(GroundOf(state, scene), foes, watch.Beyond(), last && last->out == BackAway::Out::Open ? &*last->way : nullptr);
 	return way ? way->heading : BackAway::Clear(scene.world.player, foes);
 }
 

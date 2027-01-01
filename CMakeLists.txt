@@ -387,6 +387,7 @@ add_library(d2r-access SHARED
 	src/steer_service.cpp
 	src/back_away.cpp
 	src/away_course.cpp
+	src/seen_ground.cpp
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
@@ -962,7 +963,7 @@ if(BUILD_TESTING)
 	d2r_test(level-view-tests tests/level_view_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-view COMMAND level-view-tests)
 	# The same through the live glue: the real service and level memory over a level in memory.
-	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/body_state.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/seen_ground.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/body_state.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(known-ground-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME known-ground-service COMMAND known-ground-service-tests)
 	d2r_test(pad-links-tests tests/pad_links_tests.cpp src/pad_links.cpp src/native_rooms.cpp src/native_memory.cpp)
@@ -1006,6 +1007,11 @@ if(BUILD_TESTING)
 	# Where S backs away to, and that it holds steady: whole chases on small maps.
 	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/away_course.cpp src/auto_walk.cpp src/route_finder.cpp src/combat_target.cpp src/entity_model.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
 	add_test(NAME back-away COMMAND back-away-tests)
+	# S with enemies all round: the gap, whom to cut through, and ground seen before.
+	d2r_test(away-ring-tests tests/away_ring_tests.cpp src/back_away.cpp src/away_course.cpp src/auto_walk.cpp src/route_finder.cpp src/combat_target.cpp src/entity_model.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
+	add_test(NAME away-ring COMMAND away-ring-tests)
+	d2r_test(seen-ground-tests tests/seen_ground_tests.cpp src/seen_ground.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
+	add_test(NAME seen-ground COMMAND seen-ground-tests)
 	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME jump COMMAND jump-tests)
 	d2r_test(jump-service-tests tests/jump_service_tests.cpp src/jump_service.cpp src/phrase.cpp src/jump.cpp src/explore_goal.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/level_route.cpp src/native_level_exits.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)

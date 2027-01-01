@@ -21,6 +21,7 @@
 
 #include <windows.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <iterator>
 #include <optional>
@@ -41,6 +42,10 @@ Jump::Pass g_pass;
 struct Suggested { uint64_t session = 0, room = 0, chosenMs = 0; int level = 0; };
 std::optional<Suggested> g_suggested;
 uint64_t ChosenMs(const CurrentTarget::Tracked* held) { return held ? held->chosenMs : 0; }
+// The enemy S said to cut through, for the next Tab to name first (Offer).
+struct Offered { uint64_t session = 0, chosenMs = 0; int level = 0; uint32_t enemy = 0; CollisionWorld::Position from; };
+std::optional<Offered> g_offered;
+constexpr double OfferedWithin = 5; // as far as S goes before it says the same again (away_course.h)
 
 // Of enemies KillNotice says it.
 const char* None(Kind kind) {
@@ -126,6 +131,19 @@ void PutSuggested(const Lifecycle& state, std::vector<Landmark>& found, const Cu
 	held = nullptr;
 }
 
+// Puts the enemy S named first, once, while it is still what was said.
+void PutOffered(const Lifecycle& state, std::vector<Landmark>& found, const CurrentTarget::Tracked*& held) {
+	const auto offered = std::exchange(g_offered, std::nullopt);
+	if (!offered || offered->session != state.session || offered->level != state.level || (held && held->chosenMs != offered->chosenMs)) return;
+	const auto player = NativePets::PositionOf(state.player, GroundItemLayout::PlayerType);
+	if (!player || std::hypot(player->x - offered->from.x, player->y - offered->from.y) > OfferedWithin) return;
+	const auto enemy = std::find_if(found.begin(), found.end(), [&](const Landmark& landmark) { return landmark.entity.id == offered->enemy; });
+	if (enemy == found.end()) return;
+	std::rotate(found.begin(), enemy, enemy + 1);
+	g_pass.Clear();
+	held = nullptr;
+}
+
 void LogEnemy(const EntityModel::Entity& entity) {
 	const auto& enemy = entity.enemy;
 	char slots[3 * std::tuple_size_v<decltype(enemy.enchantments)> + 1]{};
@@ -146,6 +164,11 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	}
 	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
 	if (kind == Kind::Unexplored) PutSuggested(state, found, held);
+	// Plain Tab alone takes the offer; the other enemy keys end it.
+	if (kind == Kind::Enemy) {
+		if (delta > 0 && fromTarget) PutOffered(state, found, held);
+		else g_offered.reset();
+	}
 	std::vector<const EntityModel::Entity*> things;
 	for (const auto& landmark : found) things.push_back(&landmark.entity);
 	const auto pick = g_pass.Step(kind, state.session, state.level, NativePets::PositionOf(state.player, GroundItemLayout::PlayerType), things, held, delta);
@@ -205,6 +228,11 @@ void Suggest(const Lifecycle& state, uint64_t room) {
 	g_suggested = Suggested{state.session, room, ChosenMs(TargetService::Held().Get()), state.level};
 }
 
+void Offer(const Lifecycle& state, uint32_t enemy, CollisionWorld::Position player) {
+	g_offered = Offered{state.session, ChosenMs(TargetService::Held().Get()), state.level, enemy, player};
+}
+void Withdraw() { g_offered.reset(); }
+
 void Register(const D2RL::PluginContext* context) { g_context = context; }
-void Reset() noexcept { g_pass.Clear(); g_suggested.reset(); }
+void Reset() noexcept { g_pass.Clear(); g_suggested.reset(); g_offered.reset(); }
 }

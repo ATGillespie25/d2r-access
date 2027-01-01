@@ -275,6 +275,8 @@ void Anywhere() {
 		std::vector<double> counted(chase.beasts.size(), 0);
 		double worn = 0;
 		if (standing) chase.each = [&](Chase& at) {
+			// Through a gap it does come nearer: it is counted afresh from the far side.
+			if (at.course.Last() && at.course.Last()->out == Out::Gap) std::fill(counted.begin(), counted.end(), 0.0);
 			for (const auto& foe : at.watch.Foes()) {
 				const double away = Distance(at.world.player, foe.at);
 				auto& first = counted[foe.id - 1];

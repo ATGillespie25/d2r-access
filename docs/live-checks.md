@@ -9,7 +9,7 @@ When something is wrong, keep `<game>\d2rloader\logs\d2r-access.log` before you 
 ## Alone
 
 1. **Ctrl+A and Shift+A in the bag,** at the stash and in a shop: tap each twice quickly, then hold it. Wrong: an item goes that wasn't the last one named, a held key acts twice, or a press gets no word.
-2. **Backing away with S,** in the open, in a passage, and with Teleport if you have it. Its numbers are guesses. Wrong: it runs you into monsters, turns to and fro, or talks too much.
+2. **Backing away with S,** in the open, in a passage, ringed, and with Teleport if you have it. Its numbers are guesses. Wrong: it runs you into monsters, turns to and fro, or talks too much.
 3. **Spending a skill point:** Enter, hush NVDA with Ctrl, Enter again. Wrong: the first press spends it, or the second only asks again.
 4. **Deleting a character** made for it: on Yes, tap Enter, then let go early, then hold it to the end. Wrong: anything but the full hold deletes.
 5. **F in a crowd,** or at an enemy behind something. Wrong: you go to and fro in silence, hear "Out of reach" where there was a way, or F mashed after a kill walks you off to loot.

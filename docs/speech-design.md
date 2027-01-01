@@ -213,7 +213,7 @@ One word per meaning, everywhere.
 - Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
-- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
+- Outcomes: Arrived, Blocked, Gap, Surrounded, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
 
@@ -503,6 +503,18 @@ Chosen 2026-12-31 by an assistant ([why](devlog/2026-12-31-updates-and-time.md))
      choices and the game menu. A key that opens or shuts anything says no more than the window does.
 101. In a text Left, Right, Home and End say the character as the caret comes to it, also while the key is held. Before, a held key was read only where it stopped, and that only on a slow screen.
 
+Of 2026-12-31, for S among enemies ([why](devlog/2026-12-31-s-when-ringed.md)). The owner agreed that S runs through a gap
+and names whom to cut through when there is none, that it prefers ground already seen, and that these lines have no
+direction.
+
+102. "Surrounded" when enemies are on every side and "Blocked" when walls shut some of them, each with the enemy. The
+    alternative is one word for both.
+103. The enemy is said by rank and name without a direction, and Tab's readout says where it is.
+104. It is said only once the character has come to a halt, unless it answers the press, and again only for another enemy
+    or from 5 subtiles away.
+105. The next plain Tab names that enemy first. The alternative, choosing it as S says it, takes the player's target away
+    unasked.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -570,8 +582,11 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
 - **Walking to a friend:** "Raine", then "Arrived, Raine" or, when stuck, "Blocked, Raine". If they change area,
   say where they are now, and the walk ends.
-- **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
-  go: "Blocked."
+- **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes.
+  Through a gap between enemies: "Gap", once, with no direction and no changes of it until the way is an ordinary one.
+  No gap: "Surrounded, Fallen", or "Blocked, Fallen" with enemies on one side and walls on the others; an elite keeps its
+  rank, "Surrounded, Unique, Bishibosh". No way out even without them: "Blocked". Each again only for another enemy or from
+  5 subtiles away ([W and S](back-away.md)).
 - **Filling the belt:** "To the belt: 3", "Nothing for the belt", "Refused" (96).
 - **An item key in the bag:** the outcome first, then what the cursor is on after it, neither cut off: "Equipped: Buckler", "Amulet. Unidentified".
 - **Skills and potion keys in play:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.

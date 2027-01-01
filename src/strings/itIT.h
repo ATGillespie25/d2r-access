@@ -204,6 +204,8 @@ inline constexpr Table itIT {
 	.retreatTo = "Ritirata, %s",
 	.retreatEntrance = "l'ingresso",
 	.awayBlocked = "Bloccato",
+	.awayGap = "Varco",
+	.awaySurrounded = "Circondato, %s",
 	.targetNone = "Nessun nemico",
 	.jumpNone = {"Nessuna zona inesplorata", "Nessun bottino", "Nessun oggetto da usare", "Nessuna uscita", "Nessun giocatore", "Nessun abitante"},
 	.targetOutOfReach = "Fuori portata, %s",

@@ -204,6 +204,8 @@ inline constexpr Table zhCN {
 	.retreatTo = "撤退，%s",
 	.retreatEntrance = "入口",
 	.awayBlocked = "受阻",
+	.awayGap = "缺口",
+	.awaySurrounded = "被包围，%s",
 	.targetNone = "没有敌人",
 	.jumpNone = {"没有未探索区域", "没有战利品", "没有物体", "没有出口", "没有玩家", "没有居民"},
 	.targetOutOfReach = "超出范围，%s",

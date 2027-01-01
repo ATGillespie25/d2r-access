@@ -1,0 +1,22 @@
+# S among enemies with a hole in their ring runs out through it: "Gap", once, and no direction.
+start play
+character claudetest
+allow <n> gold
+given place blood-moor 5200,6170
+given clear
+given monster brute1 up 10 still
+given monster brute1 up-right 10 still
+given monster brute1 right 10 still
+given monster brute1 down-right 10 still
+given monster brute1 down-left 10 still
+given monster brute1 left 10 still
+given monster brute1 up-left 10 still
+
+until enemies=7
+hold steer-away
+walked 15
+  interrupts Gap
+  log [steer] away: gap
+  never Surrounded
+  never Blocked
+release steer-away

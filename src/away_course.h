@@ -2,6 +2,7 @@
 
 #include "back_away.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -31,26 +32,32 @@ private:
 // One hold of the key, look after look: the way taken, when it has none, and what is to be said of it.
 class Course {
 public:
-	static constexpr uint64_t CorneredMs = 400;   // GUESS, to be settled by ear: nowhere to go for this long is said; the character stops at once
-	static constexpr double CorneredAgain = 5;    // GUESS: and said again only once the player has got this far from there
+	static constexpr double CorneredAgain = 5;    // GUESS: what was said of being shut in, or of a gap, is said again only this far from there
 	static constexpr double Turned = 0.55;        // radians off the word last said that make it news: past the half way to the next word, 0.39, by some
 	static constexpr uint64_t SayAgainMs = 1000;  // GUESS, to be settled by ear: directions are said no closer together than this
-	enum class Say { Nothing, Direction, Cornered };
+	// Gap: "Gap". Cut: the enemy to cut through. Shut: "Blocked".
+	enum class Say { Nothing, Direction, Gap, Cut, Shut };
 	struct Step {
 		const Way* way = nullptr; // null: stand still
 		Say say = Say::Nothing;
+		uint32_t through = 0;     // Cut
+		bool around = false;      // Cut
 	};
 	void Start() { *this = {}; }
-	Step Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, uint64_t now,
+	// `moving`: the character is on its way as this look finds it.
+	Step Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, uint64_t now, bool moving,
 		const Settings& settings = {});
-	const Way* Last() const { return way_ ? &*way_ : nullptr; }
+	// The answer of the last look; null before the first.
+	const Found* Last() const { return last_ ? &*last_ : nullptr; }
 private:
-	std::optional<Way> way_;
-	Position said_{};            // the way of the eight last said; zero for none
+	std::optional<Found> last_;
+	Position said_{};            // the way of the eight last said, or run through a gap; zero for none
 	uint64_t saidMs_ = 0;
 	bool turned_ = false;        // the look before found it turned too
-	bool looked_ = false, saidCornered_ = false;
-	uint64_t corneredMs_ = 0;    // since when there is nowhere to go; 0 while there is
-	Position corneredAt_{};
+	int shutLooks_ = 0;          // looks in a row that found no way
+	// What has been said since the player was last CorneredAgain from where it was.
+	bool saidShut_ = false, saidGap_ = false;
+	uint32_t saidThrough_ = 0;
+	Position corneredAt_{}, gapAt_{};
 };
 }

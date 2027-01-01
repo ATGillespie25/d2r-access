@@ -204,6 +204,8 @@ inline constexpr Table deDE {
 	.retreatTo = "Rückzug, %s",
 	.retreatEntrance = "dem Eingang",
 	.awayBlocked = "Blockiert",
+	.awayGap = "Lücke",
+	.awaySurrounded = "Umzingelt, %s",
 	.targetNone = "Keine Gegner",
 	.jumpNone = {"Kein unerkundetes Gebiet", "Keine Beute", "Keine Objekte", "Keine Ausgänge", "Keine Spieler", "Keine Stadtbewohner"},
 	.targetOutOfReach = "Außer Reichweite, %s",
