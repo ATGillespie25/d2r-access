@@ -51,8 +51,6 @@ In menus and windows:
 - An item in the bag was called by its bare name, "Javelin", without the rest of its tooltip. In the first run, for Javelin, Bolts, Arrows and Katar: the log shows
   that the game drew no tooltip for them at all, so there was nothing to read. In the second run it drew one for all 107. Why it didn't isn't known.
 
-Right, but tiresome: seven words in 11 s from S in a pack.
-
 ## Reported or read, not reproduced here
 
 From upstream's notes, or found by reading.

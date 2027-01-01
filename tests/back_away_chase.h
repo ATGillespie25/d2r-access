@@ -60,7 +60,7 @@ struct Chase {
 	double speed = 12; // a running character, about (14 at most was logged)
 	uint64_t now = 1000, lag = 0; // lag: how long an order takes to be obeyed
 
-	int looks = 0, orders = 0, stops = 0, reversals = 0, directions = 0, cornered = 0;
+	int looks = 0, orders = 0, stops = 0, reversals = 0, cornered = 0;
 	double nearest = 1000, covered = 0;
 	std::vector<std::string> said;
 	bool closer = false;      // a way was given that comes nearer to a beast in plain sight
@@ -122,7 +122,7 @@ struct Chase {
 		}
 		watch.Look(world.player, seen, alive, now);
 		if (watch.Foes().empty()) { Halt(); return; }
-		const auto turn = course.Look({world, grid, nullptr, known}, watch.Foes(), watch.Beyond(), now, running);
+		const auto turn = course.Look({world, grid, nullptr, known}, watch.Foes(), watch.Beyond(), running);
 		const auto& found = *course.Last();
 		if (found.out == Out::Cut && (chosen.empty() || chosen.back() != found.through)) chosen.push_back(found.through);
 		if (turn.instead) instead = turn.through;
@@ -132,7 +132,6 @@ struct Chase {
 			through.push_back(turn.through);
 			said.push_back((turn.around ? "Surrounded, " : "Blocked, ") + std::to_string(turn.through));
 		}
-		if (turn.say == Course::Say::Direction) { ++directions; said.push_back(SpokenDirection::Of(turn.way->heading, English)); }
 		if (!turn.way) { Halt(); return; }
 		if (solid)
 			for (const auto cell : turn.way->leg)

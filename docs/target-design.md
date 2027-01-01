@@ -140,8 +140,8 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
 - W and S act while held and stop on release. S weighs the enemies on screen within 20 subtiles that can reach or
   see the player, or all on screen if none is that near. It only uses reachable ground on screen. It brings an enemy
   closer only on the way through a gap in a ring of them (the owner, 2026-12-31), which it takes without a word: with no such gap it names whom to cut
-  through, and Tab picks that one. It prefers ground already seen, without being limited to it (the same day). The lines
-  have no direction, the owner's choice; the rest of the details are ours ([W and S](back-away.md)). None of it has been
+  through, and Tab picks that one. It prefers ground already seen, without being limited to it (the same day). It speaks
+  only when the player has to act, and without a direction, the owner's choice; the rest of the details are ours ([W and S](back-away.md)). None of it has been
   played by the owner.
 - Displaced functions go to Alt with a letter: Q quest log, C character screen, S and A the right-hand and
   left-hand skill lists, R run or walk, K, L and J the tutorial's previous, next and first message.

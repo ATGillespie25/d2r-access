@@ -43,6 +43,11 @@ an order are known by the game's text; nothing yet tells the rest apart from a l
 possible interrupts even though it is, it's information that we need to figure out how to send well. If the user interrupts that's fine, we
 just need to give them the info that they care about." 2.9 says what follows from it.
 
+**What adds nothing is cut** (the owner, 2027-01-01), without asking them: a line that tells the player nothing they could act on and
+nothing they don't already hear or know. Say in the report what was cut. An action they asked for still has an outcome, but what the
+game lets them hear counts as one, such as the steps of a run. A cut that takes away the only way to learn something is a
+design change, and is asked.
+
 ### 2.1 Navigation grammar, per panel
 
 The data's shape decides, not the drawing. All but the last record inherited behaviour and stand unless play
@@ -528,8 +533,8 @@ direction.
     another name, once the one named is dead, or from 5 subtiles away.
 108. The next plain Tab names that enemy first. The alternative, choosing it as S says it, takes the player's target away
     unasked.
-109. Running out through a gap says nothing. It was "Gap" for a few hours; the owner, 2027-01-01: feedback, but chatter for
-    no good reason.
+109. S says nothing while it runs, through a gap or over open ground. It was "Gap", and the direction at every turn; the
+    owner, 2027-01-01: feedback, but chatter for no good reason.
 
 ## 10. Phrase book
 
@@ -598,8 +603,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
 - **Walking to a friend:** "Raine", then "Arrived, Raine" or, when stuck, "Blocked, Raine". If they change area,
   say where they are now, and the walk ends.
-- **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes.
-  Through a gap between enemies: nothing, until the way is an ordinary one that turns. The running is the outcome.
+- **Toward an enemy:** as a walk. **Away:** nothing while it runs, by whatever way: the running is the outcome.
   No gap: "Surrounded, Fallen", or "Blocked, Fallen" with enemies on one side and walls on the others; an elite keeps its
   rank, "Surrounded, Unique, Bishibosh". No way out even without them: "Blocked". Each again only for another enemy or from
   5 subtiles away (107) ([W and S](back-away.md)).

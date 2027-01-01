@@ -11,12 +11,13 @@ direction, "Gap" and "Surrounded, Fallen", because S does the running and Tab's 
 
 The details are ours: the room a gap needs (2 subtiles plus a quarter of the way run), what an enemy costs on the way out
 (12 subtiles, three times for elites, less when hurt), the order of trying, "Blocked, Fallen" for a dead end, that an
-ordinary way keeps its spoken direction, and that the offer to Tab belongs to `JumpService`.
+ordinary way keeps its spoken direction (for a day, see below), and that the offer to Tab belongs to `JumpService`.
 
-## "Gap", dropped the next day
+## "Gap" and the directions, dropped the next day
 
 The owner, 2027-01-01, before playing it: "like yeah it's feedback but it is possible to be too chatty for no good reason."
-There is nothing to do on hearing it, and the character's steps are heard. So no word about S means that it has the player
+There is nothing to do on hearing it, and the character's steps are heard. The direction S said on open ground, and at every
+turn, went for the same reason; what is lost is a rough idea of where one ends up, which the target's readout gives. So no word about S means that it has the player
 moving. "Surrounded" and "Blocked" stay, for there the player has to act.
 
 ## Turned down

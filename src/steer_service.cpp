@@ -278,12 +278,12 @@ void Note(const Scene& scene, size_t foes) {
 	g_out = found.out;
 	g_logged = found.through;
 	constexpr const char* Names[] = {"open", "gap", "cut", "shut"};
-	AsyncLog::InfoF(g_context, "[steer] away: %s, %zu enemies, through id=%u around=%d, tightest %.1f", Names[static_cast<size_t>(found.out)], foes,
-		found.through, found.around ? 1 : 0, found.tightest);
+	AsyncLog::InfoF(g_context, "[steer] away: %s, %zu enemies, through id=%u around=%d, tightest %.1f, to %.0f,%.0f%s", Names[static_cast<size_t>(found.out)], foes,
+		found.through, found.around ? 1 : 0, found.tightest, found.way ? found.way->goal.x : 0.0, found.way ? found.way->goal.y : 0.0,
+		found.way ? ", unsaid: the run is heard" : "");
 }
 
 void Away(const Lifecycle& state, uint64_t now) {
-	const auto& strings = Strings::Current();
 	Scene scene;
 	// Enemies that could not be read are not enemies gone: the last order stands meanwhile.
 	if (!Play::Look(state, scene, false, false, Fleeing) || !scene.read) { Unread(now); return; }
@@ -294,7 +294,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	if (from != Hold::From::Target) g_hold.Seen(); // else only once the target has been looked at too
 	switch (from) {
 	case Hold::From::Enemies:   break;
-	case Hold::From::Again:     g_course.Start(); break; // the way is said again
+	case Hold::From::Again:     g_course.Start(); break; // what shuts it in is said again
 	case Hold::From::Nothing:   return;
 	case Hold::From::NoEnemies:
 		Stand();
@@ -314,19 +314,13 @@ void Away(const Lifecycle& state, uint64_t now) {
 	if (g_hold.Waits(now)) return;
 	Describe(scene, foes);
 	g_at = scene.world.player;
-	const auto step = g_course.Look(GroundOf(state, scene), foes, g_watch.Beyond(), now, BodyState::Now().body == BodyState::Body::Moving);
+	const auto step = g_course.Look(GroundOf(state, scene), foes, g_watch.Beyond(), BodyState::Now().body == BodyState::Body::Moving);
 	Note(scene, foes.size());
 	if (step.instead) JumpService::OfferInstead(step.through);
 	if (step.say == BackAway::Course::Say::Shut) Cornered(scene);
 	if (step.say == BackAway::Course::Say::Cut) TellCut(state);
 	// The run is heard, and is the key's answer: what is said after it cuts in on nothing.
-	if (g_course.Last()->out == BackAway::Out::Gap) (void)g_hold.Answers();
-	if (step.say == BackAway::Course::Say::Direction) {
-		AsyncLog::InfoF(g_context, "[steer] away from %zu enemies at %.0f,%.0f: to %.0f,%.0f, %.1f farther", foes.size(), scene.world.player.x,
-			scene.world.player.y, step.way->goal.x, step.way->goal.y, step.way->gain);
-		// The first answers the key; a turn on the way lets what is being said finish.
-		Say(SpokenDirection::Of(step.way->heading, strings), g_hold.Answers());
-	}
+	if (step.way) (void)g_hold.Answers();
 	if (!step.way) { Stand(); return; }
 	if (g_hold.Busy()) return; // an order would be dropped, and the ground blamed for it
 	if (!g_walker.Active()) g_walker.Start();
@@ -354,7 +348,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 		case Hold::Refusal::Stand:    Stand(); break;
 		}
 	} else if (walked.event == AutoWalk::Event::Order) {
-		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.refused); Drop(); }
+		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(Strings::Current().refused); Drop(); }
 	}
 }
 

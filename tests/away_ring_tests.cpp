@@ -202,7 +202,7 @@ void Chases() {
 		auto chase = Solid(Ring(12, 11, [](int i) { return i <= 1 || i == 11; }), speed);
 		chase.Run(6);
 		std::cout << chase.Tell(("a ring with a gap, at " + std::to_string(static_cast<int>(speed))).c_str()) << '\n';
-		Check(Named(chase) == 0 && chase.said.size() <= 1, "nothing is told of the gap, and little after it");
+		Check(chase.said.empty(), "nothing is told of the gap, nor of the run after it");
 		Check(std::hypot(chase.world.player.x - 120, chase.world.player.y - 120) > 15, "and the ring is left");
 	}
 	{

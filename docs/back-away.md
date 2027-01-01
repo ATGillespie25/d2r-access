@@ -62,7 +62,7 @@ that it stops and says "Mod: can't read the world".
 
 **What it does** is the first of these that gives an answer, looked at anew every time:
 
-1. **An ordinary way out:** one that comes nearer to no enemy. It says the direction.
+1. **An ordinary way out:** one that comes nearer to no enemy. It says nothing.
 2. **A gap** between the enemies: it runs through and says nothing.
 3. **Whom to cut through,** when there is no gap: it stops and says "Surrounded, Fallen", or "Blocked, Fallen" when the
    enemies are on one side and walls on the others. The next Tab picks that one.
@@ -107,16 +107,13 @@ junction of passages.
 
 **What it says.**
 
-- The direction of the first 8 subtiles of an ordinary way. Again only when it has turned well past the half way to the
-  next word, for two looks in a row and at least a second after the last.
-- Nothing for a gap, nor for its turns: the character is heard running, and there is nothing to do about it. Beyond it, an
-  ordinary way says the next change.
+- Nothing while it runs, by an ordinary way or a gap: the steps are heard, and S does the steering. So a silent S has the
+  player moving, and a word from it means that they have to act.
 - "Surrounded, Fallen" or "Blocked, Fallen", with an elite's rank: "Surrounded, Unique, Bishibosh". Said at once when the
   key is pressed so; later at the first further look that still finds no way with the character come to a halt, so that a
   gap which opens and shuts is not announced. Again for an enemy of another name, or when the one named is dead and S is
   still shut in. When another Fallen steps into the way nothing is said, and the offer to Tab passes to it.
-- These two, and "Blocked", are said again only after getting 5 subtiles away from where it was said. After
-  "Surrounded" or "Blocked" the next way is said, whichever it is.
+- These two, and "Blocked", are said again only after getting 5 subtiles away from where it was said.
 
 It goes on looking while S is held. A blow or a held attack has the character until it is done; if a way is open then, S
 goes on by itself.
@@ -152,5 +149,5 @@ All in `BackAway::Settings`, `Watch` and `Course`; none is measured.
 - `targetShare`: how far a targeted boss outweighs its minions.
 - `pocketCost`: how much it shuns dead ends.
 - `leg`: how far ahead it looks for a place.
-- `CorneredAgain`, `SayAgainMs` and `Turned`: how often it speaks.
+- `CorneredAgain`: how soon it speaks again.
 - `RememberMs`: how long it runs on from what left the screen.

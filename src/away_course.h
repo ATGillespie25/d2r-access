@@ -33,10 +33,8 @@ private:
 class Course {
 public:
 	static constexpr double CorneredAgain = 5;    // GUESS: what was said of being shut in is said again only this far from there
-	static constexpr double Turned = 0.55;        // radians off the word last said that make it news: past the half way to the next word, 0.39, by some
-	static constexpr uint64_t SayAgainMs = 1000;  // GUESS, to be settled by ear: directions are said no closer together than this
 	// Cut: the enemy to cut through. Shut: "Blocked".
-	enum class Say { Nothing, Direction, Cut, Shut };
+	enum class Say { Nothing, Cut, Shut };
 	struct Step {
 		const Way* way = nullptr; // null: stand still
 		Say say = Say::Nothing;
@@ -46,15 +44,12 @@ public:
 	};
 	void Start() { *this = {}; }
 	// `moving`: the character is on its way as this look finds it.
-	Step Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, uint64_t now, bool moving,
+	Step Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, bool moving,
 		const Settings& settings = {});
 	// The answer of the last look; null before the first.
 	const Found* Last() const { return last_ ? &*last_ : nullptr; }
 private:
 	std::optional<Found> last_;
-	Position said_{};            // the way of the eight last said, or run through a gap; zero for none
-	uint64_t saidMs_ = 0;
-	bool turned_ = false;        // the look before found it turned too
 	int shutLooks_ = 0;          // looks in a row that found no way
 	// What has been said since the player was last CorneredAgain from where it was.
 	bool saidShut_ = false;

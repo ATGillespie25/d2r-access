@@ -235,7 +235,7 @@ void Dropped() {
 		Chase chase = open();
 		chase.struck = {{1000, 6000}};
 		check(chase.Run(7), "held for five seconds", 50, 10);
-		Check(chase.said.size() == 1, "the way is said at once, not when the character is free");
+		Check(chase.said.empty(), "and nothing is said of a way, for it runs once it is free");
 	}
 	{
 		// A blow so short that no look falls into it.
@@ -293,7 +293,7 @@ void Anywhere() {
 		stops += chase.stops; phrases += static_cast<int>(chase.said.size()); reversals += chase.reversals; still += chase.covered < 1;
 	}
 	std::cout << Runs << " maps of 4 seconds: " << stops << " stops, " << reversals << " reversals, " << phrases << " phrases, " << still << " cornered from the start\n";
-	Check(stops <= Runs / 2 && reversals <= Runs / 10 && phrases <= Runs * 3, "it is steady on the whole");
+	Check(stops <= Runs / 2 && reversals <= Runs / 10 && phrases <= Runs / 2, "it is steady on the whole");
 }
 
 void Quick() {

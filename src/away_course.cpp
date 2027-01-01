@@ -2,13 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <utility>
 
 namespace D2RAccess::BackAway {
 namespace {
 double Distance(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
-double Dot(Position a, Position b) { return a.x * b.x + a.y * b.y; }
 const Foe* Among(const std::vector<Foe>& foes, uint32_t id) {
 	const auto found = std::ranges::find(foes, id, &Foe::id);
 	return found == foes.end() ? nullptr : &*found;
@@ -30,7 +28,7 @@ void Watch::Look(Position player, const std::vector<Foe>& seen, const std::vecto
 	for (const auto& known : known_) (!any || known.near ? foes_ : beyond_).push_back(known.foe);
 }
 
-Course::Step Course::Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, uint64_t now, bool moving,
+Course::Step Course::Look(const Ground& ground, const std::vector<Foe>& foes, const std::vector<Foe>& beyond, bool moving,
 	const Settings& settings) {
 	const Position player = ground.world.player;
 	const bool first = !last_;
@@ -38,7 +36,6 @@ Course::Step Course::Look(const Ground& ground, const std::vector<Foe>& foes, co
 	const auto& found = *last_;
 	Step step{found.way ? &*found.way : nullptr, Say::Nothing, found.through, found.around};
 	if (!found.way) {
-		turned_ = false;
 		++shutLooks_;
 		const bool cut = found.out == Out::Cut;
 		const auto* through = cut ? Among(foes, found.through) : nullptr;
@@ -55,31 +52,13 @@ Course::Step Course::Look(const Ground& ground, const std::vector<Foe>& foes, co
 			if (cut) saidThrough_ = found.through, saidName_ = name;
 			else saidShut_ = true;
 			corneredAt_ = player;
-			said_ = {}; // the next way is said, whichever it is
 			step.say = cut ? Say::Cut : Say::Shut;
 		}
 		return step;
 	}
 	shutLooks_ = 0;
 	if ((saidShut_ || saidThrough_) && Distance(player, corneredAt_) >= CorneredAgain) { saidShut_ = false; saidThrough_ = 0; saidName_ = 0; }
-	// The heading itself may lie near the edge of what its word covers.
-	const double eighth = std::numbers::pi / 4, turn = std::round(std::atan2(found.way->heading.y, found.way->heading.x) / eighth) * eighth;
-	const Position word{std::cos(turn), std::sin(turn)};
-	const bool none = said_.x == 0 && said_.y == 0;
-	const bool turned = none || Dot(said_, found.way->heading) < std::cos(Turned);
-	if (found.out == Out::Gap) {
-		// Nothing is said through a gap: S does the running. One that goes on the same way beyond says nothing either.
-		if (turned) said_ = word;
-		turned_ = false;
-		return step;
-	}
-	// Two looks in a row, so that a step round something is not told as a turn.
-	if (turned && (none || (turned_ && now - saidMs_ >= SayAgainMs))) {
-		said_ = word;
-		saidMs_ = now;
-		turned_ = false;
-		step.say = Say::Direction;
-	} else turned_ = turned;
+	// Running says nothing, whichever way it goes: S does the steering, and the steps are heard (the owner, 2027-01-01).
 	return step;
 }
 }
