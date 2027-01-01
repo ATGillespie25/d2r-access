@@ -25,7 +25,8 @@ The table says which file has what. Only the last three know the game.
 | `menu_cells.*` | the walk over a grid with an item in hand |
 | `menu_layer.*` | the row of lists, the cursor over it, and where it is after a change |
 | `menu_parts.*` | the table of parts, and the layer over the open menu |
-| `menu_cursor_service.*` | the cursor itself, landing and speaking |
+| `menu_cursor_service.*` | the cursor itself and landing, with what it says there |
+| `menu_cursor_words.*` | what is said of the place again, and what no reader named |
 | `menu_landing.*`, `menu_scroll.*` | the pointer, a row chosen; rows out of view |
 
 **The layer has a menu only when every open panel that has a control has a part.** One panel without one, and the whole
