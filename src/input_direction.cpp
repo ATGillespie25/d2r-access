@@ -43,6 +43,9 @@ bool KeyPressed() {
 	bool pressed = false;
 	for (int key = VK_BACK; key < 0xFF; ++key) {
 		if (key >= VK_GAMEPAD_A && key <= VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT) continue;
+		// Shift, Ctrl and Alt alone ask nothing, and a click of ours holds them itself (menu_mouse.h): counted, that
+		// looked like a key pressed since, and the outcome of Shift+A on a worn item came after what the cursor was on.
+		if ((key >= VK_SHIFT && key <= VK_MENU) || (key >= VK_LSHIFT && key <= VK_RMENU)) continue;
 		const auto look = GameWindow::LookAtKey(key); // `tapped` catches a tap between two updates
 		pressed = pressed || (!held[key] && look.tapped);
 		held[key] = look.down;

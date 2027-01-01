@@ -9,7 +9,7 @@ repeat 5 press down
   says Damaged Buckler
   allow <any>
 do keyboard-click-control
-  queued Dropped, Damaged Buckler
+  interrupts Dropped, Damaged Buckler
   queued Low Quality Throwing Knife. <any>
 press i
 do act

@@ -5,6 +5,7 @@
 #include "cursor_voice.h"
 #include "focus_tracker.h"
 #include "hire_stats.h"
+#include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
 #include "menu_actions.h"
@@ -141,7 +142,10 @@ bool Land(const D2RL::PluginContext* context, const Place& place, Landing how = 
 	// waiting for one only left them silent, so they are named at once. Nor a
 	// skill icon or a gold line of the hire list: left to the wait they were
 	// called "Skill2" and "YourGoldTooltipWidget" (MEASURED 2026-09-30).
-	if (!line.empty() || NativeClassChoice::IsFigure(entry->widget) || g_menu.starts_with(DropdownList)
+	// Words the part knows at once still wait for what came of the last key, where no key brought the cursor: a worn item
+	// taken off leaves its slot under it, and "Empty" came before "Unequipped".
+	const bool behind = how.unasked && InventoryArrivalService::Owes();
+	if ((!behind && !line.empty()) || NativeClassChoice::IsFigure(entry->widget) || g_menu.starts_with(DropdownList)
 		|| !HireStats::Said(entry->widget, entry->panel).empty()) {
 		const std::string name = line.empty() ? PlaceWords::Called(*entry, place) : line;
 		AsyncLog::InfoF(context, "[cursor] said at once \"%s\"", name.c_str());

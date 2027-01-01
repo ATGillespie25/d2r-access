@@ -8,14 +8,13 @@ repeat 5 press down
   says Damaged Buckler
   allow <any>
 do skill-four-in-place
-  queued Equipped: Damaged Buckler
+  interrupts Equipped: Damaged Buckler
   queued Low Quality Throwing Knife. <any>
 press tab
   allow <any>
 repeat 4 press down
   says Left weapon slot. Damaged Buckler
   allow <any>
-# The outcome should lead, and doesn't: docs/live-bugs.md. Once it does, two lines of "queued" belong here.
 do skill-four-in-place
-  each Unequipped: Damaged Buckler, Inventory
-  each Left weapon slot. Empty
+  interrupts Unequipped: Damaged Buckler, Inventory
+  queued Left weapon slot. Empty

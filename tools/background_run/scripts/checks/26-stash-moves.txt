@@ -9,7 +9,7 @@ repeat 5 press down
   says Damaged Buckler
   allow <any>
 do skill-four-in-place
-  queued Equipped: Damaged Buckler
+  interrupts Equipped: Damaged Buckler
   allow <any>
 press i
 do jump-object-nearest
@@ -20,17 +20,16 @@ do act
   interrupts Personal. Inventory, items: <n>. Cracked Javelin. <any>
   allow Your Private Stash
 do keyboard-click-control
-  queued To the personal stash, Cracked Javelin
+  interrupts To the personal stash, Cracked Javelin
   queued Bolts. Quantity: <n> of <n>
 press tab
   interrupts Equipment. Head. Empty
 repeat 4 press down
   says Left weapon slot. Damaged Buckler
   allow <any>
-# The outcome should lead: docs/live-bugs.md.
 do keyboard-click-control
-  each To the personal stash, Damaged Buckler
-  each Left weapon slot. Empty
+  interrupts To the personal stash, Damaged Buckler
+  queued Left weapon slot. Empty
 press tab
   interrupts Belt. Key 1, Empty
 press tab
@@ -38,5 +37,5 @@ press tab
 press down
   interrupts Cracked Javelin. Quantity: <n> of <n>
 do keyboard-click-control
-  queued New, Cracked Javelin
+  interrupts New, Cracked Javelin
   allow <any>
