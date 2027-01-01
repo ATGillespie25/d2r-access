@@ -457,6 +457,9 @@ void Tick(const D2RL::PluginContext* context) {
 					phrase = readout.heading + ", ";
 				const auto localizedLabel = Localization::Text(readout.labelKey);
 				phrase += FrontendNativeFallback::Phrase(readout, localizedLabel);
+				// The amount beside the gold button is drawn as the number alone, here too: a shop goes by this reader.
+				if (InventoryPlace::ShowsCarriedGold(NativeWidgets::ReadName(focused.widget)))
+					if (auto gold = InventoryPlace::CarriedGold(); !gold.empty()) phrase = std::move(gold);
 				const std::string id = "native/" + readout.identity;
 				if (g_lastAnnounced != id) {
 					g_lastAnnounced = id;

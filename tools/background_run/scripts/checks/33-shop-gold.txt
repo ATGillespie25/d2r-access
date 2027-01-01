@@ -1,0 +1,26 @@
+# The amount of gold in a shop has its word, as in the bag.
+start play
+character claudetest
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-previous
+  says <Akara|Charsi|Gheed>, <direction>, <n>
+do act
+  allow <any>
+press enter
+  says <Akara|Charsi|Gheed>. talk
+press down
+  interrupts <trade|trade/repair>
+press enter
+  allow <any>
+repeat 3 press down
+  allow <any>
+repeat 8 press down
+  allow <any>
+press right
+  interrupts 0 gold
+press right
+  interrupts 0 gold

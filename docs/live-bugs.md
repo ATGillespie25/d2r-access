@@ -14,7 +14,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
-- In a shop the gold in the bag is "0", a bare number, where the bag alone says "0 gold". Seen once, 2026-12-31.
 - In character creation Enter on "Create a 'Reign of the Warlock' version of your character. button" is silent. Seen once, 2026-12-31.
 - The question before buying is read "Buy. Tome of Town Portal. Gold:. 350", with a full stop after the colon. Every try, 2026-12-31.
 - Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.
