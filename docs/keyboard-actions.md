@@ -129,6 +129,16 @@ at 2 or 5 by a MonStats flag. The server refuses one that is too far ("Item is
 too far", "Player is too far"). The plugin walks its own route up to the unit
 and sends the command once it is near.
 
+An object (`0x101B45`) has two tests of its own, and the log's `[object-use]` line has both for each use, with the cells, the size and the lock. READ in
+3.4.95041: `0x34BC90(player, object)` is its reach, true when the footprints touch, else when the player's cell is at most 2 from the object's rectangle with the corners
+cut (1 if a side is under 1); `0x350550(player, object, 0x804)` is 0 when no MISSILE_BARRIER or DOOR cell lies between. The rectangle goes from
+`x - SizeX/2` to that plus `SizeX`, so it reaches one cell farther right and down. The host asks the same (READ in D2RCore 1.4.1-beta, `0x4643D0`, and
+`0x593630`): out of reach it answers 4 and tries again for about a second, barred it answers 1.
+
+MEASURED 2027-01-01 in test games, 310 uses of a bed and of chests: out of reach none was taken, in reach every chest without a lock was. None was barred. An answer of 0 is
+not always a use. A locked chest (the sign bit of ObjectData `+8`) without a key gives 0 and stays shut (`0x58E2F0`), and so does a bed or a casket
+(OperateFn 1, `0x58EDD0`) when the roll for its treasure gives nothing; using it again rolls again.
+
 ## Attackable objects
 
 READ 2026-10-03. Objects whose `objects.txt` IsAttackable0 is set (the
