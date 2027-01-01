@@ -213,6 +213,9 @@ the next level gives; press it again to spend the point. Anything else you press
 press, say so in the Ctrl+S settings. A skill you can't take yet says what it needs. On the character screen, press A on the plus button of an attribute. A
 point spent stays spent, so listen first.
 
+Enter on a mercenary in the hire list hires at once, and you hear "Hired", the name and the price. Where you already
+have one, the game asks first.
+
 To write to a friend, close whatever window is open and press Enter. Over the bag, the stash and a trade Enter says
 "Not on a button" and opens no chat.
 

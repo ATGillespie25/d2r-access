@@ -147,6 +147,7 @@ inline constexpr Table koKR {
 	.equipRefused = "장착할 수 없음",
 	.equipRefusedBecause = "장착할 수 없음: %s",
 	.goldCarried = "골드 %s",
+	.hired = "고용함",
 	.goldStashed = "보관함에 골드 %s",
 	.goldPersonalStash = "개인 보관함에 골드 %s",
 	.goldSharedStash = "공유 보관함에 골드 %s",

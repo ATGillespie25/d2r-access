@@ -147,6 +147,7 @@ inline constexpr Table jaJP {
 	.equipRefused = "装備できません",
 	.equipRefusedBecause = "装備できません：%s",
 	.goldCarried = "%s ゴールド",
+	.hired = "雇いました",
 	.goldStashed = "保管箱に %s ゴールド",
 	.goldPersonalStash = "個人保管箱に %s ゴールド",
 	.goldSharedStash = "共有保管箱に %s ゴールド",

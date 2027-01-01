@@ -3,6 +3,8 @@
 #include "click_words.h"
 #include "game_text_reader.h"
 
+#include "hire_news_service.h"
+
 #include "control_hints.h"
 #include "controller_text.h"
 #include "covered_message.h"
@@ -153,7 +155,8 @@ void Speak(const D2RL::PluginContext* context, const UiText::Readout& readout, c
 	D2RAccess::AsyncLog::InfoF(context, "[text] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
 	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, announcement.focus.empty() && readout.heading.empty() ? PlaceSpeech::Place{} : place,
 		announcement.text, interrupt, announcement.focus);
-	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
+	// Behind what came of hiring, when that is still to be told (hire_news.h).
+	if (!line.text.empty() && !HireNews::Keep(line.text, line.interrupt)) ScreenReader::Speak(line.text, line.interrupt);
 }
 
 // A dialogue's words, unless the game's own voice says them. Held back they stay the reader's last

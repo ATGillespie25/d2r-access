@@ -19,6 +19,7 @@
 #include "focus_tracker.h"
 #include "gold_moved.h"
 #include "pad_filter.h"
+#include "hire_news_service.h"
 #include "legacy_graphics.h"
 #include "native_class_choice.h"
 #include "ui_thread_pump.h"
@@ -92,6 +93,8 @@ constexpr const char* ScrollControllerTarget = "ScrollController";
 constexpr const char* QuestLogTarget = "QuestLogPanelMessage";
 constexpr const char* SelectQuestCommand = "SelectQuest";
 constexpr const char* SkillTreeTarget = "SkillsTreePanelMessage", *SpendPointCommand = "UseSkillPoint";
+// A row of the hire list was chosen, with the list still open (seen in test games, 2026-12-31).
+constexpr const char* DialogMessageTarget = "DialogMessage", *HireSelectionCommand = "HireMenuSelection";
 // Sent on every switch between legacy and modern graphics, by the key and by the creation
 // screen's button alike (MEASURED 2026-11-11, docs/legacy-graphics.md).
 constexpr const char* SystemTarget = "SystemMessage";
@@ -133,8 +136,10 @@ void Trace(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessa
 
 void NotePanel(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessageEvent& event) {
 	const std::string_view command = event.command, panel = Safe(event.text);
-	if (command == OpenPanelCommand || command == OpenExclusivePanelCommand)
+	if (command == OpenPanelCommand || command == OpenExclusivePanelCommand) {
 		WindowAnnouncer::Opened(context, panel, command == OpenExclusivePanelCommand);
+		if (panel == "HireMenuPanel") HireNews::Listed();
+	}
 	else if (command == ClosePanelCommand || command == UnloadPanelCommand) {
 		WindowAnnouncer::Closed(context, panel);
 		if (panel == SettingsPanelName) ControlState::Invalidate();
@@ -185,6 +190,8 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 	} else if (std::strcmp(event->target, GoldPanelTarget) == 0 && std::strcmp(event->command, GoldConfirmCommand) == 0) {
 		WindowAnnouncer::GoldMoved();
 		GoldMoved::Confirmed();
+	} else if (std::strcmp(event->target, DialogMessageTarget) == 0 && std::strcmp(event->command, HireSelectionCommand) == 0) {
+		HireNews::Chosen(context);
 	} else if (std::strcmp(event->target, ScrollControllerTarget) == 0) {
 		FocusTracker::NoteScrollInput();
 	} else if (std::strcmp(event->target, QuestLogTarget) == 0) {

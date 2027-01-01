@@ -42,7 +42,8 @@ def alternatives(text):
 
 def pattern(text, kept=None):
     """The expression for a text in which <n>, <direction>, <any> and <this|or that> stand for what varies.
-    <name:this|that> keeps what came, and <=name> stands for it later: `kept`, or anything while there is none."""
+    <name:this|that> keeps what came, <name:*> whatever came, and <=name> stands for it later: `kept`, or anything
+    while there is none."""
     parts = []
     for place, part in enumerate(re.split(r'<([^<>]*)>', text)):
         name, colon, choice = part.partition(':')
@@ -51,13 +52,13 @@ def pattern(text, kept=None):
         elif part in VARYING:
             parts.append(VARYING[part])
         elif colon and re.fullmatch('[a-z]+', name) and choice:
-            parts.append(f'(?P<{name}>{alternatives(choice)})')
+            parts.append(f"(?P<{name}>{'.+?' if choice == '*' else alternatives(choice)})")
         elif part.startswith('=') and re.fullmatch('[a-z]+', part[1:]):
             parts.append(re.escape(kept[part[1:]]) if kept and part[1:] in kept else '.+?')
         elif '|' in part:
             parts.append(f'(?:{alternatives(part)})')
         else:
-            raise ValueError(f'<{part}> is none of <n>, <direction>, <any>, <this|that>, <name:this|that> and <=name>')
+            raise ValueError(f'<{part}> is none of <n>, <direction>, <any>, <this|that>, <name:this|that>, <name:*> and <=name>')
     return re.compile(''.join(parts), re.S)
 
 

@@ -14,8 +14,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- **Hiring says nothing of itself.** Enter on a mercenary hires at once, and all that is heard is "Kashya. talk", also when one in service is replaced. In test games on 2026-12-31 the gold went from 9000 to 8780, and from 8670 to 8340. There is no
-  word for it yet, and whether hiring should ask first, as buying does, is open too: one Enter spends the gold.
 - **T with the character sheet open leaves the cursor on the sheet.** "Skill Tree" is said and the points left, but Enter there is then "Not on a button", and Ctrl+Tab goes on to the quest log and shuts both. The skills are reached by Right, Right and Down,
   and a skill is then "Prayer. Row 1, column 1", without its level. Spending a point works there. With the bag open instead, T goes to the skills. Seen in three test games, 2026-12-31. Either the sheet gets a part of the [menu](menus.md), or the
   cursor goes to what was just opened.

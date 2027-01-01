@@ -147,6 +147,7 @@ inline constexpr Table ruRU {
 	.equipRefused = "Нельзя экипировать",
 	.equipRefusedBecause = "Нельзя экипировать: %s",
 	.goldCarried = "%s золота",
+	.hired = "Нанят",
 	.goldStashed = "%s золота в тайнике",
 	.goldPersonalStash = "%s золота в личном тайнике",
 	.goldSharedStash = "%s золота в общем тайнике",

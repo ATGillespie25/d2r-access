@@ -421,6 +421,7 @@ add_library(d2r-access SHARED
 	src/item_part.cpp
 	src/sort_report.cpp
 	src/gold_moved.cpp
+	src/hire_news_service.cpp
 	src/skill_pad_ask.cpp
 	src/gold_part.cpp
 	src/rest_part.cpp
@@ -1227,6 +1228,8 @@ if(BUILD_TESTING)
 	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(gold-moved-tests tests/gold_moved_tests.cpp)
 	add_test(NAME gold-moved COMMAND gold-moved-tests)
+	d2r_test(hire-news-tests tests/hire_news_tests.cpp)
+	add_test(NAME hire-news COMMAND hire-news-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
 	d2r_test(failure-notice-tests tests/failure_notice_tests.cpp)

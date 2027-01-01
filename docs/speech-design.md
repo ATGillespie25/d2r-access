@@ -513,6 +513,9 @@ Decided by the owner, 2026-12-31 ([why](devlog/2026-12-31-owner-yes.md)). Not pl
 103. With the controller, A on a skill that can take a point asks first and spends it on the second press, with
      Enter's question and words, under the same setting. Any other button, a stick, a trigger, another tab and shutting
      the window end the question. A held A spends nothing.
+104. Hiring says "Hired, Annor, 220 gold", once the gold has gone and that mercenary is in service, before the
+     townsperson's "talk". The mod asks nothing of its own, since the game asks before it replaces one. A refusal
+     keeps the game's words; a name or price that is unknown is left out.
 
 ## 10. Phrase book
 

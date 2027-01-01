@@ -147,6 +147,7 @@ inline constexpr Table itIT {
 	.equipRefused = "Impossibile equipaggiare",
 	.equipRefusedBecause = "Impossibile equipaggiare: %s",
 	.goldCarried = "%s oro",
+	.hired = "Ingaggiato",
 	.goldStashed = "%s oro nel forziere",
 	.goldPersonalStash = "%s oro nel forziere personale",
 	.goldSharedStash = "%s oro nel forziere condiviso",

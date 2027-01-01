@@ -6,6 +6,7 @@
 #include "game_session.h"
 #include "game_text_reader.h"
 #include "gold_moved.h"
+#include "hire_news_service.h"
 #include "inventory_arrival_service.h"
 #include "menu_cursor_service.h"
 #include "menu_model.h"
@@ -88,7 +89,7 @@ void NameAgain() {
 void NameIfSilent(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
 	// The answer to a key on an item comes before the name of what the cursor is on.
-	if (InventoryArrivalService::Owes() || GoldMoved::Owes()) CursorVoice::Hold();
+	if (InventoryArrivalService::Owes() || GoldMoved::Owes() || HireNews::Holds()) CursorVoice::Hold();
 	QuestPane::Shared().Update(MenuMouse::Busy());
 	CursorVoice::Tick(context, now, Here(), [] {
 		const auto* entry = EntryOf(At().widget);

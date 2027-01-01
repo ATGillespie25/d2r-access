@@ -56,6 +56,7 @@ bool Owing(std::string_view row) { return g_on == row; }
 namespace D2RAccess {
 namespace ActWatch { bool Owes() { return Owing("act"); } bool OwesHop() { return Owing("hop"); } }
 namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } }
+namespace HireNews { bool Holds() { return Owing("hired"); } }
 namespace WeaponSwapOrder { bool Owes() { return Owing("swap"); } }
 namespace SkillKeyService { bool Restoring() { return Owing("hand-restore"); } }
 namespace GoldMoved { bool Owes() { return Owing("gold"); } }
