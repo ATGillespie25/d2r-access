@@ -265,6 +265,7 @@ add_library(d2r-access SHARED
 	src/failure_reader.cpp
 	src/close_cause.cpp
 	src/ui_thread_pump.cpp
+	src/update_pace_log.cpp
 	src/ui_text.cpp
 	src/ui_notifications.cpp
 	src/vitals.cpp
@@ -1139,12 +1140,14 @@ if(BUILD_TESTING)
 	add_test(NAME menu-answer COMMAND menu-answer-tests)
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
-	d2r_test(screen-keys-tests tests/screen_keys_tests.cpp src/screen_keys_watch.cpp)
-	add_test(NAME screen-keys COMMAND screen-keys-tests)
 	d2r_test(patience-tests tests/patience_tests.cpp)
 	add_test(NAME patience COMMAND patience-tests)
 	d2r_test(seen-press-tests tests/seen_press_tests.cpp)
 	add_test(NAME seen-press COMMAND seen-press-tests)
+	d2r_test(update-pace-tests tests/update_pace_tests.cpp)
+	add_test(NAME update-pace COMMAND update-pace-tests)
+	d2r_test(screen-keys-tests tests/screen_keys_tests.cpp src/screen_keys_watch.cpp)
+	add_test(NAME screen-keys COMMAND screen-keys-tests)
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.
 	d2r_test(game-keys-tests tests/game_keys_tests.cpp src/game_keys_belt.cpp)
 	add_test(NAME game-keys COMMAND game-keys-tests)
