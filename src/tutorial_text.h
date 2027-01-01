@@ -29,6 +29,7 @@ struct KeyNames {
 	const char* escape;
 	const char* enter;
 	const char* backspace;
+	const char* comma;
 };
 // The world's sounds in the sounds step and the monsters' before leaving the camp, each after its name.
 inline constexpr size_t WorldCueCount = 8, EnemyCueCount = 6;

@@ -4,7 +4,7 @@
 // Traditional Chinese (zhTW): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts zhTW{
-	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "分號", .apostrophe = "單引號", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "分號", .apostrophe = "單引號", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace", .comma = "逗號"},
 	.welcome = {
 		"D2R Access 教學。我會教你如何用這個模組找路，直到完成第一個任務。每一步都會請你做一件事；你做到之後，會響起步驟"
 		"完成提示音，然後進入下一步。{view}加{rs}向左或向右可以依序聽這些訊息；{view}加{up}回到第一則。在最新的一則訊息上"
@@ -91,7 +91,7 @@ inline constexpr Texts zhTW{
 			"",
 			"技能。八個按鍵用來施放技能：{skills}。先在附近沒有怪物的時候，把一個技能放到一個按鍵上。{rightskills} 打開右手的"
 			"清單，{leftskills} 打開左手的清單。方向鍵瀏覽清單。{assign1} 把目前所在的技能放到 {skill1} 上，其他技能鍵的用法"
-			"相同。{escape} 關閉清單。"},
+			"相同。{escape} 關閉清單。想聽某個技能的作用，按住{describe}再按它的按鍵。"},
 		// CastSkill
 		{
 			"",

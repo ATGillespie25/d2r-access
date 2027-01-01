@@ -4,7 +4,7 @@
 // Japanese (jaJP): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts jaJP{
-	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "セミコロン", .apostrophe = "アポストロフィ", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "セミコロン", .apostrophe = "アポストロフィ", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace", .comma = "カンマ"},
 	.welcome = {
 		"D2R Accessのチュートリアルです。最初のクエストが終わるまで、このモッドで進む道を見つける方法をご案内します。各ス"
 		"テップでは何かを行うよう案内します。行うとステップ完了の音が鳴り、次のステップに進みます。{view}と{rs}の左右でこ"
@@ -102,7 +102,7 @@ inline constexpr Texts jaJP{
 			"",
 			"スキルです。八つのキーで使います。{skills}です。まず、近くに魔物がいないときに、スキルをキーに割り当てます。"
 			"{rightskills}で右手の一覧、{leftskills}で左手の一覧を開きます。方向キーで一覧を移動します。{assign1}を押すと、今"
-			"いるスキルが{skill1}に割り当てられます。ほかのスキルのキーも同じです。{escape}で一覧を閉じます。"},
+			"いるスキルが{skill1}に割り当てられます。ほかのスキルのキーも同じです。{escape}で一覧を閉じます。スキルの効果を聞くには、{describe}を押したまま、そのスキルのキーを押します。"},
 		// CastSkill
 		{
 			"",

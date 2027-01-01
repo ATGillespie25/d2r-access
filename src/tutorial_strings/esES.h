@@ -4,7 +4,7 @@
 // Spanish, Spain's and Mexico's (esES): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts esES{
-	.keyNames = {.shift = "Mayúsculas más {}", .control = "Control más {}", .alt = "Alt más {}", .tab = "Tabulador", .semicolon = "punto y coma", .apostrophe = "apóstrofo", .home = "Inicio", .end = "Fin", .pageUp = "Re Pág", .pageDown = "Av Pág", .escape = "Escape", .enter = "Intro", .backspace = "Retroceso"},
+	.keyNames = {.shift = "Mayúsculas más {}", .control = "Control más {}", .alt = "Alt más {}", .tab = "Tabulador", .semicolon = "punto y coma", .apostrophe = "apóstrofo", .home = "Inicio", .end = "Fin", .pageUp = "Re Pág", .pageDown = "Av Pág", .escape = "Escape", .enter = "Intro", .backspace = "Retroceso", .comma = "coma"},
 	.welcome = {
 		"Tutorial de D2R Access. Te enseñaré a orientarte con el mod hasta completar la primera misión. Cada paso te "
 		"pide algo; al hacerlo sonará un aviso de paso completado y llegará el siguiente. {view} y {rs} a la izquierda o "
@@ -109,7 +109,7 @@ inline constexpr Texts esES{
 			"Habilidades. Ocho teclas las lanzan: {skills}. Primero pon una habilidad en una tecla, sin monstruos cerca. "
 			"{rightskills} abre la lista de la mano derecha, y {leftskills} la de la izquierda. Las flechas la recorren. "
 			"{assign1} pone la habilidad en la que estás en {skill1}, y las demás teclas de habilidad funcionan igual. "
-			"{escape} cierra la lista."},
+			"{escape} cierra la lista. Para oír lo que hace una habilidad, mantén {describe} y pulsa su tecla."},
 		// CastSkill
 		{
 			"",

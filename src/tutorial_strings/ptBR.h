@@ -4,7 +4,7 @@
 // Brazilian Portuguese (ptBR): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts ptBR{
-	.keyNames = {.shift = "Shift mais {}", .control = "Ctrl mais {}", .alt = "Alt mais {}", .tab = "Tab", .semicolon = "ponto e vírgula", .apostrophe = "apóstrofo", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift mais {}", .control = "Ctrl mais {}", .alt = "Alt mais {}", .tab = "Tab", .semicolon = "ponto e vírgula", .apostrophe = "apóstrofo", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace", .comma = "vírgula"},
 	.welcome = {
 		"Tutorial do D2R Access. Vou mostrar como você se orienta com o mod até concluir a primeira missão. Cada passo "
 		"pede que você faça algo; quando você faz, toca o som de passo concluído e vem o próximo. {view} e {rs} para a "
@@ -109,7 +109,7 @@ inline constexpr Texts ptBR{
 			"Habilidades. Oito teclas as lançam: {skills}. Primeiro, coloque uma habilidade em uma tecla, sem monstros por "
 			"perto. {rightskills} abre a lista da mão direita, e {leftskills} a da mão esquerda. As setas percorrem a lista. "
 			"{assign1} coloca a habilidade em que você está em {skill1}, e as outras teclas de habilidade funcionam do mesmo "
-			"jeito. {escape} fecha a lista."},
+			"jeito. {escape} fecha a lista. Para ouvir o que uma habilidade faz, segure {describe} e pressione a tecla dela."},
 		// CastSkill
 		{
 			"",

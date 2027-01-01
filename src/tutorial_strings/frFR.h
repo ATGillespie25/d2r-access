@@ -4,7 +4,7 @@
 // French (frFR): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts frFR{
-	.keyNames = {.shift = "Maj plus {}", .control = "Ctrl plus {}", .alt = "Alt plus {}", .tab = "Tabulation", .semicolon = "point-virgule", .apostrophe = "apostrophe", .home = "Origine", .end = "Fin", .pageUp = "Page précédente", .pageDown = "Page suivante", .escape = "Échap", .enter = "Entrée", .backspace = "Retour arrière"},
+	.keyNames = {.shift = "Maj plus {}", .control = "Ctrl plus {}", .alt = "Alt plus {}", .tab = "Tabulation", .semicolon = "point-virgule", .apostrophe = "apostrophe", .home = "Origine", .end = "Fin", .pageUp = "Page précédente", .pageDown = "Page suivante", .escape = "Échap", .enter = "Entrée", .backspace = "Retour arrière", .comma = "virgule"},
 	.welcome = {
 		"Tutoriel de D2R Access. Je vais vous montrer comment vous repérer avec le mod jusqu'à la fin de la première "
 		"quête. Chaque étape vous demande de faire quelque chose ; quand c'est fait, le son d'étape terminée retentit et "
@@ -113,7 +113,7 @@ inline constexpr Texts frFR{
 			"Compétences. Huit touches les lancent : {skills}. D'abord, placez une compétence sur une touche, sans monstre à "
 			"proximité. {rightskills} ouvre la liste de la main droite, et {leftskills} celle de la main gauche. Les touches "
 			"fléchées la parcourent. {assign1} place la compétence où vous êtes sur {skill1}, et les autres touches de "
-			"compétence fonctionnent de la même façon. {escape} ferme la liste."},
+			"compétence fonctionnent de la même façon. {escape} ferme la liste. Pour entendre ce que fait une compétence, maintenez {describe} et appuyez sur sa touche."},
 		// CastSkill
 		{
 			"",

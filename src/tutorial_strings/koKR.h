@@ -4,7 +4,7 @@
 // Korean (koKR): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts koKR{
-	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "세미콜론", .apostrophe = "작은따옴표", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "세미콜론", .apostrophe = "작은따옴표", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace", .comma = "쉼표"},
 	.welcome = {
 		"D2R Access 튜토리얼입니다. 첫 번째 퀘스트를 끝낼 때까지 이 모드로 길을 찾는 방법을 알려 드릴게요. 각 단계에서 무"
 		"언가를 해 달라고 안내해요. 그대로 하면 단계 완료 소리가 나고 다음 단계로 넘어가요. {view}와 {rs} 왼쪽 또는 오른"
@@ -100,7 +100,7 @@ inline constexpr Texts koKR{
 			"",
 			"기술이에요. 여덟 개의 키로 써요. {skills}예요. 먼저 근처에 몬스터가 없을 때 기술을 키에 지정하세요. "
 			"{rightskills}는 오른손 목록을, {leftskills}는 왼손 목록을 열어요. 방향키로 목록을 이동해요. {assign1}를 누르면 "
-			"지금 있는 기술이 {skill1}에 지정되고, 다른 기술 키도 똑같아요. {escape}로 목록을 닫아요."},
+			"지금 있는 기술이 {skill1}에 지정되고, 다른 기술 키도 똑같아요. {escape}로 목록을 닫아요. 기술의 효과를 들으려면 {describe}를 누른 채 그 기술의 키를 눌러요."},
 		// CastSkill
 		{
 			"",

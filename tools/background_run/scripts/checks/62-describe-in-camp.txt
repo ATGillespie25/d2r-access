@@ -1,0 +1,22 @@
+# The describe key on a townsperson, the stash and the way out of the camp.
+start play
+character claudetest
+
+do describe
+  interrupts No target
+do jump-town-nearest
+  interrupts Warriv, <direction>, <n>
+do describe
+  interrupts Warriv. Nothing more
+do jump-object-nearest
+  says your corpse, here
+do describe
+  interrupts your corpse. Nothing more
+do jump-exit-nearest
+  says Waypoint, <direction>, <n>
+do describe
+  interrupts Waypoint. Nothing more
+do jump-exit-next
+  says Blood Moor<any>
+do describe
+  says Blood Moor<any>

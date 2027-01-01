@@ -1,0 +1,16 @@
+# The describe key in play: with no target, then of a chosen monster, its name and life without where it is.
+start play
+character claudetest
+given place blood-moor
+given clear
+given monster brute1 right 8 still
+
+until enemies=1
+do describe
+  interrupts No target
+do jump-enemy-nearest
+  interrupts Gargantuan Beast, <direction>, <n>
+do describe
+  interrupts Gargantuan Beast. Unhurt
+do describe-shift
+  interrupts Gargantuan Beast. Unhurt

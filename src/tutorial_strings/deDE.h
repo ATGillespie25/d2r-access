@@ -4,7 +4,7 @@
 // German (deDE): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts deDE{
-	.keyNames = {.shift = "Umschalt plus {}", .control = "Strg plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "Semikolon", .apostrophe = "Apostroph", .home = "Pos1", .end = "Ende", .pageUp = "Bild auf", .pageDown = "Bild ab", .escape = "Esc", .enter = "Eingabe", .backspace = "Rücktaste"},
+	.keyNames = {.shift = "Umschalt plus {}", .control = "Strg plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "Semikolon", .apostrophe = "Apostroph", .home = "Pos1", .end = "Ende", .pageUp = "Bild auf", .pageDown = "Bild ab", .escape = "Esc", .enter = "Eingabe", .backspace = "Rücktaste", .comma = "Komma"},
 	.welcome = {
 		"D2R-Access-Tutorial. Ich zeige dir, wie du dich mit der Mod zurechtfindest, bis die erste Quest erledigt ist. "
 		"Jeder Schritt bittet dich, etwas zu tun; wenn du es getan hast, ertönt der Erledigt-Klang und der nächste "
@@ -111,7 +111,7 @@ inline constexpr Texts deDE{
 			"Fertigkeiten. Acht Tasten wirken sie: {skills}. Lege zuerst eine Fertigkeit auf eine Taste, wenn kein Monster "
 			"in der Nähe ist. {rightskills} öffnet die Liste für die rechte Hand und {leftskills} die für die linke. Die "
 			"Pfeiltasten gehen durch die Liste. {assign1} legt die Fertigkeit, auf der du bist, auf {skill1}, und mit den "
-			"anderen Fertigkeitstasten geht es genauso. {escape} schließt die Liste."},
+			"anderen Fertigkeitstasten geht es genauso. {escape} schließt die Liste. Um zu hören, was eine Fertigkeit bewirkt, halte {describe} und drücke ihre Taste."},
 		// CastSkill
 		{
 			"",

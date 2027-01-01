@@ -1,0 +1,17 @@
+# In the bag comma reads what J reads, Shift down or not.
+start play
+character claudetest
+given bag empty
+given item amu unique bag
+
+press i
+  interrupts Inventory, items: 1. unique, The Eye of Etlich<any>
+do jump-loot-next
+  says <name:*>
+  allow <any>
+do describe
+  says <=name>
+  allow <any>
+do describe-shift
+  says <=name>
+  allow <any>

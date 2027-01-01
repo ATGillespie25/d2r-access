@@ -4,7 +4,7 @@
 // Russian (ruRU): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts ruRU{
-	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "точка с запятой", .apostrophe = "апостроф", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "точка с запятой", .apostrophe = "апостроф", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace", .comma = "запятая"},
 	.welcome = {
 		"Обучение D2R Access. Я покажу, как ориентироваться с помощью мода, пока не будет выполнено первое задание. "
 		"Каждый шаг просит что-то сделать; когда ты это сделаешь, прозвучит сигнал выполненного шага и начнётся "
@@ -105,7 +105,7 @@ inline constexpr Texts ruRU{
 			"Умения. Их применяют восемь клавиш: {skills}. Сначала назначь умение на клавишу, пока рядом нет монстров. "
 			"{rightskills} открывает список для правой руки, а {leftskills} — для левой. Стрелки листают список. {assign1} "
 			"назначает умение, на котором ты стоишь, на клавишу {skill1}, и остальные клавиши умений работают так же. "
-			"{escape} закрывает список."},
+			"{escape} закрывает список. Чтобы услышать, что делает умение, удерживай {describe} и нажми его клавишу."},
 		// CastSkill
 		{
 			"",

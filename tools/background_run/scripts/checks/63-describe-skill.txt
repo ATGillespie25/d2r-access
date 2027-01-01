@@ -1,0 +1,36 @@
+# A skill key under comma says what the skill is and casts nothing, whichever key comes up first; the next press casts.
+# Key 1 holds Attack in the prepared save. Key 8 holds nothing.
+start play
+character claudetest
+given place blood-moor
+given clear
+given monster brute1 right 8 still
+
+until enemies=1
+hold describe
+quiet
+  interrupts No target
+hold skill-eight
+quiet
+  interrupts Empty
+release skill-eight
+release describe
+do jump-enemy-nearest
+  allow <any>
+hold describe
+quiet
+  interrupts Gargantuan Beast. Unhurt
+hold skill-one
+quiet
+  interrupts Attack. <any>
+release describe
+quiet
+release skill-one
+do describe
+  interrupts Gargantuan Beast. Unhurt
+hold skill-one
+until enemies=0
+  log [actions] skill order
+  allow <any>
+release skill-one
+  allow <any>

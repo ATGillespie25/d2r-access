@@ -35,6 +35,7 @@ std::string KeyName(const TutorialKeys::Named& named, const KeyNames& names) {
 	else switch (named.key) {
 	case Key::Tab: key = names.tab; break;
 	case Key::Semicolon: key = names.semicolon; break;
+	case Key::Comma: key = names.comma; break;
 	case Key::Quote: key = names.apostrophe; break;
 	case Key::Home: key = names.home; break;
 	case Key::End: key = names.end; break;

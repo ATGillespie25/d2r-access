@@ -681,7 +681,7 @@ void Resumed() {
 99000 chime
 99000 busy
 99600 say: tree keys
-104300 idle
+104400 idle
 108600 saved Ana@1=13
 108650 step sound
 108650 busy
@@ -699,7 +699,7 @@ void Resumed() {
 133000 chime
 133000 busy
 133600 say: sheet keys
-136450 idle
+136550 idle
 143000 given Ana@1#levelup
 143000 busy
 144500 chime

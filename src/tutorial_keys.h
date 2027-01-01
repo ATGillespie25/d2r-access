@@ -73,7 +73,7 @@ inline constexpr Named Built[]{
 	{"{click}", Key::A, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::ClickLeft},
 	{"{equip}", Key::A, Modifier::Shift, Use::Menu, Play::Command::None, KeyBindings::Menu::ClickLeft},
 	{"{rightclick}", Key::D, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::ClickRight},
-	{"{describe}", Key::J, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::Detail},
+	{"{describe}", Key::Comma, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::Detail},
 	{"{tabprev}", Key::PageUp, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::TabPrevious},
 	{"{tabnext}", Key::PageDown, Modifier::None, Use::Menu, Play::Command::None, KeyBindings::Menu::TabNext},
 	{"{pointsleft}", Key::PageDown, Modifier::Control, Use::Menu, Play::Command::ReadLast},

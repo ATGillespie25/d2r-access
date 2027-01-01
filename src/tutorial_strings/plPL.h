@@ -4,7 +4,7 @@
 // Polish (plPL): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts plPL{
-	.keyNames = {.shift = "Shift plus {}", .control = "Ctrl plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "średnik", .apostrophe = "apostrof", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift plus {}", .control = "Ctrl plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "średnik", .apostrophe = "apostrof", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace", .comma = "przecinek"},
 	.welcome = {
 		"Samouczek D2R Access. Pokażę ci, jak odnajdywać drogę z pomocą moda, aż do ukończenia pierwszego zadania. Każdy "
 		"krok prosi cię o zrobienie czegoś; gdy to zrobisz, rozbrzmi dźwięk ukończonego kroku i nadejdzie następny. "
@@ -106,7 +106,7 @@ inline constexpr Texts plPL{
 			"Umiejętności. Rzuca je osiem klawiszy: {skills}. Najpierw przypisz umiejętność do klawisza, gdy w pobliżu nie "
 			"ma potworów. {rightskills} otwiera listę dla prawej ręki, a {leftskills} listę dla lewej. Strzałki przechodzą "
 			"przez listę. {assign1} przypisuje umiejętność, na której jesteś, do {skill1}, a pozostałe klawisze umiejętności "
-			"działają tak samo. {escape} zamyka listę."},
+			"działają tak samo. {escape} zamyka listę. Aby usłyszeć, co robi umiejętność, przytrzymaj {describe} i naciśnij jej klawisz."},
 		// CastSkill
 		{
 			"",

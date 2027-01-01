@@ -4,7 +4,7 @@
 // Italian (itIT): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts itIT{
-	.keyNames = {.shift = "Maiusc più {}", .control = "Ctrl più {}", .alt = "Alt più {}", .tab = "Tab", .semicolon = "punto e virgola", .apostrophe = "apostrofo", .home = "Home", .end = "Fine", .pageUp = "Pagina su", .pageDown = "Pagina giù", .escape = "Esc", .enter = "Invio", .backspace = "Backspace"},
+	.keyNames = {.shift = "Maiusc più {}", .control = "Ctrl più {}", .alt = "Alt più {}", .tab = "Tab", .semicolon = "punto e virgola", .apostrophe = "apostrofo", .home = "Home", .end = "Fine", .pageUp = "Pagina su", .pageDown = "Pagina giù", .escape = "Esc", .enter = "Invio", .backspace = "Backspace", .comma = "virgola"},
 	.welcome = {
 		"Tutorial di D2R Access. Ti mostrerò come orientarti con la mod fino al completamento della prima missione. Ogni "
 		"passo ti chiede di fare qualcosa; quando lo fai, si sente il suono di passo completato e arriva il successivo. "
@@ -109,7 +109,7 @@ inline constexpr Texts itIT{
 			"Abilità. Otto tasti le lanciano: {skills}. Per prima cosa metti un'abilità su un tasto, senza mostri vicini. "
 			"{rightskills} apre l'elenco per la mano destra, e {leftskills} quello per la sinistra. I tasti freccia lo "
 			"scorrono. {assign1} mette l'abilità su cui ti trovi su {skill1}, e gli altri tasti delle abilità funzionano "
-			"allo stesso modo. {escape} chiude l'elenco."},
+			"allo stesso modo. {escape} chiude l'elenco. Per sentire cosa fa un'abilità, tieni premuto {describe} e premi il suo tasto."},
 		// CastSkill
 		{
 			"",

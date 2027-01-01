@@ -4,7 +4,7 @@
 // English (enUS): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts enUS{
-	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace", .comma = "comma"},
 	.welcome = {
 		"D2R Access tutorial. I will show you how to find your way with the mod until the first quest is done. Each step "
 		"asks you to do something; when you do it, a step-done sound plays and the next one comes. {view} and {rs} left "
@@ -106,7 +106,7 @@ inline constexpr Texts enUS{
 			"",
 			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
 			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
-			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list. To hear what a skill does, hold {describe} and press its key."},
 		// CastSkill
 		{
 			"",
