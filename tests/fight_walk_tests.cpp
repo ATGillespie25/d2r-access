@@ -1345,6 +1345,25 @@ void DoorsFromBothSides() {
 		}
 }
 
+// W to an object ends where F can use it at once.
+void WToAnObject() {
+	for (const ObjectReach::Size size : {ObjectReach::Size{1, 1}, ObjectReach::Size{4, 2}})
+		for (const Position off : {Position{14, 0}, Position{-14, 3}, Position{2, 14}, Position{-5, -14}}) {
+			NewGame();
+			AddThing(off, size);
+			TargetService::Choose(things.back(), CurrentTarget::Source::Scanner);
+			(void)requests.Down(Command::Toward, 0);
+			requests.Begin(Command::Toward);
+			Run(4000);
+			Check(Play::AtThing(things.back(), CellOf(standing)) && TimesBegun("Arrived") == 1 && !moving, "W goes up to where it is used from, and says so once" + Of(off, size));
+			requests.Up(Command::Toward);
+			Run(200);
+			const auto given = orders;
+			Act();
+			Check(RunOut(1000) && used.size() == 1 && orders == given, "and F then uses it without a step" + Of(off, size));
+		}
+}
+
 // The game's own word is the last: where it bars the use, another cell is tried, and in the end that is told.
 void WhereTheGameBarsIt() {
 	using NativeObjectUse::Answer;
@@ -1377,6 +1396,7 @@ int main() {
 	ObjectsFromEverySide();
 	ACornerOfAHut();
 	DoorsFromBothSides();
+	WToAnObject();
 	WhereTheGameBarsIt();
 	APackByOnePress();
 	ABossAndItsCrowd();
