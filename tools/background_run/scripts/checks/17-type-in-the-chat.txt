@@ -1,0 +1,47 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 10, without Ctrl+A, "Multiplayer", the letters in the chat, and "The act key
+# and the Alt row" 8. Letters that are keys of the mod are only typed, and an arrow held meanwhile walks nowhere.
+start play
+character claudetest
+
+press enter
+  interrupts Text chat
+type aujd Who_w fq
+  interrupts a
+  interrupts u
+  interrupts j
+  interrupts d
+  interrupts space
+  interrupts W
+  interrupts h
+  interrupts o
+  interrupts _
+  interrupts w
+  interrupts space
+  interrupts f
+  interrupts q
+hold up
+walked 3
+  answer stands after 0 from
+release up
+press backspace
+  interrupts q
+press escape
+# The arrows walk again.
+hold up
+walked 3
+  answer walked <n> from
+release up
+
+# Over the bag.
+press i
+  interrupts Inventory, items: <n>. <any>
+press enter
+  interrupts Text chat
+type aujd
+  interrupts a
+  interrupts u
+  interrupts j
+  interrupts d
+press escape
+press down
+  interrupts Bolts. Quantity: <n> of <n>

@@ -1,0 +1,59 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 16, "The menu faults of the background runs" 15, and "Dialogs and menus with
+# the keyboard" 14. No character is made. Once the choice of class was open, the main menu's list names the characters of earlier
+# scripts again, and the next script doesn't find its own among them: so the game ends with this one.
+start main menu
+character claudetest
+fresh
+
+press tab
+  allow <any>
+# The loader may have a row of its own before it.
+repeat press down until focus=CreateCharacter
+  says Create New, button
+  allow <any>
+press enter
+  interrupts Select Hero Class
+  allow <any>
+# Eight classes, then the name.
+repeat 9 press tab
+  says Character Name, text field
+  allow <any>
+# Without Enter no letter gets into the name: none is said, and what Home, End and the arrows find below is Anna alone.
+type xyz
+# The hint comes once in a game.
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+type Anna
+  interrupts A
+  interrupts n
+  interrupts n
+  interrupts a
+press left
+  interrupts a
+press home
+  interrupts A
+press left
+  interrupts A
+press backspace
+  interrupts Blank
+press end
+  interrupts Blank
+press delete
+  interrupts Blank
+# In the middle of it: the letter, and the letter again as it goes, not the whole name.
+repeat 2 press left
+  interrupts a
+  interrupts n
+type x
+  interrupts x
+press backspace
+  interrupts x
+press enter
+  interrupts Hardcore, checkbox, unchecked
+  allow <any>
+press escape
+  interrupts Main menu
+  queued Create New, button
+# "The main menu and dialogs in a set order" 4, its Shift+Tab: back to the characters.
+do keyboard-target-previous
+  interrupts <any>, Level <n> Paladin

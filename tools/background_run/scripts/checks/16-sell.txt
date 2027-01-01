@@ -1,0 +1,34 @@
+# docs/live-checks.md: "The small fixes of 2026-12-29" 3, its second half. Who stands farthest from where the character enters the camp
+# trades: Warriv and Kashya, who don't, stand near it.
+start play
+character claudetest
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-previous
+  says <Akara|Charsi|Gheed>, <direction>, <n>
+do act
+  allow <any>
+# Past the greeting, then the second choice.
+press enter
+  says <Akara|Charsi|Gheed>. talk
+press down
+  interrupts <trade|trade/repair>
+press enter
+  allow <any>
+repeat 3 press down
+  says Inventory. Bolts. Quantity: <n> of <n>. Sell value: <n>. <any>
+  allow <any>
+do keyboard-click-control
+  queued Sold, Bolts, <n> gold
+  allow <any>
+press escape
+  allow <any>
+press i
+  says Inventory, items: 19. <any>
+  allow <any>
+press up
+  interrupts <n> gold
+  never 0 gold

@@ -1,5 +1,4 @@
-# docs/live-checks.md: "Bugs of the second live run" 11, and "In play, from the runs in the background" 3. I and 1 are
-# the game's own keys, which no command here can press: they stay a live check.
+# docs/live-checks.md: "Bugs of the second live run" 11, and "In play, from the runs in the background" 3.
 start play
 character claudetest
 given dead
@@ -27,6 +26,11 @@ do skill-five
 do keyboard-usable-next
   interrupts You are dead
 do run-or-walk
+  interrupts You are dead
+# The game's own keys: a belt slot and the inventory.
+press 1
+  interrupts You are dead
+press i
   interrupts You are dead
 
 press escape

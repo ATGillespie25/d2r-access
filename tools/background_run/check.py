@@ -209,7 +209,7 @@ class Game:
         self.besides = {}
         self.release_all()
         last = None  # (step, its lines, its answer): more may still come for it until the next command begins
-        step, window, holding = None, [], False
+        step, window, holding = None, [], False  # holding: a key is down, and what comes meanwhile is a later step's
         try:
             # Once, after all of them: what a set-up leaves being said would pass for the answer to the first command.
             if script.givens:
@@ -221,13 +221,13 @@ class Game:
                     last[1].extend(earlier)
                     if failed := judged(*last):
                         return failed
-                if holding:  # what came while a key was held is the next step's, its release
+                if holding:
                     window += earlier + lines
                 else:
                     window = lines
                 last, holding = None, False
                 if not answer.startswith(scripts.REFUSED):
-                    if verb == 'hold':
+                    if step.held:
                         if failed := judged(step, [], answer):
                             return failed
                         holding = True
@@ -260,7 +260,7 @@ class Game:
             return judged(*last)
         except (ConnectionError, client.NotThere) as gone:
             window = window + getattr(gone, 'lines', []) + self.connection.unread()
-            out = [f'FAILED {script.name}: line {step.number}, "{step.command}": {gone}']
+            out = [f'FAILED {script.name}: line {step.number}, "{scripts.shown(step.command)}": {gone}']
             out += [f'  expected: {each}' for each in step.expects] or ['  expected: done']
             out += still_waited(window)
             return out + [f'  came: {kind} {text}' for kind, text in scripts.speech(window)]

@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <charconv>
 #include <iterator>
 #include <utility>
 
@@ -17,12 +18,21 @@ namespace {
 constexpr size_t MaxText = 200;
 struct Spelling { std::string_view word; Verb verb; bool named; };
 constexpr Spelling Verbs[] = {{"do", Verb::Do, true}, {"hold", Verb::Hold, true}, {"release", Verb::Release, true},
-	{"press", Verb::Press, true}, {"settle", Verb::Settle, false}, {"status", Verb::Status, false}, {"names", Verb::Names, false},
+	{"press", Verb::Press, true}, {"type", Verb::Type, true}, {"walked", Verb::Walked, true}, {"quiet", Verb::Quiet, false}, {"settle", Verb::Settle, false}, {"status", Verb::Status, false}, {"names", Verb::Names, false},
 	{"console", Verb::Console, true}, {"create", Verb::Create, true}, {"look", Verb::Look, false},
 	{"make", Verb::Make, true}};
 
 constexpr Key Keys[] = {{"space", VK_SPACE, false, true}, {"enter", VK_RETURN, false, true}, {"escape", VK_ESCAPE}, {"tab", VK_TAB}, {"up", VK_UP, true},
-	{"down", VK_DOWN, true}, {"left", VK_LEFT, true}, {"right", VK_RIGHT, true}};
+	{"down", VK_DOWN, true}, {"left", VK_LEFT, true}, {"right", VK_RIGHT, true},
+	// The belt's, and the game's own windows: the inventory (two), the skill tree, the hireling. Left out on purpose: P, the
+	// party, and M, its messages, which are about other people; F4, which with Alt ends the game.
+	{"1", '1'}, {"2", '2'}, {"3", '3'}, {"4", '4'}, {"i", 'I'}, {"b", 'B'}, {"t", 'T'}, {"o", 'O'},
+	// They change a text or go about in it. Delete on a character would ask whether to delete it.
+	{"backspace", VK_BACK, false, false, Key::Use::Text}, {"delete", VK_DELETE, true, false, Key::Use::Text},
+	{"home", VK_HOME, true, false, Key::Use::Text}, {"end", VK_END, true, false, Key::Use::Text},
+	{"shift", VK_SHIFT, false, false, Key::Use::Modifier}, {"ctrl", VK_CONTROL, false, false, Key::Use::Modifier},
+	{"alt", VK_MENU, false, false, Key::Use::Modifier}};
+constexpr int MostSubtiles = 200; // of a walk that is waited for: farther than any loaded ground. Policy
 
 constexpr std::string_view OthersPanels[] = {MultiplayerWindow::Panel, "PartyPanel", "TradeLayout", TextField::ChatPanel};
 constexpr std::string_view MultiplayerButton = "TCP"; // MainMenuPanel/TCP, docs/multiplayer.md
@@ -73,6 +83,7 @@ Command Parse(std::string_view line) {
 	if (found->verb == Verb::Console) return {Verb::Console, MayConsole(name) ? std::string(name) : std::string{}};
 	if (found->verb == Verb::Create) return {Verb::Create, ParseItem(name) ? std::string(name) : std::string{}};
 	if (found->verb == Verb::Make) return {Verb::Make, name.size() <= MaxText && SituationCommand::Parse(name) ? std::string(name) : std::string{}};
+	if (found->verb == Verb::Type) return {Verb::Type, IsText(name) ? std::string(name) : std::string{}};
 	if (!std::ranges::all_of(name, Letter)) return {};
 	return {found->verb, std::string(name)};
 }
@@ -80,6 +91,25 @@ Command Parse(std::string_view line) {
 std::string_view Word(Verb verb) {
 	const auto found = std::ranges::find(Verbs, verb, &Spelling::verb);
 	return found == std::end(Verbs) ? std::string_view("unknown") : found->word;
+}
+
+std::string Shown(const Command& command) {
+	std::string text(Word(command.verb));
+	if (command.name.empty()) return text;
+	return text + " " + (command.verb == Verb::Type ? std::to_string(command.name.size()) + " characters" : command.name);
+}
+
+bool IsText(std::string_view text) {
+	return !text.empty() && text.size() <= MaxText && std::ranges::all_of(text, [](char c) {
+		return Letter(c) || (c >= 'A' && c <= 'Z') || c == ' ' || c == ',' || c == '_';
+	});
+}
+
+std::optional<int> Distance(std::string_view text) {
+	int number = 0;
+	const auto read = std::from_chars(text.data(), text.data() + text.size(), number);
+	if (read.ec != std::errc{} || read.ptr != text.data() + text.size() || number < 1 || number > MostSubtiles) return std::nullopt;
+	return number;
 }
 
 bool MayConsole(std::string_view line) {
@@ -105,16 +135,21 @@ const Key* FindKey(std::string_view name) {
 	return found == std::end(Keys) ? nullptr : found;
 }
 
-Others Near(std::span<const std::string> openPanels, std::string_view focus, std::string_view cursor) {
-	const bool open = std::ranges::any_of(openPanels, [](const std::string& panel) {
-		return std::ranges::find(OthersPanels, std::string_view(panel)) != std::end(OthersPanels);
-	});
-	return open ? Others::Open : focus == MultiplayerButton || cursor == MultiplayerButton ? Others::Button : Others::None;
+Others Near(std::span<const std::string> openPanels, std::string_view focus, std::string_view cursor, bool alone) {
+	bool open = false, chat = false;
+	for (const std::string_view panel : openPanels) {
+		if (!OnList(OthersPanels, panel)) continue;
+		(alone && panel == TextField::ChatPanel ? chat : open) = true;
+	}
+	return open ? Others::Open : chat ? Others::OwnChat : focus == MultiplayerButton || cursor == MultiplayerButton ? Others::Button : Others::None;
 }
 
-bool MayPress(Others others, const Key& key) {
-	return others == Others::None || (others == Others::Button ? !key.presses : key.code == VK_ESCAPE);
+bool MayPress(Others others, const Key& key, bool text) {
+	if (key.use == Key::Use::Text && !text) return false;
+	return others == Others::None || others == Others::OwnChat || (others == Others::Button ? !key.presses : key.code == VK_ESCAPE);
 }
+
+bool MayType(Others others, bool text) { return text && (others == Others::None || others == Others::OwnChat); }
 
 bool MayDo(Others others, std::string_view action) {
 	if (others != Others::Button) return others == Others::None;

@@ -1,0 +1,19 @@
+# docs/live-checks.md: "The act key and the Alt row" 5 and 6, and "The tightened speech" 10, its end. The skills of each hand open and
+# shut by one key, and over the bag Alt+A clicks.
+start play
+character claudetest
+
+do skill-list-right
+  interrupts Right Mouse-Button Skill
+  allow <any>
+do skill-list-right
+do skill-list-left
+  interrupts Left Mouse-Button Skill
+  allow <any>
+do skill-list-left
+press i
+  interrupts Inventory, items: <n>. Cracked Javelin. <any>
+do skill-list-left
+  queued In hand
+press escape
+  queued Holding, Cracked Javelin

@@ -1,0 +1,13 @@
+# docs/live-checks.md: "The main menu and dialogs in a set order" 3. Held, the arrow stops on the last character; pressed again it goes
+# to the first. Every test copy has two characters or more.
+start main menu
+character claudetest
+
+hold down
+quiet
+  allow <any>, Level <n> Paladin
+  log held at the end, silent
+release down
+press down
+  interrupts <any>, Level <n> Paladin
+  log -> ListItem0, moved

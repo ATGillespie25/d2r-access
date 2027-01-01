@@ -1,0 +1,15 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 15, the bag with I and the skill tree with T, and "The bag, stash, equipment and
+# belt in lists" 1. The game's own keys open a window with its name and shut it without a word.
+start play
+character claudetest
+
+press i
+  interrupts Inventory, items: <n>. Cracked Javelin. <any>
+press i
+press t
+  interrupts Skill Tree
+  queued 0 Skill Choices Remaining. <any>
+press t
+press b
+  interrupts Inventory, items: <n>. Cracked Javelin. <any>
+press b

@@ -1,0 +1,15 @@
+# docs/live-checks.md: "Walking, carried over from upstream's notes" 1. The tents to the left of where the character enters the camp
+# are the wall.
+start play
+character claudetest
+
+hold left
+walked 200
+  queued Blocked, left
+  answer stands after <n> from
+quiet
+release left
+hold right
+walked 5
+  answer walked <n> from
+release right

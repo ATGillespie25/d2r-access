@@ -114,6 +114,8 @@ add_library(d2r-access SHARED
 	src/game_window.cpp
 	src/test_mode.cpp
 	src/stay_behind.cpp
+	src/told_keys.cpp
+	src/test_typing.cpp
 	src/test_command.cpp
 	src/test_pipe.cpp
 	src/test_driver.cpp
@@ -1094,7 +1096,7 @@ if(BUILD_TESTING)
 	target_link_libraries(owed-answers-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME owed-answers COMMAND owed-answers-tests)
 	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/stay_behind.cpp src/image_slots.cpp src/test_pipe.cpp src/test_command.cpp src/situation_command.cpp src/test_mode.cpp src/game_window.cpp
-		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp src/key_bindings.cpp)
+		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp src/key_bindings.cpp src/told_keys.cpp src/test_typing.cpp src/key_repeat.cpp)
 	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-driver-off COMMAND test-driver-tests off)
 	add_test(NAME test-driver-on COMMAND test-driver-tests on)
@@ -1114,6 +1116,12 @@ if(BUILD_TESTING)
 		add_test(NAME game-pool-leaving COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/game_pool_tests.py" $<TARGET_FILE:test-driver-tests> LeavingTests)
 		add_test(NAME game-pool-alone COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/game_pool_tests.py" $<TARGET_FILE:test-driver-tests> AloneTogetherTests)
 	endif()
+	d2r_test(held-key-watch-tests tests/held_key_watch_tests.cpp)
+	add_test(NAME held-key-watch COMMAND held-key-watch-tests)
+	d2r_test(told-keys-tests tests/told_keys_tests.cpp src/told_keys.cpp src/test_typing.cpp src/image_slots.cpp src/game_window.cpp src/test_mode.cpp)
+	target_link_libraries(told-keys-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME told-keys-off COMMAND told-keys-tests off)
+	add_test(NAME told-keys-on COMMAND told-keys-tests on)
 	d2r_test(menu-mouse-tests tests/menu_mouse_tests.cpp src/menu_mouse.cpp src/game_window.cpp src/test_mode.cpp)
 	target_link_libraries(menu-mouse-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME menu-mouse COMMAND menu-mouse-tests)

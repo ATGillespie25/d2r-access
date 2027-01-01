@@ -61,6 +61,21 @@ int main(int argc, char** argv) {
 			for (const auto call : Asks) Check(call == "SetForegroundWindow" || !Has(code, call), std::string("it asks nothing else: ") + std::string(call));
 			continue;
 		}
+		// What the game is told of the keys in test mode: it stands in the place of these two, and asks them only for a player
+		// who has come to the game's window.
+		if (name == "told_keys.cpp") {
+			Check(Count(code, "windows(key)") == 1 && code.find("GameWindow::ReallyInFront() ? windows(key)") != std::string::npos, "the real keys are the game's only while it is in front");
+			Check(Count(code, "GetProcAddress(") == 2 && Count(code, "g_now(") == 0 && Count(code, "g_inMessage(") == 0, "and nothing else asks for them");
+			Check(code.find("if (!TestMode::On() || !g_places.empty()") != std::string::npos, "nothing of it happens outside test mode");
+			for (const auto call : Sends) Check(!Has(code, call), std::string("it sends no input: ") + std::string(call));
+			for (const auto call : Asks) Check(call == "GetAsyncKeyState" || call == "GetKeyState" || !Has(code, call), std::string("it knows no others: ") + std::string(call));
+			continue;
+		}
+		// Keys as messages go to the game's own window.
+		if (name == "test_typing.cpp") {
+			Check(Count(code, "PostMessageW(") == 1 && Count(code, "Post(window, ") == 2 && Count(code, "GameWindow::Window()") == 2, "a typed text goes to the game's window alone");
+			Check(code.find("if (!TestMode::On() || g_runs) return false;") != std::string::npos, "and only in test mode");
+		}
 		if (name == Seam) {
 			Check(Count(code, "SendInput(") == 1 && code.find("if (!TestMode::On()) return SendInput(") != std::string::npos, "the seam sends real input in one place, and not in test mode");
 			for (const auto call : Sends) Check(call == "SendInput" || !Has(code, call), std::string("the seam knows no other way to send: ") + std::string(call));
