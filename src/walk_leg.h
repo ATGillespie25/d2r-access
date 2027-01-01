@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // Walking to a thing however far it is on the level, a leg at a time: over the loaded floor, and past
@@ -71,6 +72,8 @@ public:
 	// a few times (walk_retry.h); false when the walk is to be said blocked. `spares`: in a fight, where who stands in the
 	// way will be gone in a moment, the ground under them is not blamed.
 	bool Reroute(const Scene& scene, uint64_t now, bool spares = false);
+	// Whether it did since this was last asked: the first step of the new way is for the next look to order.
+	bool TakeRerouted() noexcept { return std::exchange(rerouted_, false); }
 private:
 	bool Led(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, int margin,
 		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
@@ -86,6 +89,7 @@ private:
 	bool unnoted_ = false; // test mode: the character has not been seen to stand since the last order
 	CollisionWorld::Position shortAt_{-1, -1}; // and where it last stood short of one
 	bool ordered_ = false;
+	bool rerouted_ = false;
 	CollisionWorld::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;
 	bool ledGuess_ = false;

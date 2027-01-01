@@ -13,7 +13,7 @@ Drops, picking up, the inventory, equipment, belt, stash, cube and gold. Guests'
 
 ## Drops and the ground
 
-1. Champion or good chest: rares, sets, uniques and runes are said once as they land, with direction; white items are not. After teleport or area change, what already lay there is not said.
+1. Champion or good chest: rares, sets, uniques and runes are said once as they land, with direction; white items are not, and a pile is one phrase. One that lands while a menu is open is said once it closes. After teleport or area change, what already lay there is not said.
 2. Walk over several piles: one "450 gold", once calm.
 3. Run over gold without stopping, J: the pile isn't listed.
 4. Drop an item and gold in an empty place, close the bag, F: "Nothing near". J to the item, F: "Picked up".

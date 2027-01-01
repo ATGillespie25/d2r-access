@@ -51,7 +51,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Shift+Y | the description of the area you are in, as BACK + right stick up ([descriptions](descriptions.md); the user, 2026-11-01) |
 | Shift+Z | the next companion -- summons, mercenary, party -- with its life, one per press, as BACK+RT (the user, 2026-11-01) |
 | Ctrl+O | the terrain overview |
-| Shift+O | forget what you explored in this area: twice within 3 seconds; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
+| Shift+O | forget what you explored in this area: press twice, with no other key between; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
 | Ctrl with Tab, H, J, K, L, semicolon or apostrophe | the nearest of that key's kind as the target, wherever you were in the list; the plain key goes on from it |
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |

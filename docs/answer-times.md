@@ -146,7 +146,8 @@ nothing till its 250 ms between orders were over. The wait had only moved. Now o
 | Orders on a long walk | up to 10 | up to 5 |
 
 - There were 33 stops on the long walks before and 32 after, each now one update or so.
-- **The 235 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before. Not mended.
+- **The 235 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before.
+  Mended the same day: the update after a new plan looks at once. In `measure/16-step-off` that gap was 201 and 202 ms before (two plays) and 16 to 19 ms after (four plays). The worst stop went from 220 to 37, and the blow came 200 ms sooner.
 - **Another circle** came once, in an earlier run of the same cure: every order ended where it was asked, so no pair came back short, and `wanderMs` said "Out of reach" at 3.6 s.
 - The 8 subtile walk down ended in its blow after 599 in the middle, 500 before, five plays each. Not explained; the other five walks were as fast or faster.
 

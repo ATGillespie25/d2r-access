@@ -8,13 +8,15 @@ using Answer = Spending::Answer;
 namespace {
 void LevelsGained() {
 	Levels levels;
-	Check(!levels.Update(1, 1, 1000) && !levels.Update(1, 12, 1500) && !levels.Update(1, 12, 9000), "the level a game is joined with is no news");
-	Check(!levels.Update(1, 13, 10000), "a level gained waits for its points");
-	Check(levels.Update(1, 13, 10000 + PointsMs) && !levels.Update(1, 13, 11000), "and is news once");
-	Check(!levels.Update(1, 14, 12000) && !levels.Update(1, 16, 12200) && !levels.Update(1, 16, 12400) && levels.Update(1, 16, 12500),
+	Check(!levels.Update(1, 1, false, 1000) && !levels.Update(1, 12, false, 1500) && !levels.Update(1, 12, false, 60000) && !levels.Update(1, 13, true, 60200)
+		&& !levels.Update(1, 13, true, 70000), "the level a game is joined with is no news, however long its stats take");
+	Check(!levels.Update(1, 14, true, 70200), "a level gained waits for its points");
+	Check(levels.Update(1, 14, true, 70200 + PointsMs) && !levels.Update(1, 14, true, 71000), "and is news once");
+	Check(!levels.Update(1, 15, true, 72000) && !levels.Update(1, 17, true, 72200) && !levels.Update(1, 17, true, 72400) && levels.Update(1, 17, true, 72500),
 		"several at once are one");
-	Check(!levels.Update(2, 40, 20000) && !levels.Update(2, 40, 30000), "another character's level is no news");
-	Check(!levels.Update(2, 39, 31000) && !levels.Update(2, 39, 32000), "nor is a lower one");
+	Check(!levels.Update(2, 40, true, 80000) && !levels.Update(2, 40, true, 90000), "another character's level is no news");
+	Check(!levels.Update(2, 39, true, 91000) && !levels.Update(2, 39, true, 92000), "nor is a lower one");
+	Check(!levels.Update(3, 5, true, 100000) && !levels.Update(3, 6, true, 100016) && levels.Update(3, 6, true, 100016 + PointsMs), "one gained right after joining is");
 }
 
 void PointSpent() {

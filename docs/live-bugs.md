@@ -8,8 +8,9 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **After "Blocked, going round" the character stands for up to 235 ms** before the first step of the new way, which waits for the next look (`measure/16-step-off`, 2026-12-31). A look due straight after `Reroute` should mend it. Low.
 - What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed.
+- **A drop the mod never saw falling is not said.** A fall takes about 0.65 s, so the game would have to stand still that long, or a friend's game show no fall to a guest, which is untried. Not seen so far (2026-12-31); the log then has
+  `[items] not said, for it was never seen to fall`. The jump keys still find the item.
 
 ### In menus and windows
 

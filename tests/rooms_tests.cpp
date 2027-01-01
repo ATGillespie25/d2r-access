@@ -142,33 +142,29 @@ void Outside() {
 // first second after a change, so walking room to room is never delayed.
 void Settling() {
 	const Rooms::RoomKey a{0, 0, true}, b{12, 0, true}, offGrid{};
+	constexpr bool Walking = false, Standing = true;
 	Rooms::Hysteresis gate;
-	Check(gate.Observe(a, 0), "the first room is announced at once, with nothing to settle from");
-	Check(!gate.Observe(a, 250), "the same room is never announced twice");
-	Check(gate.Observe(b, 1500), "a room entered after a settled second is announced instantly");
+	Check(gate.Observe(a, {5, 5}, Walking), "the first room is announced at once, with nothing to settle from");
+	Check(!gate.Observe(a, {9, 5}, Walking), "the same room is never announced twice");
+	Check(gate.Observe(b, {12, 5}, Walking), "a room walked into is announced instantly");
+	Check(!gate.Observe(a, {11, 5}, Walking), "turning round on the threshold says nothing yet");
+	Check(gate.Observe(a, {12 - Rooms::ThresholdReach, 5}, Walking), "a tile further back it is the other room again");
+	Check(gate.Observe(b, {12, 5}, Walking) && !gate.Observe(a, {11, 5}, Walking) && gate.Observe(a, {11, 5}, Standing), "and so it is for who comes to stand on that side");
 
-	// A flip inside the settle window has to hold for the dwell.
-	Check(!gate.Observe(a, 1600), "a room seen 100 ms after a change starts a candidate instead of speaking");
-	Check(!gate.Observe(a, 1900), "the candidate still has not held for the dwell");
-	Check(gate.Observe(a, 2000), "once it has held the dwell it becomes the room and is announced");
-
-	// Standing on a threshold straddles two rooms and must stay silent.
+	// Walking to and fro on a threshold straddles two rooms and stays silent, however long it goes on.
 	Rooms::Hysteresis threshold;
-	Check(threshold.Observe(a, 0), "the room stood in is announced");
+	Check(threshold.Observe(a, {11, 5}, Walking), "the room stood in is announced");
 	bool spoke = false;
-	for (int now = 100; now <= 900; now += 200) {
-		spoke |= threshold.Observe(b, now);
-		spoke |= threshold.Observe(a, now + 100);
-	}
-	Check(!spoke, "straddling a border back and forth within the second announces nothing");
+	for (int step = 0; step < 10000; ++step) spoke |= threshold.Observe(step % 2 ? a : b, {step % 2 ? 11.0 : 12.0, 5}, Walking);
+	Check(!spoke, "straddling a border back and forth announces nothing");
 	Check(threshold.current == a, "and the room stood in is still the current one");
 
 	// Off-grid is not a room change: not knowing is not leaving.
-	Check(!threshold.Observe(offGrid, 2000), "a position no room covers announces nothing");
+	Check(!threshold.Observe(offGrid, {40, 5}, Standing), "a position no room covers announces nothing");
 	Check(threshold.current == a, "and keeps the current room");
 	threshold.Forget();
 	Check(!threshold.current.valid, "a level change forgets the room");
-	Check(threshold.Observe(a, 3000), "so the same room is announced again on arriving in it");
+	Check(threshold.Observe(a, {11, 5}, Walking), "so the same room is announced again on arriving in it");
 }
 
 void TypicalWidth() {

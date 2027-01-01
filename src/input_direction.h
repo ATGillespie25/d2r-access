@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 // Value controls (sliders, dropdowns) fire a UI update event when the player
 // changes them, but the event carries no value, only that the control
@@ -179,6 +180,9 @@ struct Stick { float x = 0, y = 0; bool connected = false; };
 Stick LeftStick();
 // Whether the last Poll() saw anything pressed, on the keyboard or a pad: a key or a button going down, not one held.
 bool Pressed();
+// What it was: the keys, the mouse's buttons among them, which Pressed leaves out; and whether anything was of a pad.
+struct Presses { std::vector<int> keys; bool pad = false; };
+const Presses& LastPresses();
 // Whether a pad was used -- a button pressed, a stick or trigger pushed past
 // its threshold -- since the previous Take(), then cleared.
 bool TakePadUse();

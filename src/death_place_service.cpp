@@ -1,13 +1,13 @@
 #include "death_place_service.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "death_place.h"
 #include "native_entities.h"
 #include "speech_strings.h"
 #include "terrain_service.h"
 
 #include <atomic>
-#include <windows.h>
 
 namespace D2RAccess::DeathPlaceService {
 
@@ -15,28 +15,28 @@ namespace {
 
 const D2RL::PluginContext* g_context = nullptr;
 DeathPlace::Memory g_memory;
-std::atomic<uint64_t> g_diedAt{0}; // when the death screen opened, 0 with no death pending
+std::atomic<bool> g_died{false}; // the death screen opened
 DeathPlace::Record g_alive;        // the last place the player was read standing
 
 }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 
-void NoteDeath() { g_diedAt = GetTickCount64(); }
+void NoteDeath() { g_died = true; }
 
 void Unregister() {
 	g_context = nullptr;
-	g_memory = {}; g_alive = {}; g_diedAt = 0;
+	g_memory = {}; g_alive = {}; g_died = false;
 }
 
 void Track(uint64_t session, uint32_t seed, int level, CollisionWorld::Position player, const std::vector<uint32_t>* corpses) {
 	g_memory.Enter(session);
-	if (const uint64_t at = g_diedAt.exchange(0); at && g_alive.seed) {
-		g_memory.Died(g_alive, at);
+	if (g_died.exchange(false) && g_alive.seed) {
+		g_memory.Died(g_alive);
 		AsyncLog::InfoF(g_context, "[death] recorded level=%d at=%.0f,%.0f", g_alive.level, g_alive.position.x, g_alive.position.y);
 	}
 	if (corpses)
-		if (const size_t gone = g_memory.Observe(*corpses, GetTickCount64()))
+		if (const size_t gone = g_memory.Observe(*corpses, BodyState::Now().body != BodyState::Body::Down))
 			AsyncLog::InfoF(g_context, "[death] %zu forgotten: its corpse is taken", gone);
 	if (seed) g_alive = {seed, level, player};
 }

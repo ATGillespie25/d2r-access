@@ -19,10 +19,9 @@ using Generated::PlaceInterior;
 using Generated::PresetPlace;
 
 inline constexpr int None = -1;
-// A held building name lapses this long after the player last stood in its piece.
-inline constexpr long long SeparateHoldMs = 15000;
-// A stairway's landings are news again this long after the player last stood by one (a tester, 2026-10-18).
-inline constexpr long long StairwayHoldMs = SeparateHoldMs;
+// The screen's edge, in subtiles (docs/speech-design.md, 2.7). Who was further than that from a building or a stairway has
+// left it, and coming back is news again (a tester, 2026-10-18).
+inline constexpr double OffScreen = 24;
 
 // The generated places of a DS1 path as the game keeps it
 // ("data\global\tiles\Act2\Town\LutW.ds1"), or null when the HD layout marks nothing.
@@ -34,8 +33,8 @@ PresetPlace NameOf(int32_t def, std::string_view ds1Path = {});
 // A named place that is one building (a cottage, the tower ruin): the next such piece is named
 // again, where a river or a bridge built from a chain of pieces is named once.
 bool Separate(PresetPlace place);
-// Whether a name last earned `idleMs` ago still holds on plain ground near its piece.
-bool HoldsName(PresetPlace place, long long idleMs);
+// Whether a name still holds on plain ground, `away` subtiles from its piece.
+bool HoldsName(PresetPlace place, double away);
 // Tiles around a piece where its name is spoken already; 0 for most places.
 int Padding(PresetPlace place);
 
@@ -107,8 +106,8 @@ std::vector<Listing> Listings(const Piece& piece);
 // No landmark in reach inside the same interior keeps the last one: the floor
 // between two landmarks is not leaving either.
 Spot Carry(const Spot& current, Spot observed);
-// The spot to compare against: a stairway left `idleMs` ago no longer holds its landmark.
-Spot HeldStairway(Spot current, long long idleMs);
+// The spot to compare against: with the player `away` subtiles from where they last stood by a landing.
+Spot HeldStairway(Spot current, double away);
 
 // What changed from `before` to `now`, in the order it is spoken.
 struct Change {

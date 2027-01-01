@@ -6,6 +6,7 @@
 
 #include <xinput.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -32,19 +33,26 @@ constexpr SHORT kThumbstickMaxMagnitude = std::numeric_limits<SHORT>::max();
 constexpr float kThumbstickDirectionDeadzoneFraction = StickPushFraction;
 constexpr SHORT kThumbstickDirectionThreshold         = static_cast<SHORT>(kThumbstickMaxMagnitude * kThumbstickDirectionDeadzoneFraction);
 
-// The keys are looked at one by one only this long after Windows last saw any input.
+// The keys are looked at one by one only if Windows saw any input since the last look, or this long ago at most.
 constexpr unsigned long RecentInputMs = 100;
 
-// Whether a key of the keyboard went down since the last call: the mouse's buttons come before Backspace, and Windows
-// gives a pad's codes of its own.
+Presses g_presses; // see LastPresses
+
+// The keys that went down since the last call, into g_presses. Whether one was of the keyboard: the mouse's buttons come
+// before Backspace, and Windows gives a pad's codes of its own.
 bool KeyPressed() {
 	static std::array<bool, 0xFF> held{};
-	if (!GameWindow::InputWithin(RecentInputMs)) return false;
+	static uint64_t looked = 0;
+	const uint64_t now = GetTickCount64();
+	const uint64_t since = now - std::exchange(looked, now);
+	if (!GameWindow::InputWithin(static_cast<unsigned long>(std::clamp<uint64_t>(since, RecentInputMs, std::numeric_limits<unsigned long>::max())))) return false;
 	bool pressed = false;
-	for (int key = VK_BACK; key < 0xFF; ++key) {
-		if (key >= VK_GAMEPAD_A && key <= VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT) continue;
+	for (int key = VK_LBUTTON; key < 0xFF; ++key) {
+		if (key == VK_CANCEL || (key >= VK_GAMEPAD_A && key <= VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT)) continue;
 		const auto look = GameWindow::LookAtKey(key); // `tapped` catches a tap between two updates
-		pressed = pressed || (!held[key] && look.tapped);
+		const bool down = !held[key] && look.tapped;
+		if (down) g_presses.keys.push_back(key);
+		pressed = pressed || (down && key >= VK_BACK);
 		held[key] = look.down;
 	}
 	return pressed;
@@ -198,6 +206,8 @@ void Poll() {
 	g_leftStick = {};
 	g_leftTrigger = {};
 	g_pressed = false;
+	g_presses.keys.clear();
+	g_presses.pad = false;
 	if (g_xInputGetState != nullptr && GameWindow::PadListens()) {
 		const uint64_t now = GetTickCount64();
 		for (DWORD padIndex = 0; padIndex < XUSER_MAX_COUNT; ++padIndex) {
@@ -216,7 +226,7 @@ void Poll() {
 			const XINPUT_GAMEPAD& pad = state.Gamepad;
 			const bool pushed = Pushed(pad);
 			if (const WORD pressed = pad.wButtons & ~edges.buttons; pressed || (pushed && !edges.pushed)) {
-				g_padUsed = g_padPlayed = g_pressed = true;
+				g_padUsed = g_padPlayed = g_pressed = g_presses.pad = true;
 				char use[160]{};
 				if (pressed) std::snprintf(use, sizeof(use), "pad %lu, buttons 0x%04X", padIndex + 1, pressed);
 				else std::snprintf(use, sizeof(use), "pad %lu, sticks %d,%d %d,%d, triggers %u %u", padIndex + 1, pad.sThumbLX,
@@ -360,6 +370,7 @@ void Poll() {
 
 Stick LeftStick() { return g_leftStick; }
 bool Pressed() { return g_pressed; }
+const Presses& LastPresses() { return g_presses; }
 bool PadPlayed() { return g_padPlayed; }
 bool TakePadUse() { return std::exchange(g_padUsed, false); }
 std::string LastPadUse() { return g_padUse; }

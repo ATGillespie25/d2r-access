@@ -122,26 +122,23 @@ private:
 // A message's sound, then its words.
 inline constexpr uint64_t ChimeMs = 600;
 
-// The question before a new character's tutorial (the user, 2026-11-02): two presses of one answer
-// within `window` give it, the first saying what the second will do; one press alone, two different ones, or
-// anything else ask it again.
+// The question before a new character's tutorial (the user, 2026-11-02): two presses of one answer give it, the first
+// saying what the second will do. The first stands until something else happens, with no limit of time: another press,
+// or the player leaving the game's window, and then the question is asked again.
 class Offer {
 public:
 	enum class Press : uint8_t { Yes, No, Never, Other };
 	// Once more: the first press of an answer, which Pending names.
 	enum class Reply : uint8_t { None, Yes, No, Never, Again, OnceMore };
-	// Policy: two presses 830 ms apart were too far apart at the system's double-click time (2026-12-27), and what the
-	// second will do has to be heard before it. As long as Shift+O's second press gets.
-	static constexpr uint64_t WindowMs = 3000;
-	void Start(uint64_t window) { m_window = window; m_first.reset(); }
-	Reply Feed(Press press, uint64_t now);
-	// Again once a first press has waited out the window alone.
-	Reply Tick(uint64_t now);
+	void Start() { *this = {}; }
+	Reply Feed(Press press);
+	// Every update: Again once the player is back, if a first press stood as they left.
+	Reply Look(bool inFront);
 	std::optional<Press> Pending() const { return m_first; }
 
 private:
-	uint64_t m_window = 0, m_at = 0;
 	std::optional<Press> m_first;
+	bool m_left = false;
 };
 
 // What "next message" does while the tutorial runs, so that no lesson can hold the player. On the

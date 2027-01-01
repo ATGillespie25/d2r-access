@@ -109,15 +109,14 @@ following the scanner on 2026-11-04 ([beacon](history/beacon.md)), and is free s
 | | |
 |---|---|
 | Poll | 250 ms; walking into a room is slow |
-| Settle / dwell | 1000 / 400 ms, ported from grimdark `core::rooms::Hysteresis` |
+| Threshold | 5 subtiles (`ThresholdReach`, a guess), or the character standing |
 | Repeat | never for the same room; forgotten on level or game change |
 | Silent | menus and dialogue (`PlayScreen::Inspect`), outside maze levels, and on **Ctrl+M**; the automatic line also waits while the UI reader is speaking (`uiOwnsSpeech`), the asked-for review does not |
 
-`Rooms::Hysteresis` inverts what a settle normally means, which is what makes it
-feel right: the dwell applies **only inside the first second after a change**.
-The first room, and any room entered after a settled second in the previous one,
-is spoken at once; only a flip back and forth on a threshold has to hold for
-400 ms, and straddling a border never announces anything. Off-grid keeps the
+`Rooms::Hysteresis` goes by where the player is, and by no clock: a room is spoken
+at once, except within `ThresholdReach` of the spot where the last change was. There, walking to
+and fro on a threshold, it is spoken only once the character has come to stand in it.
+Off-grid keeps the
 current room — not knowing where you are is not leaving.
 
 `[room] entered` in the log records the rectangle, the opening count and the

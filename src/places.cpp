@@ -152,7 +152,7 @@ bool Separate(PresetPlace place) {
 		|| place == PresetPlace::CottageWithPorch || place == PresetPlace::Tower;
 }
 
-bool HoldsName(PresetPlace place, long long idleMs) { return !Separate(place) || idleMs < SeparateHoldMs; }
+bool HoldsName(PresetPlace place, double away) { return !Separate(place) || away <= OffScreen; }
 
 int Padding(PresetPlace place) {
 	for (const auto& pad : Generated::PresetPads)
@@ -205,8 +205,8 @@ Spot Carry(const Spot& current, Spot observed) {
 	return observed;
 }
 
-Spot HeldStairway(Spot current, long long idleMs) {
-	if (Stairway(current.feature) && idleMs >= StairwayHoldMs) current.feature = PlaceFeature::Count;
+Spot HeldStairway(Spot current, double away) {
+	if (Stairway(current.feature) && away > OffScreen) current.feature = PlaceFeature::Count;
 	return current;
 }
 

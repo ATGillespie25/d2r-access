@@ -252,12 +252,14 @@ bool Walk::Reroute(const Scene& scene, uint64_t now, bool spares) {
 		again ? "planning again" : added ? "given up" : spares ? "somebody there, or nothing new to plan round" : "nothing new to plan round");
 	if (!again) return false;
 	walker_.Start();
+	rerouted_ = true;
 	return true;
 }
 
 void Walk::Stop() noexcept {
 	walker_.Stop();
 	retries_ = {};
+	rerouted_ = false;
 	goal_.reset();
 }
 

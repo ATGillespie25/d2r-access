@@ -59,6 +59,7 @@ struct Item {
 	SourceKind source = SourceKind::Item;
 	std::optional<int> gold; // a pile of gold, and its amount: 0 when that could not be read
 	bool common = false; // a health or mana potion: heard after the rest of the loot (PotionsLast)
+	bool falling = false; // dropped and not landed yet: the game's own mode (GroundItemLayout::Dropping)
 	bool silver = false; // a white item the game draws gray (GroundItemText::IsSilver): kept by every loot filter level but Off
 };
 // The audible loot filter (a tester, 2026-10-14): with it on, only some drop loops
@@ -79,7 +80,8 @@ void SetEquipment(EquipmentLoops level);
 bool Loops(const Item& item);
 }
 // Landmarks, containers, quest objects, shut doors, shrines and wells only loop; proximity speech is for items.
-struct Snapshot { uint64_t session = 0; Point player; std::vector<Item> items, landmarks, containers, questObjects, doors, shrines, doorways, pads; };
+// `falling`: items on their way to the ground, which are no items of it yet and make no sound.
+struct Snapshot { uint64_t session = 0; Point player; std::vector<Item> items, landmarks, containers, questObjects, doors, shrines, doorways, pads, falling; };
 struct Voice {
 	uint32_t id = 0; Sound sound{}; float right = 0, front = 0, gain = 0, pitch = 1;
 	SourceKind source = SourceKind::Item;

@@ -1,6 +1,7 @@
 #include "place_service.h"
 #include "input_actions.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "descriptions.h"
 #include "entity_model.h"
 #include "game_session.h"
@@ -63,12 +64,14 @@ std::atomic<bool> g_enabled{false}; // off unless asked for; the area's own name
 bool g_supported = false;
 Rooms::BasicHysteresis<Places::Spot> g_spots;
 unsigned g_changes = 0; // of the spot: what was noted of the one before is over
-uint64_t g_landingAt = 0; // when the player last stood by a cliff stairway's landing
+CollisionWorld::Position g_landing; // where the player last stood by a cliff stairway's landing
 uint64_t g_nextPoll = 0;
 std::string g_lastPiece; // the last piece line logged, so it is written on change only
 // The last named piece walked into. A river or a row of cottages is several
 // pieces with plain ground between them; near the last one, the name holds.
-struct Named { PresetPlace preset = PresetPlace::None; int level = 0, minX = 0, minY = 0, maxX = 0, maxY = 0; uint64_t map = 0, seenAt = 0; };
+struct Named { PresetPlace preset = PresetPlace::None; int level = 0, minX = 0, minY = 0, maxX = 0, maxY = 0; uint64_t map = 0;
+	double Away(int x, int y) const { return std::hypot(std::max({minX - x, x - maxX, 0}), std::max({minY - y, y - maxY, 0})); }
+};
 Named g_named;
 // A named piece worth spoken from further out (Places::Padding), read off the loaded rooms now and then.
 struct Padded { Named piece; uint64_t key = 0; };
@@ -123,25 +126,25 @@ void RefreshPadded(int level, uint64_t now) {
 		const uint64_t key = Places::MapKey(map.def, map.tileX, map.tileY);
 		if (std::any_of(g_padded.begin(), g_padded.end(), [key](const Padded& p) { return p.key == key; })) continue;
 		g_padded.push_back({{preset, level, map.tileX * s, map.tileY * s, (map.tileX + map.tileWidth) * s,
-			(map.tileY + map.tileHeight) * s, key, now}, key});
+			(map.tileY + map.tileHeight) * s, key}, key});
 	}
 }
 
 // Keeps the name of the last named piece while the player stays within one piece's size of it,
-// so walking along a river made of several pieces names it once; a building's name lapses with time.
+// so walking along a river made of several pieces names it once; a building's name lapses off the screen.
 // A piece worth a wider berth (Places::Padding) is named from there.
 void Remember(int level, Reading& out, int x, int y) {
 	const uint64_t now = GetTickCount64();
 	const int s = LevelExitLayout::SubtilesPerTile;
 	if (out.spot.preset != PresetPlace::None) {
 		g_named = {out.spot.preset, level, out.map.tileX * s, out.map.tileY * s,
-			(out.map.tileX + out.map.tileWidth) * s, (out.map.tileY + out.map.tileHeight) * s, out.spot.map, now};
+			(out.map.tileX + out.map.tileWidth) * s, (out.map.tileY + out.map.tileHeight) * s, out.spot.map};
 		out.spot.namedMap = out.spot.map;
 		return;
 	}
 	if (g_named.preset != PresetPlace::None && g_named.level == level) {
 		const int marginX = g_named.maxX - g_named.minX, marginY = g_named.maxY - g_named.minY;
-		if (Places::HoldsName(g_named.preset, static_cast<long long>(now - g_named.seenAt))
+		if (Places::HoldsName(g_named.preset, g_named.Away(x, y))
 			&& x >= g_named.minX - marginX && x < g_named.maxX + marginX && y >= g_named.minY - marginY && y < g_named.maxY + marginY) {
 			out.spot.preset = g_named.preset;
 			out.spot.namedMap = g_named.map;
@@ -154,7 +157,6 @@ void Remember(int level, Reading& out, int x, int y) {
 		const int pad = Places::Padding(padded.piece.preset) * s;
 		if (x < padded.piece.minX - pad || x >= padded.piece.maxX + pad || y < padded.piece.minY - pad || y >= padded.piece.maxY + pad) continue;
 		g_named = padded.piece;
-		g_named.seenAt = now;
 		out.spot.preset = padded.piece.preset;
 		out.spot.namedMap = padded.key;
 		return;
@@ -384,10 +386,11 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	LogPiece(context, state, reading);
 	std::lock_guard lock(g_mutex);
-	if (Places::Stairway(reading.spot.feature)) g_landingAt = now;
-	const Places::Spot before = Places::HeldStairway(g_spots.current, static_cast<long long>(now - g_landingAt));
+	const auto& player = reading.world.player;
+	if (Places::Stairway(reading.spot.feature)) g_landing = player;
+	const Places::Spot before = Places::HeldStairway(g_spots.current, std::hypot(player.x - g_landing.x, player.y - g_landing.y));
 	reading.spot = Places::Carry(before, reading.spot);
-	if (!g_spots.Observe(reading.spot, static_cast<long long>(now))) return;
+	if (!g_spots.Observe(reading.spot, player, BodyState::Now().body == BodyState::Body::Standing)) return;
 	++g_changes;
 	Announce(context, state, reading, Places::Compare(before, reading.spot), false);
 }

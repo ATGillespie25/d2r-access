@@ -215,6 +215,7 @@ add_library(d2r-access SHARED
 	src/explored_store_worker.cpp
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
+	src/forget_question.cpp
 	src/terrain_service.cpp
 	src/exploration_store_service.cpp
 	src/place_discovery.cpp
@@ -895,7 +896,7 @@ if(BUILD_TESTING)
 	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/game_session.cpp src/quest_service.cpp src/game_window.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(quest-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	# One test per scene, so their real waits overlap. The names match Scenes[] in the source.
-	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)
+	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-repeats leaving)
 		add_test(NAME quest-service-${scene} COMMAND quest-service-tests ${scene})
 	endforeach()
 	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/game_window.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -910,6 +911,7 @@ if(BUILD_TESTING)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
 	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/route_finder.cpp src/collision_world.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
+	d2r_test(forget-question-tests tests/forget_question_tests.cpp src/forget_question.cpp)
 	d2r_test(look-due-tests tests/look_due_tests.cpp src/look_due.cpp)
 	add_test(NAME look-due COMMAND look-due-tests)
 	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/collision_world.cpp src/async_log.cpp)

@@ -93,10 +93,13 @@ void StuckAtOneSpot() {
 	walk.Start(WalkOrders::By::Walk);
 	uint64_t now = 0;
 	Check(Pass(walk, scene, target, Body::Standing, 1000, 9000, now) == Progress::Blocked && now <= 3400, "stuck, as is known within about two seconds");
+	Check(!walk.TakeRerouted(), "a walk that is only blocked asks for no look");
 	Check(walk.Reroute(scene, now), "another way is tried");
+	Check(walk.TakeRerouted() && !walk.TakeRerouted(), "and its first step asks for one, once");
 	const uint64_t second = now + LookMs;
 	Check(Pass(walk, beside, target, Body::Standing, second, second + 9000, now) == Progress::Blocked && now - second <= 2400, "stuck there again as soon");
 	Check(!walk.Reroute(beside, now) && refusals.size() == 2, "it is given up, and what the ground refused is kept for the next press");
+	Check(!walk.TakeRerouted(), "a walk given up asks for none");
 	walk.Stop();
 	walk.Start(WalkOrders::By::Walk);
 	for (const auto& at : {scene, farther, scene}) {

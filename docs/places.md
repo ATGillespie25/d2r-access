@@ -163,8 +163,8 @@ crates, and Cottage 1's porch building had no name of its own. Causes and fixes:
 - **Held names.** A named piece's name holds on the plain ground around it (`Remember`), which is
   right for a river but silenced every cottage after the first in a row. `Places::Separate` kinds
   (cottage, stable, cottage on fire, cottage with porch, tower ruin) now carry the map they were earned
-  in (`Spot::namedMap`): the next such piece is named again, and the held name lapses after
-  `SeparateHoldMs` so coming back to a building speaks it again. Rivers and bridges keep one name.
+  in (`Spot::namedMap`): the next such piece is named again, and the held name lapses once the
+  player is off its screen (`OffScreen`, 24 subtiles), so coming back to a building speaks it again. Until 2026-12-31 it lapsed after 15 s. Rivers and bridges keep one name.
 - **Stable.** `Cott6`/`Cott6A` carry the cottage's `visbox_cottage`, which said "cottage" on stepping in.
   `INTERIOR_SKIPPED_FILES` drops that volume, so a stable is only a stable.
 - **Cottage with porch.** By file like the stable: `PresetPlace::CottageWithPorch` (corrected
@@ -179,7 +179,7 @@ crates, and Cottage 1's porch building had no name of its own. Causes and fixes:
   rect, so "downward stairs" never came and the way down said "upward stairs" at the bottom. Each landing is
   now every node within `STAIRS_LANDING_SLACK` (one subtile of height) of the lowest top or the
   highest base, the full width (Dry Hills' left stairs: bottom 30,43-39,55, top 20,45-25,56). A
-  stairway left `StairwayHoldMs` ago no longer holds (`Places::HeldStairway`): coming back to the top
+  stairway further off than `OffScreen` no longer holds (`Places::HeldStairway`): coming back to the top
   says "downward stairs" again, while walking straight from one landing to the other stays quiet.
 
 ## The porch cottage's file, the sewer grate (2026-10-19)

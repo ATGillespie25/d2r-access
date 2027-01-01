@@ -2,6 +2,7 @@
 
 #include "collision_world.h"
 
+#include <cmath>
 #include <vector>
 
 // The native room the player stands in, and the ways out of it. A maze level
@@ -52,44 +53,27 @@ struct RoomKey {
 	bool operator==(const RoomKey& other) const = default;
 };
 
-// Gate on room changes, ported from grimdark `core::rooms::Hysteresis`. Note
-// the inversion that makes it feel right: the dwell applies only inside the
-// first `settleMs` after a change, so the first room and any room entered
-// after a settled second are spoken at once, and only a flip on a threshold
-// has to hold. Both values are hand-tuned there; check them by listening.
+// Gate on room changes, after grimdark's `core::rooms::Hysteresis`, which goes by time. A change is said at once, except
+// beside the spot where the last one was: who walks along a threshold crosses it again and again. There it counts only once
+// the character has come to stand on the other side.
+// A tile, in subtiles. GUESS: check it by listening.
+inline constexpr double ThresholdReach = 5;
 template <typename Key>
 struct BasicHysteresis {
-	int settleMs = 1000, dwellMs = 400;
-	Key current{}, candidate{};
-	long long entered = -1, candidateSince = -1;
+	Key current{};
+	Position changed{}; // where the player stood when it became the current one
 	// True when `observed` becomes the current key and is to be announced.
-	bool Observe(const Key& observed, long long nowMs) {
-		const auto dropCandidate = [&] { candidate = {}; candidateSince = -1; };
+	bool Observe(const Key& observed, Position player, bool standing) {
 		// Off-grid keeps the current room: not knowing is not leaving.
-		if (observed == current || !observed.valid) { dropCandidate(); return false; }
-		if (const bool settled = !current.valid || nowMs - entered >= settleMs; !settled) {
-			if (!(observed == candidate)) { candidate = observed; candidateSince = nowMs; }
-			if (nowMs - candidateSince < dwellMs) return false;
-		}
+		if (observed == current || !observed.valid) return false;
+		if (current.valid && !standing && std::hypot(player.x - changed.x, player.y - changed.y) < ThresholdReach) return false;
 		current = observed;
-		dropCandidate();
-		entered = nowMs;
+		changed = player;
 		return true;
 	}
-	void Forget() {
-		current = candidate = {};
-		entered = candidateSince = -1;
-	}
+	void Forget() { *this = {}; }
 };
-
-struct Hysteresis {
-	int settleMs = 1000, dwellMs = 400;
-	RoomKey current{}, candidate{};
-	long long entered = -1, candidateSince = -1;
-	// True when `observed` becomes the current room and is to be announced.
-	bool Observe(RoomKey observed, long long nowMs);
-	void Forget();
-};
+using Hysteresis = BasicHysteresis<RoomKey>;
 
 // The streamed room covering `position` and every passable gap on its border.
 // False when no resident room covers the point.

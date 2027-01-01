@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -34,26 +35,24 @@ struct Record {
 // place is tied to the id that appeared with the death, and goes when that id does.
 class Memory {
 public:
-	// The corpse is made as the death animation ends, before the death screen or just after it.
-	static constexpr uint64_t ClaimMs = 5000;
 	// Another game: every corpse was moved to town, so none lies where the player fell.
 	void Enter(uint64_t session);
-	// `at` is the time of the death screen.
-	void Died(const Record& record, uint64_t at);
-	// The ids of the player's corpses, read now. The number of places forgotten.
-	size_t Observe(const std::vector<uint32_t>& corpses, uint64_t now);
+	// The death screen came. Its corpse is the first new one from now on, or one that came while the player lay dead
+	// before it. A death with nothing worn leaves none, and waits for it until the next death.
+	void Died(const Record& record);
+	// The ids of the player's corpses, read now, and whether the player lives. The number of places forgotten.
+	size_t Observe(const std::vector<uint32_t>& corpses, bool alive);
 	// The latest on this map, once its corpse is known.
 	const Record* Find(uint32_t seed) const;
 private:
 	struct Place { Record record; uint32_t corpse = 0; };
-	struct Death { Record record; uint64_t at = 0, readable = 0; };
 	void Claim();
 	uint64_t m_session = 0;
-	bool m_read = false;                   // m_listed is a real reading, not the empty start
-	std::vector<uint32_t> m_listed;        // at the last reading
-	std::map<uint32_t, uint64_t> m_fresh;  // corpses no death has claimed yet, by when they appeared
-	std::optional<Death> m_death;          // waiting for its corpse
-	std::vector<Place> m_places;           // latest first
+	bool m_read = false;           // m_known is of a real reading, not the empty start
+	std::set<uint32_t> m_known;    // every corpse listed so far in this game
+	std::vector<uint32_t> m_fresh; // new ones that no death has claimed yet
+	std::optional<Record> m_death; // waiting for its corpse
+	std::vector<Place> m_places;   // latest first
 };
 
 // Each level's known ways out: exits with their destination level, and waypoints.

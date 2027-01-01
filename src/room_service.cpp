@@ -2,6 +2,7 @@
 #include "input_actions.h"
 #include "service_keys.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "entity_model.h"
 #include "game_session.h"
 #include "generated/level_flags.h"
@@ -226,7 +227,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const bool inRoom = Rooms::Describe(world, world.player, room);
 	std::lock_guard lock(g_mutex);
 	if (!g_rooms.Observe(inRoom ? Rooms::RoomKey{room.x, room.y, true} : Rooms::RoomKey{},
-		static_cast<long long>(now))) return;
+		world.player, BodyState::Now().body == BodyState::Body::Standing)) return;
 	TagOpenings(world, state.level, room);
 	Announce(state, world, room, "entered");
 }

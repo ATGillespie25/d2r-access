@@ -378,7 +378,7 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 35. A skill put in a hand from the list says the skill, then the hand in the game's words: "Attack, Right Mouse-Button Skill".
 36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
     cursor has gone on, that waits its turn instead of cutting in.
-37. The first of two presses at the tutorial's question says what the second does, "Not now? Press again", and has three seconds.
+37. The first of two presses at the tutorial's question says what the second does, "Not now? Press again". It stands until another key (88).
 38. A hand that can't be given back its skill after a skill key says what it holds now, "Right skill, Fire Bolt", as news; a lost aura is still "Off, Prayer".
 39. A skill key that takes the place of one not cast yet says its own skill's name, "Ice Bolt", cutting in. Naming the dropped one, "Stopped, Fire Bolt", would be longer
     and about what no longer matters.
@@ -479,6 +479,14 @@ Chosen 2026-12-31 by an assistant, for the death screen ([why](devlog/2026-12-31
 
 87. The death's words come in two parts: that you died at once, "Press ESC to continue." and "Continue" only as the game takes the key. The alternatives
     were one line that asks too early, as before, and keeping the player's Escape for them till the game takes it.
+
+Chosen 2026-12-31 by an assistant, under the owner's rule on time ([why](devlog/2026-12-31-questions-and-news.md)). Unratified.
+
+88. A question that wants a second press stands until something else happens, with no limit of time. Shift+O's ends silently on any other key, another area, a window
+    opening or closing, or death, and the next press asks again. The tutorial's is asked again at once, as before.
+89. Loot is what the game shows falling, and a pile is said as the last of it lands. What only came into sight lying there is no news, however long after arriving.
+90. A building or a cliff stairway is named again once the player was off its screen, and a room or place whose threshold is walked along is named when the
+    character stands in it or is a tile further in. Before, both went by seconds.
 
 ## 10. Phrase book
 
@@ -592,7 +600,7 @@ for anything but the target, buffs renewing.
 - Spoken as they land on screen: quest items, runes, sets, uniques, rares. "Unique, Ring, right." Setting: also
   magic, or without rares. Friends can take loot, so this can't wait for a jump.
 - Several at once: the best, then a count. "Unique, Ring, right. 3 more."
-- Everything else is a sound. What the player drops, or what was already there, isn't a drop.
+- Everything else is a sound. What the player drops, or what was already there and wasn't seen to fall, isn't a drop (89).
 
 ### 10.6 Friends
 

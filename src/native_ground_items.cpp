@@ -81,7 +81,7 @@ std::string SuperiorName(uint16_t nameId) {
 	return GroundItemText::BaseName(UiText::Clean(MonsterPlate::Compose(format, parts)));
 }
 bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems::Point player, GroundItems::Item& item,
-	bool anyDistance = false, bool falling = false) {
+	bool anyDistance = false, bool falling = false) { // `falling`: one that has not landed yet too
 	uint32_t type = 0, mode = 0, classId = 0;
 	uintptr_t path = 0, itemRoom = 0, data = 0;
 	int x = 0, y = 0;
@@ -89,6 +89,7 @@ bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems:
 		|| (mode != OnGround && !(falling && mode == Dropping)) || !Peek(unit + UnitPath, path) || !path
 		|| !Peek(path, itemRoom) || itemRoom != room || !Peek(path + StaticX, x) || !Peek(path + StaticY, y)
 		|| x < 0 || y < 0 || x > UINT16_MAX || y > UINT16_MAX) return false;
+	item.falling = mode == Dropping;
 	item.position = {static_cast<double>(x), static_cast<double>(y)};
 	const double distance = std::hypot(item.position.x - player.x, item.position.y - player.y);
 	if (!anyDistance && distance > GroundItems::QuestAudibleRadius) return false;
@@ -268,7 +269,8 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 		while (unit) {
 			if (visited.size() >= MaxUnits || !visited.insert(unit).second) return false;
 			GroundItems::Item item;
-			if (ReadItem(unit, candidateRoom, tables, next.player, item, false, falling)) next.items.push_back(std::move(item));
+			if (ReadItem(unit, candidateRoom, tables, next.player, item, false, true))
+				(item.falling && !falling ? next.falling : next.items).push_back(std::move(item));
 			if (!Peek(unit + UnitNext, unit)) return false;
 		}
 	}

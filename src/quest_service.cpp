@@ -7,6 +7,7 @@
 #include "localization.h"
 #include "layout_check.h"
 #include "native_memory.h"
+#include "native_quest_flags.h"
 #include "native_eclipse.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -219,8 +220,18 @@ void Note(const char* command) {
 	g_nextWatch = now + QuestProgress::SettleMs;
 }
 
-void WatchEclipse(const D2RL::PluginContext* context, int level) {
-	if (const auto sky = NativeEclipse::Read(); sky && g_eclipse.Update(GetTickCount64(), sky->act, sky->dark) && InActTwo(level)) {
+// The quest's record row and the bit set as its darkness falls, both from the game's code: docs/quests.md.
+constexpr int TaintedSunRow = 11;
+constexpr uint16_t TaintedSunBegunBit = 1u << 2;
+
+void WatchEclipse(const D2RL::PluginContext* context, uint64_t session, int level) {
+	const auto sky = NativeEclipse::Read();
+	if (!sky) return;
+	const bool loading = PlayScreen::Loading();
+	const bool begun = (NativeQuestFlags::Read(TaintedSunRow).value_or(0) & TaintedSunBegunBit) != 0;
+	const auto change = g_eclipse.Update(session, sky->act, sky->dark, loading, begun);
+	if (change == EclipseWatch::Watch::Change::Repeated) AsyncLog::InfoF(context, "[quest] the land was dark before, level %d, loading=%u begun=%u: not said", level, loading ? 1u : 0u, begun ? 1u : 0u);
+	if (change == EclipseWatch::Watch::Change::Fell && InActTwo(level)) {
 		AsyncLog::InfoF(context, "[quest] the eclipse fell at level %d", level);
 		// It can wait out a fight, and the sun be back by then.
 		News::Note({.kind = News::Kind::Quest, .words = [] {
@@ -252,7 +263,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (!game.ready || !g_enabled) return;
 	if (g_language != Strings::Selected()) Reset(); // Never announce a locale change as progress.
 	const bool canSpeak = !uiOwnsSpeech && PlayScreen::InPlay();
-	WatchEclipse(context, game.level);
+	WatchEclipse(context, game.session, game.level);
 	const uint64_t now = GetTickCount64();
 	if (now >= g_nextWatch) {
 		g_nextWatch = now + WatchMs;
