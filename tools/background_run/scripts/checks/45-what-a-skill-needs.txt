@@ -12,7 +12,11 @@ do skill-four-in-place
   interrupts Equipped: unique, The Eye of Etlich
   allow <any>
 press escape
+# It opens on the highest skill, though that stands under another tab than the one the game shows.
 press t
+  says <any>Combat Skills. Sacrifice, 3
+  allow <any>
+repeat 2 do keyboard-read-previous
   says <any>Prayer, 2, <any>
   allow <any>
 repeat 6 press down

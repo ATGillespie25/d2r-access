@@ -1,4 +1,5 @@
 # F on a shut door four cells wide opens it from one side and shuts it again, and does the same from the other side.
+# A monster may have opened it before the area was cleared, so it may begin open: then it is shut first.
 start play
 character claudetest
 allow <any>
@@ -9,7 +10,7 @@ given place 33 20078,4928
 given clear
 
 do jump-object-nearest
-  says Closed Door, <direction>, <n>
+  says <any> Door, <direction>, <n>
 do act
   log at=20078,4920 size=4x1
   log reach=1 barred=0
@@ -22,7 +23,7 @@ do act
 make place 33 20078,4912
   answer place
 do jump-object-nearest
-  says Closed Door, <direction>, <n>
+  says <any> Door, <direction>, <n>
 do act
   log at=20078,4920 size=4x1
   log reach=1 barred=0

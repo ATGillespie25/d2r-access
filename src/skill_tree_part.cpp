@@ -5,6 +5,7 @@
 #include "localization.h"
 #include "native_skill_bar.h"
 #include "native_skill_icons.h"
+#include "native_skill_text.h"
 #include "native_status.h"
 #include "native_tooltips.h"
 #include "native_ui.h"
@@ -29,6 +30,12 @@ int g_noBlock = -1; // the skill whose tooltip was last logged as saying nothing
 
 bool Disabled(uintptr_t widget) { return NativeUi::Enabled(widget) == false || NativeUi::ButtonDisabled(widget) == true; }
 
+// As the tree first opens, a button under another tab has no number drawn on it yet, and would count as level 0.
+int LevelOf(int skill, uintptr_t button) {
+	const auto level = NativeSkillText::LevelOf(skill);
+	return level ? level->total : NativeSkillIcons::Level(button);
+}
+
 // The skills under a tab, open or not: its buttons are there either way.
 void ReadTab(MenuView::Control& control, uintptr_t tab) {
 	for (const uintptr_t container : NativeUi::Children(tab))
@@ -38,7 +45,7 @@ void ReadTab(MenuView::Control& control, uintptr_t tab) {
 			const auto skill = NativeSkillIcons::Skill(button);
 			if (!skill) continue;
 			const auto place = ProgressionText::ParseSkillButton(NativeWidgets::ReadName(button));
-			control.skills.push_back({*skill, place.cell.y, place.cell.x, NativeSkillIcons::Level(button), Disabled(button)});
+			control.skills.push_back({*skill, place.cell.y, place.cell.x, LevelOf(*skill, button), Disabled(button)});
 		}
 }
 

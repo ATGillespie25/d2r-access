@@ -7,61 +7,61 @@ given skill-points 3
 allow Next Level. <any>
 
 press t
-  says <any>Prayer, 1<any>
+  says <any>Sacrifice, 2
   allow <any>
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 press down
   allow <any>
 press up
   allow <any>
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 do jump-loot-next
   allow <any>
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 do survey-repeat
   allow <any>
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 do skill-four-in-place
   interrupts unavailable
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 do keyboard-click-control
   interrupts unavailable
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 do skill-five
   interrupts unavailable
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 press escape
 press t
   allow <any>
 press enter
-  says Level 2? Press again
+  says Level 3? Press again
 press t
 press t
   allow <any>
 until skill-points=3
 hold enter
 quiet
-  says Level 2? Press again
+  says Level 3? Press again
 release enter
 until skill-points=3
 hold skill-four
 quiet
-  says Prayer, level 2. 2 Skill Choices Remaining
+  says Sacrifice, level 3. 2 Skill Choices Remaining
   allow <any>
 release skill-four
 until skill-points=2
 hold skill-four
 quiet
-  says Level 3? Press again
+  says Level 4? Press again
 release skill-four
 until skill-points=2
 press enter
-  says Prayer, level 3. 1 Skill <Choice|Choices> Remaining
+  says Sacrifice, level 4. 1 Skill <Choice|Choices> Remaining
 until skill-points=1

@@ -31,7 +31,8 @@ Progress::Levels g_levels;
 Progress::Spending g_spending;
 // The skill spent on, by its button's name: a widget is found anew each time.
 std::string g_button, g_name;
-int g_lastSpent = -1; // the skill that last took a point, in this game
+int g_lastSpent = -1; // the skill that last took a point, in the game `g_spentIn`
+uint64_t g_spentIn = 0;
 uint64_t g_levelRead = 0;
 std::atomic<bool> g_levelNews{true};
 
@@ -96,7 +97,10 @@ void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {
 	if (text.empty()) text = Strings::Current().unavailable;
 	AsyncLog::InfoF(context, "[progress] skill point %s: skill %d shows %d, %d left -> \"%s\"", spent ? "spent" : "not spent", *skill, level,
 		points->skills, text.c_str());
-	if (spent) g_lastSpent = *skill;
+	if (spent) {
+		g_lastSpent = *skill;
+		g_spentIn = GameSession::Now().session;
+	}
 	g_spending.Clear();
 	ScreenReader::Speak(text, true);
 	PlaceSpeech::Shared().SpokenFor(PlaceSpeech::Here()); // the skill's description changes with it, and would cut it off
@@ -125,7 +129,8 @@ void Sent(uint64_t now) {
 	g_spending.Sent(*skill, points->skills, now);
 }
 
-int LastSpent() { return g_lastSpent; }
+// The next game may be another character's.
+int LastSpent() { return GameSession::Now().session == g_spentIn ? g_lastSpent : -1; }
 bool LevelNews() { return g_levelNews.load(); }
 void SetLevelNews(bool enabled) { g_levelNews.store(enabled); }
 

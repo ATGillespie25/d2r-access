@@ -184,7 +184,7 @@ nothing, and the next press of the same thing goes through. There is one questio
   from it at its poll of the pad (`pad_ask_gate.h`, `pad_filter.cpp`), and the second reaches it. It is decided on the
   press's first poll, so a held A spends nothing. Anything else of the pad ends the question. Where the pad can't be
   filtered, nothing is asked. Unit tested only: test mode has no pad.
-- With points to spend the tree opens on a skill that can take one: the one that took the last, else the highest.
+- With points to spend the tree opens on a skill that can take one: the one that took the last in this game, else the highest, under whichever tab it stands.
 
 ## The gold dialog
 

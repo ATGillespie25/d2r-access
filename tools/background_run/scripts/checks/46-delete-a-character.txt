@@ -29,7 +29,8 @@ press delete
   says Deleting claudesecond. Level <n> Paladin. Hold A on Yes until the count ends
   allow <any>
 hold enter
-quiet
+# The count speaks once a second, which is as long as quiet waits.
+until focus=ListItem0
   interrupts 5
   interrupts 4
   interrupts 3
