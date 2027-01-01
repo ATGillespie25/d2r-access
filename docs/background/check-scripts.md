@@ -77,7 +77,7 @@ rest go on in a new one. So does a script that can't get to its start in a loade
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
 game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
 
-The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, and those in `scripts/checks` play items of [the live checks](../live-checks.md). Each
+The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, and those in `scripts/checks` play one thing each. What to write next is in the [checks to write](checks-to-write.md). Each
 run tells the time each script took, on the error output.
 
 The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.

@@ -29,7 +29,7 @@ struct Played final : Game {
 	Play::Requests requests;
 	uint64_t ms = 1000, delay = 100, step = Step;
 	// The client's own hand changes at once and no answer changes it again. The other way, it changes with the answer.
-	// Which of the two D2R does is still to be seen (docs/live-checks/fighting.md).
+	// Which of the two D2R does is still to be seen (docs/skill-hotkeys.md).
 	bool local = false;
 	std::array<int, 16> slots{};
 	std::array<Hand, 16> goes{};

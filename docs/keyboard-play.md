@@ -2,8 +2,8 @@
 
 How playing from the keyboard alone, with no controller, works. Every key is in [keyboard keys](keyboard-keys.md); how
 the character is made to act is in [keyboard actions](keyboard-actions.md); skills are in [skill keys](skill-hotkeys.md).
-The live tests, reports and dated changes behind this page are [in history](history/keyboard-play.md), and what still
-needs a listener is in [live checks](live-checks.md).
+The live tests, reports and dated changes behind this page are [in history](history/keyboard-play.md), and what
+only the player can settle is in [live checks](live-checks.md).
 
 **MEASURED** means the running game or its log showed it. **READ** means the code or the game's data says so.
 **INFERRED** means reasoned and not checked. Addresses are D2R 3.3.93787 unless said.

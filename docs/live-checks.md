@@ -1,40 +1,35 @@
-# Live checks waiting for a listener
+# Live checks
 
-What is built and still has to be heard. Each check says what to do and what should be heard. Delete one once it has been heard in the game, and turn a
-failure into a [bug](live-bugs.md).
+What is likely to need more work and can't be settled without you. That nobody has heard something is no reason for it to be here, and what a script can prove is a [job for assistants](background/checks-to-write.md).
 
-Most of this has only automated tests behind it. What a [check script](background/check-scripts.md) has proved, the words and their order, is left out; how
-they sound, how long they take, NVDA, another player and the controller are still yours.
+The costliest and likeliest faults come first. Just play, with a character you can spare, and say what was off. An item goes once it has been tried; a failure becomes a [bug](live-bugs.md).
 
-Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks. When something is wrong, keep
-`<game>\d2rloader\logs\d2r-access.log` before you start the game again.
+When something is wrong, keep `<game>\d2rloader\logs\d2r-access.log` before you start the game again.
 
-## If you have one evening
+## Alone
 
-These ten come first, for a fault in one of them costs the most. Use a throwaway character.
+1. **Ctrl+A and Shift+A in the bag,** at the stash and in a shop: tap each twice quickly, then hold it. Wrong: an item goes that wasn't the last one named, a held key acts twice, or a press gets no word.
+2. **Backing away with S,** in the open, in a passage, and with Teleport if you have it. Its numbers are guesses. Wrong: it runs you into monsters, turns to and fro, or talks too much.
+3. **Spending a skill point:** Enter, hush NVDA with Ctrl, Enter again. Wrong: the first press spends it, or the second only asks again.
+4. **Deleting a character** made for it: on Yes, tap Enter, then let go early, then hold it to the end. Wrong: anything but the full hold deletes.
+5. **F in a crowd,** or at an enemy behind something. Wrong: you go to and fro in silence, hear "Out of reach" where there was a way, or F mashed after a kill walks you off to loot.
+6. **Skill keys in a fight:** tapped, held, two as a quick pair, and another while you still walk up. Wrong: a cast missing or too many, "Refused" while you have mana, or a Paladin's aura back too late.
+7. **What a fight says.** Wrong: life at 25 and 10 cuts in too often, news waits too long or floods you, NVDA swallows a line, or "Dead" and "Killed" leave you unsure who died.
+8. **Pace.** You called play sluggish, and most of our waits are gone since. Wrong: a key that still answers late or never, or a character that walks on with every key up.
+9. **The sounds, with one ear:** enemies, loot, the heartbeat at low life. Wrong: two you can't tell apart. That left and right are lost is known.
+10. **Dying,** once with a skill key held. Wrong: the gap before "Press ESC to continue." feels like a fault, or Escape needs a second press.
+11. **The multiplayer window,** before a friend waits. Host with a password used nowhere else, typed fast. Wrong: its count is off, "Typing stopped", or some of it is in the game's name or the log. Then Direct Join where nobody hosts. Wrong: silence.
+12. **Exploring a whole level with H and F.** Wrong: it sends you back and forth, or to ground nobody can reach.
+13. **Townsfolk with their voices on.** Wrong: NVDA talks over them, or you hear neither. Some lines may have no recording: note who and which topic.
 
-1. Deleting a character: a tap of the key does nothing, only holding it deletes.
-2. Up and Down over the characters as fast as you can, then Enter: only names on the way, and the one named last begins.
-3. F at an enemy behind something, and through a crowd: "Blocked, going round" or "Out of reach" only when it is true, and never a long silence.
-4. The skill keys in a fight: each press is a cast, and there is no "Refused" while you have mana.
-5. Life warnings in a real fight: 25 and 10 cut in, and not too often.
-6. Dying with a skill key held: the death words come whole, and the wait before "Press ESC to continue." doesn't feel like a fault.
-7. Shift+A and Ctrl+A in the bag: the outcome comes first and names the right item. Ctrl+A drops or sells. Tap it twice quickly: the second one acts, or says "Not yet". Hold it: it acts once. Scripts can't show how a real keyboard lets go of a key.
-8. The gold box: the amount said is the amount dropped or stored.
-9. Spending a skill point: Ctrl and then Enter spends it, and any other key between them makes it ask again.
-10. The password box of a multiplayer game: it keeps the keyboard, and no letter of the password is spoken or lands in the game's name.
+## With a friend
 
-## By subject
+14. **Trading** things neither of you would miss. Wrong: you get something other than you heard offered, or the offer changes without a word.
+15. **Hosting and joining,** both ways round, also with a wrong password. Wrong: another character goes in than the one named, or a failure is silent.
+16. **An hour as the guest,** doing all you do alone. Wrong: "Refused" and then it happens after all, loot that falls unsaid, "Gone" for something you got, or a walk that runs on after you let go.
+17. **Keeping together:** semicolon and F to your friend, also from another level, and chat in a fight. Wrong: you can't get to them, you hear too much of them, or H leads to rooms they have explored.
 
-One page for each subject, in the order they come up in play. Each begins with the checks where a fault would lose you something or mislead you.
+## With a controller
 
-- [Title and characters](live-checks/title-and-characters.md): the title, the main menu, making and deleting a character, loading and leaving.
-- [The tutorial](live-checks/tutorial.md): the lessons of a new character.
-- [Camp and shops](live-checks/camp-and-shops.md): townsfolk, voices, quests, waypoints, shops and hiring.
-- [Walking and scanning](live-checks/walking-and-scanning.md): the jump keys, F at things, W and S, directions, unexplored ground.
-- [Fighting](live-checks/fighting.md): F, the skill keys, life and mana, deaths and news.
-- [Dying](live-checks/dying.md): the death screen and what comes after.
-- [Loot and the bag](live-checks/loot-and-bag.md): drops, picking up, the bag, stash, belt and gold.
-- [Menus](live-checks/menus.md): the character screen, skill tree, lists of skills, settings and typing.
-- [Multiplayer](live-checks/multiplayer.md): the multiplayer window, friends, and playing as a guest.
-- [The controller](live-checks/controller.md): what only the pad can show.
+18. **Menus.** A spends a skill point at once, without asking: is that a trap for you? In every window, dropdowns above all, it is wrong if A presses something other than what was named.
+19. **The stick and the tutorial.** Push the stick the way a direction says, and begin the tutorial with the pad. Wrong: you go another way, or a lesson names a key. That the pad can't act on what it scanned is known.

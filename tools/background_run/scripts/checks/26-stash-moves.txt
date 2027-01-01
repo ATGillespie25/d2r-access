@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The bag, stash, equipment and belt in lists" 2 and 7, Ctrl+A with the stash open: from the bag into it, what is worn too,
+# Ctrl+A with the stash open: from the bag into it, what is worn too,
 # and out of it again. The personal stash is the character's own, so nothing of this outlasts the script.
 start play
 character claudetest

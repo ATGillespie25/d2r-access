@@ -119,7 +119,8 @@ key, a menu screen, a service or a wait, is in [Architecture](docs/architecture.
   - `docs/live-bugs.md`: what is broken? A bug leaves when it is fixed.
   - `docs/jobs.md`: what do we do next, in what order, and what waits for the owner? A job leaves when it is done; one that
     mends a bug links to it.
-  - `docs/live-checks.md`: what is built but still has to be heard?
+  - `docs/live-checks.md`: what likely needs more work and can't be settled without the owner? That nobody has heard it is no
+    reason. What a script can prove goes to `docs/background/checks-to-write.md`, and what works by the rules goes nowhere.
   - Decisions about the design stand in the design documents and the devlog, never in these five.
 - One fact, one place. Edit rather than append, and delete what proved wrong; git keeps the history.
 - A design decision goes in two places: the rule in the target design or speech design, in the same commit as the code,

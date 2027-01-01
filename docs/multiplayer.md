@@ -75,7 +75,7 @@ Sources: [D2RLoader multiplayer guide](https://d2rloader.net/tcp-ip.html),
 
 ## With the keyboard
 
-Built 2026-12-30, unit tested, not run live yet ([what to check](live-checks/multiplayer.md)). Until then the arrows here also moved the
+Built 2026-12-30, unit tested, not run live yet ([what to try](live-checks.md#alone)). Until then the arrows here also moved the
 character list behind the window, and letters typed in the boxes were lost.
 
 The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with the order in `multiplayer_lists.*`.

@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The menu bugs of the second live run" 3, Shift+A. What was put on is said, then the next item.
+# Shift+A puts on and takes off. What was put on is said, then the next item.
 start play
 character claudetest
 

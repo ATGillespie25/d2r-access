@@ -1,6 +1,6 @@
 # Bugs
 
-What is broken, worst first in each part, and nowhere else. A bug that is fixed leaves this page, for [live checks](live-checks.md) if somebody still has to hear it. When a fix is planned is in [jobs](jobs.md).
+What is broken, worst first in each part, and nowhere else. A bug that is fixed and shown to be, by a test or a script, leaves this page for good. Only if the mend may not be enough and the owner alone can tell does it go to the [live checks](live-checks.md). When a fix is planned is in [jobs](jobs.md).
 
 ## To fix
 
@@ -37,8 +37,6 @@ In play:
   Looked at again on 2026-12-31, without finding the cause. Ruled out, from the logs of the test games: that the game drops whatever is ordered in the update in which a walk ends. Doors ordered so opened
   every time. Two of them the host first put off (result 4, "try again") and did in its next turn, 16 and 33 ms later. Also that our own stop cut the order short: the walk gives up its hold before the order goes out and stops nothing
   afterwards (READ). The log of that night is gone, and no bed was used in any that is kept. In a test game the log now has the host's answer to each command, `[measure] command 0x41`.
-
-The rest of "In play" was mended on 2026-12-31 and waits to be [heard](live-checks.md).
 
 In menus and windows:
 

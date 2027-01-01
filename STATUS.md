@@ -11,19 +11,18 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
 
 ## Where things stand
 
-- **Run live, not yet heard by a player (2026-12-27 and 29):** an assistant played alone, to level 4, and judged from the log. Jump
+- **Heard by a player:** only five minutes, by hand, on 2026-12-30: camp, Blood Moor, level 3, no crash. All else here is known from tests and logs.
+- **Run live (2026-12-27 and 29):** an assistant played alone, to level 4, and judged from the log. Jump
   keys, walking and exploring as far as the Cold Plains, skill keys tapped and held, the hand given back, assigning, F on everything it acts on,
   levels, death and the corpse, character creation, chat, dropping, selling, a shop's refusal, Enter in menus.
-- **Played by hand for five minutes, 2026-12-30:** camp, Blood Moor, level 3. No crash, two small bugs since fixed. Their view
-  isn't written down yet.
-- **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
-  [speech design](docs/speech-design.md) says at its top what isn't built.
+- **Unit tested only:** worn and broken gear named by the item, the controller's tabs, most of the multiplayer window, and what stands in the
+  [checks to write](docs/background/checks-to-write.md). The [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Speech and menus rebuilt, 2026-12-30:** only keys and low life cut in, the rest is kept as facts; all menus on one layer.
-  Run live by an assistant, not yet heard. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
+  Run live by an assistant. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
 - **Testing behind the owner's windows, 2026-12-31:** 46 scripts play in up to seven copies of the game, which all worktrees share by
-  turns, in about a minute. All pass; [one failed once](docs/live-bugs.md). They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
+  turns, in about three minutes. All pass. They read the log. [How](docs/testing.md#in-the-background).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
-  weapon swap and the blow; long walks go on without stopping. Played by scripts, not yet heard.
+  weapon swap and the blow; long walks go on without stopping. Played by scripts.
 - **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
