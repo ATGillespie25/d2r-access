@@ -56,6 +56,13 @@ std::string Follow(const Place& at, uint64_t now);
 void KeysUp();
 void Unask();
 bool Asking();
+// The layer's asking for a press that is not the cursor's (MenuLayer::Menu::Asked and beside it).
+MenuLayer::Acted Asked(MenuOrder::Id stop, const MenuPart::Check& check, uint64_t now, bool more, std::span<const std::string> open);
+bool Answerable(MenuOrder::Id stop, uint64_t state, uint64_t now);
+bool Standing(MenuOrder::Id stop);
+void Over(std::span<const std::string> open);
+bool MoreOwed(MenuOrder::Id stop);
+void Told();
 bool AtOnce(const Place& at);
 // The controls no part has put in a list, in the log.
 void Census(const D2RL::PluginContext* context);

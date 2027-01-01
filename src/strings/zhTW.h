@@ -147,6 +147,7 @@ inline constexpr Table zhTW {
 	.equipRefused = "無法裝備",
 	.equipRefusedBecause = "無法裝備：%s",
 	.goldCarried = "%s 金幣",
+	.hired = "已僱用",
 	.goldStashed = "儲物箱中有 %s 金幣",
 	.goldPersonalStash = "個人儲物箱中有 %s 金幣",
 	.goldSharedStash = "共用儲物箱中有 %s 金幣",

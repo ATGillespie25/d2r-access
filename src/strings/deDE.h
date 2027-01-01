@@ -147,6 +147,7 @@ inline constexpr Table deDE {
 	.equipRefused = "Kann nicht ausgerüstet werden",
 	.equipRefusedBecause = "Kann nicht ausgerüstet werden: %s",
 	.goldCarried = "%s Gold",
+	.hired = "Angeheuert",
 	.goldStashed = "%s Gold im Schatz",
 	.goldPersonalStash = "%s Gold im persönlichen Schatz",
 	.goldSharedStash = "%s Gold im gemeinsamen Schatz",

@@ -147,6 +147,7 @@ inline constexpr Table zhCN {
 	.equipRefused = "无法装备",
 	.equipRefusedBecause = "无法装备：%s",
 	.goldCarried = "%s 金币",
+	.hired = "已雇用",
 	.goldStashed = "储藏箱中有 %s 金币",
 	.goldPersonalStash = "个人储藏箱中有 %s 金币",
 	.goldSharedStash = "共享储藏箱中有 %s 金币",

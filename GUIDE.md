@@ -172,7 +172,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | I, T, Alt+C, Alt+Q | open the inventory, the skill tree, the character screen, the quest log; "unavailable" where they can't open, as in a shop |
 | A | chooses, presses, picks up, puts down |
 | D | uses an item, opens the cube, buys |
-| Enter | presses the button or row you just heard, but not an item in a grid |
+| Enter | presses the button or row you just heard, but not an item in a grid; with no window open, opens the chat |
 | Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list, or every control where there are none |
 | J | reads the full description of what you are on |
 | Shift+Up, Shift+Down | read that description line by line |
@@ -209,9 +209,15 @@ dropped.
 ### Levels and points
 
 When you gain a level, you hear how many points you have to spend. In the skill tree, A or Enter on a skill says what
-the next level gives; press it again to spend the point. Anything else you press cancels. If you'd rather spend with one
+the next level gives; press it again to spend the point. Anything else you press cancels. The controller's A asks the same way. If you'd rather spend with one
 press, say so in the Ctrl+S settings. A skill you can't take yet says what it needs. On the character screen, press A on the plus button of an attribute. A
 point spent stays spent, so listen first.
+
+Enter on a mercenary in the hire list hires at once, and you hear "Hired", the name and the price. Where you already
+have one, the game asks first.
+
+To write to a friend, close whatever window is open and press Enter. Over the bag, the stash and a trade Enter says
+"Not on a button" and opens no chat.
 
 ## Sounds
 

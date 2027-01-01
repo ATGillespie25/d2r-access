@@ -44,6 +44,17 @@ std::atomic<uint64_t>              g_holdAllUntil { 0 };   // before which the w
 std::atomic<uint16_t>              g_keptPresses { 0 }; // buttons kept, for the UI tick's log line
 std::atomic<bool>                  g_keepBack { true };
 std::atomic<bool>                  g_settingsOpen { false };
+std::atomic<PadAskGate::Mode>      g_ask { PadAskGate::Mode::Off };
+std::atomic<bool>                  g_askKept { false }, g_askPassed { false }, g_askOther { false }, g_askSpent { false };
+std::array<PadAskGate::Pad, XUSER_MAX_COUNT> g_askPad {}; // the game's poll's alone
+
+bool Beyond(SHORT x, SHORT y, int deadzone) { return x > deadzone || x < -deadzone || y > deadzone || y < -deadzone; }
+// Whether anything of the pad but A is in use.
+bool OtherInUse(const XINPUT_GAMEPAD& pad) {
+	return (pad.wButtons & ~XINPUT_GAMEPAD_A) != 0 || pad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD
+		|| pad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD || Beyond(pad.sThumbLX, pad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
+		|| Beyond(pad.sThumbRX, pad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
+}
 int                                g_retries = 0;
 uint64_t                           g_nextTry = 0;
 // Touched only on the thread the game polls from: D2R reads its pads from one
@@ -65,6 +76,7 @@ DWORD WINAPI Filtered(DWORD user, XINPUT_STATE* state) {
 	const DWORD result = g_original(user, state);
 	if (result != ERROR_SUCCESS || state == nullptr || user >= XUSER_MAX_COUNT) return result;
 	const WORD before = state->Gamepad.wButtons;
+	const bool otherInUse = OtherInUse(state->Gamepad); // before anything is taken out of it
 	if (before != 0 && g_seenLast[user] == 0 && !g_claimed.load(std::memory_order_relaxed)
 		&& g_seenCount.load(std::memory_order_relaxed) < SeenLogMax)
 		g_seenPending.store((user << SeenSlotShift) | before | SeenSet, std::memory_order_relaxed);
@@ -92,6 +104,16 @@ DWORD WINAPI Filtered(DWORD user, XINPUT_STATE* state) {
 	if (KeepsHeld(state->Gamepad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD, hold, held.lt)) state->Gamepad.bLeftTrigger = 0;
 	if (KeepsHeld(state->Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD, hold, held.rt)) state->Gamepad.bRightTrigger = 0;
 	if (hold) state->Gamepad.sThumbLX = state->Gamepad.sThumbLY = state->Gamepad.sThumbRX = state->Gamepad.sThumbRY = 0;
+	// Last, on what the game is still to be handed.
+	PadAskGate::Seen seen;
+	auto mode = g_ask.load();
+	if (g_askSpent.exchange(false))
+		for (auto& pad : g_askPad) pad.Cut();
+	state->Gamepad.wButtons = g_askPad[user].Feed(state->Gamepad.wButtons, XINPUT_GAMEPAD_A, otherInUse, mode, seen);
+	if (const auto after = PadAskGate::After(mode, seen); after != mode) g_ask.compare_exchange_strong(mode, after);
+	if (seen.kept) g_askKept = true;
+	if (seen.passed) g_askPassed = true;
+	if (seen.other) g_askOther = true;
 	return result;
 }
 
@@ -193,6 +215,11 @@ bool KeepsHeld(bool pulled, bool hold, bool& kept) {
 	kept = pulled && (hold || kept);
 	return kept;
 }
+
+bool Filtering() { return !g_slots.empty(); }
+void SetAsk(PadAskGate::Mode mode) { g_ask = mode; }
+PadAskGate::Seen TakeAsk() { return {g_askKept.exchange(false), g_askPassed.exchange(false), g_askOther.exchange(false)}; }
+void AskSpent() { g_askSpent = true; }
 
 bool KeepBack() { return g_keepBack.load(std::memory_order_relaxed); }
 void SetSettingsOpen(bool open) { g_settingsOpen.store(open, std::memory_order_relaxed); }

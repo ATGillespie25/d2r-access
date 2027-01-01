@@ -374,7 +374,8 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 32. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
 33. A plain question opens with its own words. "Confirmation Modal" before it and "Confirmation Modal closed" after it are gone.
 34. Enter in a dialog on something that is no button is "Not on a button", rather than the game's own yes. In other menus
-    Enter clicks what a key brought the cursor to, and is the game's with nothing touched yet (on a text: 84).
+    Enter clicks what a key brought the cursor to. With nothing touched yet it is the game's, except over the bag, the
+    stash and a trade (on a text, and over those: 84, 102).
 35. A skill put in a hand from the list says the skill, then the hand in the game's words: "Attack, Right Mouse-Button Skill".
 36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
     cursor has gone on, that waits its turn instead of cutting in.
@@ -470,8 +471,7 @@ Chosen 2026-12-30 while fixing the menus ([why](devlog/2026-12-30-menus.md#after
 
 Chosen 2026-12-31 while fixing the menus ([why](devlog/2026-12-31-menu-outcomes.md)). Unratified.
 
-84. Enter on a text the player went to is "Not on a button" in every menu, not only in dialogs. The game opened its chat there. Over the bag, the stash
-    and a trade Enter still opens the chat.
+84. Enter on a text the player went to is "Not on a button" in every menu, not only in dialogs. The game opened its chat there.
 85. D with an item in hand is "Refused, Bolts" on every place: over another item, an empty cell, a slot or a belt key.
 86. The headings of a game's extensions are said once, before the first of them.
 
@@ -502,6 +502,20 @@ Chosen 2026-12-31 by an assistant ([why](devlog/2026-12-31-updates-and-time.md))
 100. A key for one of the game's screens, in a menu beside which that screen doesn't open, is "Unavailable". It goes for Alt+C and Alt+Q and for the game's own I, B, T, O, P, M, C, Q and H, beside a shop, the stash, a townsperson's
      choices and the game menu. A key that opens or shuts anything says no more than the window does.
 101. In a text Left, Right, Home and End say the character as the caret comes to it, also while the key is held. Before, a held key was read only where it stopped, and that only on a slow screen.
+
+Decided by the owner, 2026-12-31 ([why](devlog/2026-12-31-owner-yes.md)). Not played by them.
+
+102. Over the bag, the stash and a trade Enter opens no chat: on anything it can't act on it is "Not on a button", as in
+     every other menu. A button there is pressed once the cursor has been moved to it. In play, with no window open,
+     Enter opens the chat, so to write to a friend the window is shut first. The chat, once open, keeps its Enter.
+     A shop's question before buying keeps the game's Enter, which answers it (an assistant's reading of "real
+     buttons"; unratified).
+103. With the controller, A on a skill that can take a point asks first and spends it on the second press, with
+     Enter's question and words, under the same setting. Any other button, a stick, a trigger, another tab and shutting
+     the window end the question. A held A spends nothing.
+104. Hiring says "Hired, Annor, 220 gold", once the gold has gone and that mercenary is in service, before the
+     townsperson's "talk". The mod asks nothing of its own, since the game asks before it replaces one. A refusal
+     keeps the game's words; a name or price that is unknown is left out.
 
 ## 10. Phrase book
 

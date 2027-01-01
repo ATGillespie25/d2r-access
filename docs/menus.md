@@ -180,6 +180,10 @@ nothing, and the next press of the same thing goes through. There is one questio
 - The first A or Enter asks "Level 4? Press again", then what the tooltip says under the game's "Next Level" or "First
   Level" heading, up to the synergies. Ctrl+S `skill-spend-ask` (on) off makes one press spend. Shift, Ctrl and right
   clicks are not sent.
+- The controller's A asks the same question (`skill_pad_ask.cpp`). The game is what spends, so the first press is kept
+  from it at its poll of the pad (`pad_ask_gate.h`, `pad_filter.cpp`), and the second reaches it. It is decided on the
+  press's first poll, so a held A spends nothing. Anything else of the pad ends the question. Where the pad can't be
+  filtered, nothing is asked. Unit tested only: test mode has no pad.
 - With points to spend the tree opens on a skill that can take one: the one that took the last, else the highest.
 
 ## The gold dialog
@@ -216,5 +220,4 @@ apart from the shipped ones, every way a question ends among it.
 
 - The part of the multiplayer window is unit tested only, and tests can't play it: it is a [live check](live-checks.md). What
   scripts have yet to play of the bag is in the [checks to write](background/checks-to-write.md).
-- The controller's buttons in the tree go to the game, which spends on one press.
 - A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.

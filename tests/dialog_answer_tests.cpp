@@ -19,7 +19,17 @@ int main() {
 	Check(Ours({.moved = true, .thing = true}) && Decide({.stayed = true}) == Answer::NoButton,
 		"on a text the arrows went to it is the cursor's and answers with nothing: left to the game it opened the chat from a resistance of the character sheet");
 	Check(!Ours({.thing = true}) && !Ours({.moved = true}), "a text the menu was entered on, or a cursor that is nowhere, leaves it to the game");
-	Check(!Ours({.moved = true, .thing = true, .items = true}) && !Ours({.moved = true, .thing = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
+	for (const bool moved : {false, true}) for (const bool thing : {false, true}) for (const bool button : {false, true})
+		Check(Ours({.moved = moved, .thing = thing, .button = button, .items = true, .game = true}),
+			"over the bag, the stash or a trade Enter never reaches the game, whose chat it opened");
+	Check(Ours({.thing = true, .game = true}), "nor on a text a menu was entered on");
+	Check(!Ours({.thing = true, .button = true, .game = true}) && !Ours({.game = true}),
+		"a button nothing was moved to, and a cursor that is nowhere beside no bag, are the game's as before");
+	Check(!Ours({.box = true, .items = true, .game = true}), "a line of chat over the bag keeps its Enter");
+	Check(!Ours({.moved = true, .thing = true, .items = true, .game = true, .asked = true}),
+		"under a shop's question Enter is the game's, which answers it");
+	Check(Presses(true, true, true) && !Presses(true, true, false) && Presses(true, false, false) && !Presses(false, true, true),
+		"over the bag a button is pressed once the player has moved to it");
 	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
 	Check(Ours({.onBox = true}) && Ours({.onBox = true, .items = true}) && !Ours({.box = true, .onBox = true}), "on a box Enter begins the typing, and in it the box has Enter");
 	Check(Ours({.sealed = true}) && !Ours({.box = true, .sealed = true}), "from the multiplayer window no Enter reaches the character list behind it");

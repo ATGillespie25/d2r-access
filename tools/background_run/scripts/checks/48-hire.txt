@@ -31,6 +31,7 @@ until gold=340
 press left
   says <any>. Level <n>. <n>
 press enter
+  says Hired, <any>, <n> gold
   says Kashya. talk
 press down
   interrupts hire
@@ -51,5 +52,6 @@ press up
   interrupts Yes
 press enter
   says You do not have enough gold for that. Continue
+  never Hired
 status
   answer <any> gold=<=left> <any>

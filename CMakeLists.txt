@@ -421,6 +421,8 @@ add_library(d2r-access SHARED
 	src/item_part.cpp
 	src/sort_report.cpp
 	src/gold_moved.cpp
+	src/hire_news_service.cpp
+	src/skill_pad_ask.cpp
 	src/gold_part.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
@@ -1038,6 +1040,8 @@ if(BUILD_TESTING)
 	add_test(NAME menu-cells COMMAND menu-cells-tests)
 	d2r_test(menu-layer-tests tests/menu_layer_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
 	add_test(NAME menu-layer COMMAND menu-layer-tests)
+	d2r_test(pad-ask-gate-tests tests/pad_ask_gate_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
+	add_test(NAME pad-ask-gate COMMAND pad-ask-gate-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
 	add_test(NAME ui-canvas COMMAND ui-canvas-tests)
 	d2r_test(click-words-tests tests/click_words_tests.cpp src/click_words.cpp src/speech_strings.cpp)
@@ -1224,6 +1228,8 @@ if(BUILD_TESTING)
 	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(gold-moved-tests tests/gold_moved_tests.cpp)
 	add_test(NAME gold-moved COMMAND gold-moved-tests)
+	d2r_test(hire-news-tests tests/hire_news_tests.cpp)
+	add_test(NAME hire-news COMMAND hire-news-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
 	d2r_test(failure-notice-tests tests/failure_notice_tests.cpp)

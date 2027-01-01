@@ -147,6 +147,7 @@ inline constexpr Table esMX {
 	.equipRefused = "No se puede equipar",
 	.equipRefusedBecause = "No se puede equipar: %s",
 	.goldCarried = "%s de oro",
+	.hired = "Contratado",
 	.goldStashed = "%s de oro en el arcón",
 	.goldPersonalStash = "%s de oro en el arcón personal",
 	.goldSharedStash = "%s de oro en el arcón compartido",

@@ -9,6 +9,7 @@
 #include "game_text_reader.h"
 #include "gold_moved.h"
 #include "gold_part.h"
+#include "hire_news_service.h"
 #include "ground_item_service.h"
 #include "hire_stats.h"
 #include "inventory_arrival_service.h"
@@ -54,6 +55,7 @@ constexpr Row Table[] = {
 	{"hand-restore", SkillKeyService::Restoring},
 	// Items and gold.
 	{"gold", GoldMoved::Owes},
+	{"hired", HireNews::Holds},
 	{"belt-fill", BeltFill::Owes},
 	{"bag-move", [] { return GameSession::Now().ready && InventoryArrivalService::Waits(); }},
 	{"item-hand", ItemHandReader::Settles},

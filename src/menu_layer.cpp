@@ -431,14 +431,8 @@ Acted Menu::Act(Spot at, const MenuPart::Press& press) {
 			return {Kind::Say, check.words};
 		}
 		if (check.kind == MenuPart::Check::Kind::Ask) {
-			switch (question_.Answer(own->stop.id, check.state, press.with, press.now)) {
-			case MenuAsk::Question::Heard::TooSoon: return {Kind::Done};
-			case MenuAsk::Question::Heard::Unasked:
-				question_.Ask(own->stop.id, check.state, press.with, check.more && own->part->more, press.now);
-				askedOver_ = panels_;
-				return {Kind::Say, check.words};
-			case MenuAsk::Question::Heard::Confirmed: break;
-			}
+			const auto asked = Asked(own->stop.id, check, press.with, press.now, check.more && own->part->more, panels_);
+			if (asked.kind != Kind::Click) return asked;
 		}
 	}
 	question_.Drop();
@@ -452,6 +446,29 @@ Acted Menu::Act(Spot at, const MenuPart::Press& press) {
 	const auto& own = opens_[row.open];
 	const bool done = own.part && own.part->press && own.part->press({own.controls, row.list, row.list.stops[found->stop]}, press);
 	return {done ? Kind::Done : Kind::Click};
+}
+
+Acted Menu::Asked(Id stop, const MenuPart::Check& check, ClickModifiers::Keys with, uint64_t now, bool more,
+	std::span<const std::string> open) {
+	using Kind = Acted::Kind;
+	switch (question_.Answer(stop, check.state, with, now)) {
+	case MenuAsk::Question::Heard::TooSoon: return {Kind::Done};
+	case MenuAsk::Question::Heard::Unasked:
+		question_.Ask(stop, check.state, with, more, now);
+		askedOver_.assign(open.begin(), open.end());
+		return {Kind::Say, check.words};
+	case MenuAsk::Question::Heard::Confirmed: break;
+	}
+	return {Kind::Click};
+}
+
+bool Menu::Answerable(Id stop, uint64_t state, ClickModifiers::Keys with, uint64_t now) const {
+	auto question = question_; // answered on a copy: asking changes nothing
+	return question.Answer(stop, state, with, now) == MenuAsk::Question::Heard::Confirmed;
+}
+
+void Menu::Over(std::span<const std::string> open) {
+	if (question_.Pending() && !std::ranges::equal(open, askedOver_)) question_.Drop();
 }
 
 std::string Menu::Follow(Spot at, uint64_t now) {

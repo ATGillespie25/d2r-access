@@ -197,6 +197,14 @@ std::string Follow(const Place& at, uint64_t now) { return g_menu.Follow(SpotOf(
 void KeysUp() { g_menu.KeysUp(); }
 void Unask() { g_menu.Unask(); }
 bool Asking() { return g_menu.Asking(); }
+MenuLayer::Acted Asked(MenuOrder::Id stop, const MenuPart::Check& check, uint64_t now, bool more, std::span<const std::string> open) {
+	return g_menu.Asked(stop, check, {}, now, more, open);
+}
+bool Answerable(MenuOrder::Id stop, uint64_t state, uint64_t now) { return g_menu.Answerable(stop, state, {}, now); }
+bool Standing(MenuOrder::Id stop) { return g_menu.Standing(stop); }
+void Over(std::span<const std::string> open) { g_menu.Over(open); }
+bool MoreOwed(MenuOrder::Id stop) { return g_menu.MoreOwed(stop); }
+void Told() { g_menu.Told(); }
 bool AtOnce(const Place& at) { return g_menu.AtOnce(SpotOf(at)); }
 
 void Census(const D2RL::PluginContext* context) {

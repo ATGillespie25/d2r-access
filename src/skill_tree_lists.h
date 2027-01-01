@@ -22,6 +22,8 @@ std::string Where(const MenuPart::At& at);
 bool Takes(const MenuPart::At& at);
 // Why U found nothing.
 std::string Nothing(MenuPart::Controls controls, const MenuPart::List& list);
+// The id of a skill's stop.
+MenuOrder::Id StopOf(int skill);
 // Why a press does nothing, or the question before one that spends a point. The game has the last word on who may take
 // a point: its own button, off or on. Nothing here decides it.
 MenuPart::Check Check(const MenuPart::At& at, const MenuPart::Press& press);

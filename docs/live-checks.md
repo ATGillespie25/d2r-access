@@ -31,5 +31,6 @@ When something is wrong, keep `<game>\d2rloader\logs\d2r-access.log` before you 
 
 ## With a controller
 
-18. **Menus.** A spends a skill point at once, without asking: is that a trap for you? In every window, dropdowns above all, it is wrong if A presses something other than what was named.
+18. **Menus.** In every window, dropdowns above all, it is wrong if A presses something other than what was named. A on a skill that can take a
+    point now asks first: wrong if holding A no longer puts such a skill on a button. No script has a pad to try it with.
 19. **The stick and the tutorial.** Push the stick the way a direction says, and begin the tutorial with the pad. Wrong: you go another way, or a lesson names a key. That the pad can't act on what it scanned is known.

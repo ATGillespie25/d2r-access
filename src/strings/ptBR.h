@@ -147,6 +147,7 @@ inline constexpr Table ptBR {
 	.equipRefused = "Não é possível equipar",
 	.equipRefusedBecause = "Não é possível equipar: %s",
 	.goldCarried = "%s de ouro",
+	.hired = "Contratado",
 	.goldStashed = "%s de ouro no baú",
 	.goldPersonalStash = "%s de ouro no baú pessoal",
 	.goldSharedStash = "%s de ouro no baú compartilhado",

@@ -26,10 +26,7 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 101 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
-- Enter over the bag, the stash and a trade still opens the game's chat. Recommended: "Not on a button", as everywhere else. Then the bag has to be shut to write to a friend.
-- With the controller A spends a skill point at once. Recommended: ask first, as the keyboard does.
-- Hiring spends the gold on one Enter and says nothing of it. Recommended: "Hired", the name and the price, and no question of our own, for the game asks before it replaces a mercenary.
+- A look at decisions 73 to 101, and what 102 says of a shop's question, in the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
 - Four small questions, whenever they come up in play:
   - In the stash, do you miss being told that a cube can be used beside the tab?
   - When you can't wear something, does the character's own voice get in the way of "Cannot equip"?

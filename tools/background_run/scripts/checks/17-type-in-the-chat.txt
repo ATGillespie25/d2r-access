@@ -31,16 +31,19 @@ walked 3
   answer walked <n> from
 release up
 
-# Over the bag.
+# Over the bag Enter is the cursor's, and opens no chat: to write to a friend the window is shut first.
 press i
   interrupts Inventory, items: <n>. <any>
 press enter
-  interrupts Text chat
-type aujd
-  interrupts a
-  interrupts u
-  interrupts j
-  interrupts d
-press escape
+  interrupts Not on a button
+  never Text chat
 press down
   interrupts Bolts. Quantity: <n> of <n>
+press enter
+  interrupts Not on a button
+  never Text chat
+press escape
+  allow <any>
+press enter
+  interrupts Text chat
+press escape

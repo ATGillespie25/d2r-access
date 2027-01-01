@@ -77,6 +77,18 @@ public:
 	bool Step(Spot at, bool up, const MenuPart::Press& press) const;
 	// Of a press there: asked first where the part says so, whether or not the parts have the whole menu.
 	Acted Act(Spot at, const MenuPart::Press& press);
+	// The asking itself, for a thing named by its id: what Act does with a part's check, and what the controller's press
+	// goes through, whose place is not in the menu as read (skill_pad_ask.h). Say: asked. Done: too soon. Click: answered.
+	// `more`: there are words still to come. `open`: the open panels, over which the question stands.
+	Acted Asked(Id stop, const MenuPart::Check& check, ClickModifiers::Keys with, uint64_t now, bool more, std::span<const std::string> open);
+	// Whether a press now would answer a question standing about `stop`.
+	bool Answerable(Id stop, uint64_t state, ClickModifiers::Keys with, uint64_t now) const;
+	bool Standing(Id stop) const { return question_.Stands(stop); }
+	// Drops a question once the open panels are others than it was asked over.
+	void Over(std::span<const std::string> open);
+	// Whether a question standing about `stop` has words still to say, and that they were said.
+	bool MoreOwed(Id stop) const { return question_.More() && question_.Stands(stop); }
+	void Told() { question_.Told(); }
 	// The rest of a question's words, once; empty when there is none to say now.
 	std::string Follow(Spot at, uint64_t now);
 	// The two keys that press are up; a question standing is not to be answered.

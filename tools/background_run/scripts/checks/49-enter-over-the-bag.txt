@@ -1,0 +1,70 @@
+# Enter over the bag or the stash opens no chat: on a thing it can't act on it says so, and a button moved to is pressed.
+# Over a window Enter opened the chat, until 2026-12-31.
+start play
+character claudetest
+given gold 340
+
+press i
+  interrupts Inventory, items: <n>. <any>
+# Nothing has been moved yet.
+press enter
+  interrupts Not on a button
+  never Text chat
+press down
+  interrupts Bolts. Quantity: <n> of <n>
+press enter
+  interrupts Not on a button
+  never Text chat
+press tab
+  interrupts Equipment. Head. Empty
+press enter
+  interrupts Not on a button
+  never Text chat
+press escape
+  allow <any>
+
+# The stash, as it opens and in its own list.
+do jump-object-nearest
+  allow <any>
+do jump-object-next
+  interrupts Your Private Stash, <direction>, <n>
+do act
+  interrupts Personal. Inventory, items: <n>. <any>
+  allow Your Private Stash
+press enter
+  interrupts Not on a button
+  never Text chat
+press tab
+  interrupts Equipment. Head. Empty
+press tab
+  interrupts Belt. <any>
+press tab
+  interrupts Stash, Personal. <any>
+press enter
+  interrupts Not on a button
+  never Text chat
+press escape
+  allow <any>
+
+# A button the cursor was moved to is pressed: the gold in the bag.
+press i
+  allow <any>
+press up
+  interrupts 340 gold
+  allow <any>
+press enter
+  says Drop Gold
+  allow <any>
+  never Text chat
+press escape
+  allow <any>
+press escape
+  allow <any>
+
+# With no window open the chat opens, and has its Enter.
+until playing=1
+press enter
+  interrupts Text chat
+press enter
+  allow <any>
+until playing=1

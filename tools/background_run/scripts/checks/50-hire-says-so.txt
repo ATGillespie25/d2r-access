@@ -1,0 +1,44 @@
+# Hiring says who was hired and for how much, before the townsperson's "talk", and again when the one in service is
+# replaced. Nothing was said of either, until 2026-12-31.
+start play
+character claudetest
+given character-level 12
+given gold 1000
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-next
+  says Kashya, <direction>, <n>
+do act
+  allow <any>
+press enter
+  says Kashya. talk
+press down
+  interrupts hire
+press enter
+  says <first:*>. Level <n>. <n>
+press enter
+  interrupts Hired, <=first>, <n> gold
+  queued Kashya. talk
+press down
+  interrupts hire
+press enter
+  says <second:*>. Level <n>. <n>
+press enter
+  says This Mercenary will replace your current one. No
+# No hires nobody, and says so of nobody.
+press enter
+  says <second:*>. Level <n>. <n>
+  never Hired
+press enter
+  says This Mercenary will replace your current one. No
+  never Hired
+press up
+  interrupts Yes
+press enter
+  interrupts Hired, <=second>, <n> gold
+  queued Kashya. talk
+status
+  never Hired

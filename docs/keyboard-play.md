@@ -148,11 +148,15 @@ panel or D2RLoader's first-start box; a townsperson's choice (`NpcDialogPanel`) 
   is the list's.
 - Before a game it is the cursor's on every button, tab, checkbox, option, class or row of a list. In a game's menus it
   is the cursor's only once a key has brought the cursor there or turned a tab, since the game may
-  open its chat, and a skill just come to must not cost a point.
+  open its chat, and a skill just come to must not cost a point. Over the bag, the stash and a trade it is the
+  cursor's from the start, and presses a button there only once the cursor has been moved to it.
 - On a plain text a key has brought the cursor to, it is the cursor's too, and "Not on a button". Left to the game, it opened the chat from
   a resistance of the character sheet (2026-12-31).
-- With the cursor nowhere, and in a panel with places for items, Enter is the game's: over the bag it opens the chat. A panel beside the bag, such as the
-  character sheet, is not one of these.
+- Over the bag, the stash and a trade Enter never reaches the game, whose chat it opened: on an item, a cell, a slot,
+  a text or nothing it is "Not on a button" (the owner, 2026-12-31). So to write to a friend the window is shut first.
+  Elsewhere, with the cursor nowhere, Enter is the game's.
+- While a townsperson's box stands beside a shop, as the question before buying does, Enter is the game's and answers it:
+  the cursor stays on the goods.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, or `Enter left to the game`.
 

@@ -58,7 +58,7 @@ After a command stand its expectations:
 - `answer <text>`: the command's answer contains it. Without this, `error`, `refused` and `not taken` fail the step, so `answer refused` tests a refusal.
 
 `allow` and `never` written before the first command hold for every step. What varies is written `<n>` (a number), `<direction>` (up, down left and the others), `<any>` (a name, or anything) or `<Personal|Shared>` (one of
-these). `<name:this|that>` is one of these and is kept, and `<=name>` in a later step stands for what came.
+these). `<name:this|that>` is one of these and is kept, `<name:*>` keeps whatever came, as a name, and `<=name>` in a later step stands for what came.
 All else is taken literally, capitals included.
 
 **While a key is held** nothing settles. What is said is expected after the next `walked` or `quiet`, or after the `release`. Other commands may come between, such as a `do` with Shift down, and only their `answer` is judged.

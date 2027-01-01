@@ -147,6 +147,7 @@ inline constexpr Table frFR {
 	.equipRefused = "Impossible d'équiper",
 	.equipRefusedBecause = "Impossible d'équiper : %s",
 	.goldCarried = "%s pièces d'or",
+	.hired = "Engagé",
 	.goldStashed = "%s pièces d'or dans le coffre",
 	.goldPersonalStash = "%s pièces d'or dans le coffre personnel",
 	.goldSharedStash = "%s pièces d'or dans le coffre partagé",
