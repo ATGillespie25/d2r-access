@@ -1,0 +1,24 @@
+# The help button beside the version list in character creation answers Enter with the version chosen.
+start main menu
+character claudetest
+
+press tab
+  says <any>
+  allow <any>
+press down
+  allow <any>
+press enter
+  allow <any>
+press tab
+  allow <any>
+press down
+  allow <any>
+press down
+  allow <any>
+press right
+  allow <any>
+press right
+  says <any>Reign of the Warlock<any>
+  allow <any>
+press enter
+  interrupts Game Version, Reign of the Warlock

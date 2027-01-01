@@ -6,6 +6,7 @@
 #include "character_stats.h"
 #include "click_guard.h"
 #include "click_words.h"
+#include "control_phrase.h"
 #include "covered_message.h"
 #include "delete_countdown.h"
 #include "dialog_answer.h"
@@ -14,6 +15,7 @@
 #include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
+#include "localization.h"
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
 #include "menu_keys.h"
@@ -68,6 +70,9 @@ using MenuModel::TabText;
 using MenuModel::Targets;
 
 constexpr std::string_view DeleteButton = "DeleteCharacter";
+// Character creation's help button beside the game version (CharacterCreatePanelHD.json). The game gives it no click:
+// its words are about the version chosen, so the press is answered with that.
+constexpr std::string_view VersionHelp = "GameVersionInfoButton", VersionList = "GameVersionDropdown", CreationPanel = "CharacterCreatePanel";
 // The HUD's two skill buttons. Between them the HUD has nothing of its own.
 constexpr std::string_view LeftSkill = "LeftSkillButton", RightSkill = "RightSkillButton";
 
@@ -160,6 +165,14 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry) {
 		if (const auto said = HireStats::Said(entry->widget, entry->panel); !said.empty()) {
 			AsyncLog::InfoF(context, "[cursor] no click on %s of the hire list: it is said", entry->name.c_str());
+			ScreenReader::Speak(said, true);
+			return;
+		}
+	}
+	if (entry && entry->name == VersionHelp && NativeWidgets::ReadName(entry->panel) == CreationPanel) {
+		if (const auto version = NativeUi::DropdownText(FindNamed(entry->panel, VersionList, false, 0)); !version.empty()) {
+			const auto said = ControlPhrase::Say({.name = UiText::Clean(Localization::Text("GameVersionLabel")), .value = version});
+			AsyncLog::InfoF(context, "[cursor] no click on %s, which has none: \"%s\"", entry->name.c_str(), said.c_str());
 			ScreenReader::Speak(said, true);
 			return;
 		}
