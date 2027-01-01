@@ -207,7 +207,7 @@ apart from the shipped ones, every way a question ends among it.
 
 ## Not there yet
 
-- The parts of the bag, the skill tree and the multiplayer window are unit tested only ([live checks](live-checks.md)).
-  Lists behind tabs, asking first, `press` and `step` have never run in the game.
+- The part of the multiplayer window is unit tested only, and tests can't play it: it is a [live check](live-checks.md). What
+  scripts have yet to play of the bag and the skill tree is in the [checks to write](background/checks-to-write.md).
 - The controller's buttons in the tree go to the game, which spends on one press.
 - A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.
