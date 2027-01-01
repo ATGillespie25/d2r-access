@@ -70,9 +70,16 @@ def said_by_guard(home):
     return log.read_text(encoding='utf-8').splitlines() if log.exists() else []
 
 
+def owners_end(home):
+    """Raises GameRunning if the guard here ended its game for the owner's, with which process that was taken for."""
+    for line in said_by_guard(home):
+        if warm.OWNER_PLAYS in line:
+            raise run.GameRunning(line[line.index(warm.OWNER_PLAYS):])
+
+
 def start(session, home, characters=None, out=print, wait=True):
-    """Until the mod listens, or without `wait` only until the guard is at work. Refused if the run is over before that.
-    Tells first that the game is about to start, for whoever works at the computer."""
+    """Until the mod listens, or without `wait` only until the guard is at work. Refused if the run is over before that,
+    and GameRunning if the owner's game ended it. Tells first that the game is about to start, for whoever works at the computer."""
     home = Path(home)
     if guard.alive(home):
         raise run.Refused('a run is under way; "run.py stop" ends it')
@@ -99,7 +106,8 @@ def start(session, home, characters=None, out=print, wait=True):
 
 
 def wait_for_mod(home, running):
-    """Until the mod listens, for as long as `running` says that the run goes on."""
+    """Until the mod listens, for as long as `running` says that the run goes on. GameRunning if the owner's game ended
+    it, Refused for any other end."""
     home = Path(home)
     while running():
         now = run.load(home)
@@ -110,6 +118,7 @@ def wait_for_mod(home, running):
             except client.NotThere:
                 pass
         time.sleep(LOOK_SECONDS)
+    owners_end(home)
     raise run.Refused('the game did not get as far as listening. The guard says:\n' + '\n'.join(said_by_guard(home)))
 
 

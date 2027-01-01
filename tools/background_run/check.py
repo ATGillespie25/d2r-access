@@ -15,7 +15,7 @@ from pace import PUMP
 import run as runner
 import script as scripts
 import session as run
-from warm import OWNER_PLAYS, ROWS
+from warm import ROWS
 
 NAMED = {'title': 'at the title', 'main menu': 'at the main menu', 'play': 'in play', 'window': 'in a level with a window open', 'other': 'elsewhere'}
 # (where the game is, where a script starts): the key that leads towards it. Anything else can not be got to.
@@ -391,19 +391,12 @@ class Checker:
         except run.GameRunning:
             raise
         except run.Refused as problem:
-            self.look_for_owner()
             raise NoGame(str(problem)) from problem
         self.ours, self.character = True, None
         self.connect()
         self.kept.taken()
         self.since = {'offset': 0} if new else self.game.connection.log.place()
         return new
-
-    def look_for_owner(self):
-        """A warm copy goes when the owner starts to play, also from under a script."""
-        for line in runner.said_by_guard(self.home) if self.kept else ():
-            if OWNER_PLAYS in line:
-                raise run.GameRunning(line[line.index(OWNER_PLAYS):])  # with which process it was taken for
 
     def look_for_theft(self, said):
         if any(STOLEN in line for line in said):
@@ -545,7 +538,7 @@ class Checker:
             failed = self.game.play(script)
             self.keep_log(name)
             if failed:
-                self.look_for_owner()
+                runner.owners_end(self.home)
             ended, waited = time.monotonic(), self.game.waited - waited
             self.played = ended - ready
             timing = (f'time {name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
@@ -557,10 +550,12 @@ class Checker:
         except run.GameRunning:
             raise
         except (CannotGet, run.Refused) as problem:
+            if self.ours:  # else there is no game of this script's, and the guard's words are of an earlier one
+                runner.owners_end(self.home)
             return self.not_run(name, problem)
         except (ConnectionError, client.NotThere):
             self.keep_log(name)
-            self.look_for_owner()
+            runner.owners_end(self.home)
             return self.not_run(name, self.why_gone())
         if not failed:
             self.out(f'passed {name}')

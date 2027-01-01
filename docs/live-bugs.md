@@ -50,6 +50,7 @@ Right, but tiresome: seven words in 11 s from S in a pack.
 
 From upstream's notes, or found by reading.
 
+- A test run in the owner's own installation (`run.py start`, `check --game`) doesn't end when the owner starts Diablo beside it. Read in `guard.py`, 2026-12-31. Their game could start muted, for Windows keeps a mute by the program's path, and both would write one log. Check scripts play in test copies, which do end, so use those.
 - The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
 - With voiced dialogue left unread, a single line that has no recording is silent too; backslash reads it.
 - `NativeQuestFlags` may lag the real quest flags for some readers.

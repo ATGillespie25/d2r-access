@@ -319,6 +319,54 @@ class EndTests(Warm):
             self.assertRegex(line, f'^not run {name}: {warm.OWNER_PLAYS}: process {owners[0].pid}, .*, which is outside the test copies in ')
         self.assertAllPutBack()
 
+    def owner_comes(self, owners):
+        owners.append(subprocess.Popen([self.game / self.name, 'serve', self.home / 'owners.log'], creationflags=subprocess.CREATE_NO_WINDOW,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=os.environ | {run.VARIABLE: 'd2ra-test/' + '0' * 32}))
+        self.addCleanup(owners[-1].wait)
+        self.addCleanup(owners[-1].kill)
+
+    def assertEndedForTheOwner(self, owners, text, moment, **options):
+        """A check of one script, which has a game of its own: the owner comes at `moment`, and with it that game ends."""
+        real, at, command = getattr(*moment[:2]), moment[1], moment[2]
+
+        def then(*given):
+            if not owners and (command is None or given[-1] == command):
+                self.owner_comes(owners)
+                # Ten seconds and on: a game that is not ended would be waited for for good, and the test could not say so.
+                since = time.monotonic()
+                while desktop.family(run.load(self.own(1)).pids, [self.name]) and time.monotonic() - since < 10:
+                    time.sleep(0.05)
+            return real(*given)
+        setattr(moment[0], at, then)
+        try:
+            passed = self.check(text, games=1, **options)
+        finally:
+            setattr(moment[0], at, real)
+            left_alone = bool(owners) and owners[0].poll() is None
+            for theirs in owners:  # now, or the next case would meet it
+                theirs.kill()
+                theirs.wait()
+        self.assertFalse(passed, self.out)
+        self.gone(1)  # the check has its answer before the guard is through with putting back
+        self.assertTrue(left_alone, "the owner's is left alone")
+        self.assertRegex(self.out[1], f'^not run 0: {warm.OWNER_PLAYS}: process {owners[0].pid}, .*, which is outside the test copies in ')
+        self.assertIn('which was not asked', '\n'.join(runner.said_by_guard(self.own(1))))
+        self.assertFalse(any(line.startswith('FAILED') for line in self.out), self.out)
+        self.assertAllPutBack()
+
+    def test_the_owner_starts_beside_a_script_with_a_game_of_its_own(self):
+        act = (lanes.check.Game, 'do', 'do act')
+        for text, options in (('fresh\n' + ACT, {}), (AT_THE_TITLE + 'do act\nallow <any>\n', {}), (ACT, {'desktop_kind': 'shared'})):
+            with self.subTest(text.split()[:2], **options):
+                self.assertEndedForTheOwner([], text, act, **options)
+
+    def test_the_owner_starts_while_a_game_for_one_script_is_starting(self):
+        self.assertEndedForTheOwner([], 'fresh\n' + ACT, (runner, 'wait_for_mod', None))
+
+    def test_a_run_in_the_owners_installation_is_not_taken_for_theirs(self):
+        self.assertTrue(self.check(ACT, game=self.game), self.out)
+        self.assertNotIn(warm.OWNER_PLAYS, '\n'.join(runner.said_by_guard(self.home)))
+
     def test_a_game_of_the_owners_that_is_closed_to_us(self):
         """As one that was started as administrator is: it runs, and Windows tells nothing of it."""
         self.warm()
