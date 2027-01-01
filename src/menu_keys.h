@@ -90,6 +90,10 @@ void Deliver(KeyboardMenu::Act act, D2RL::Input::Modifier with = D2RL::Input::Mo
 // Shift, Ctrl and Alt as they are down now, and as they were when `act` was pressed: a click must not wait to ask.
 ClickModifiers::Keys HeldKeys();
 ClickModifiers::Keys PressedWith(KeyboardMenu::Act act);
+// A press of A or D is anew when its key has come up since the last one that was (press_gate.h); `act` is the click's.
+bool Anew(KeyboardMenu::Act act);
+// A click's key has come up, as the loader or the game's window reports it. Any thread.
+void CameUp(KeyboardMenu::Act act);
 // The keys of the menu seen directly. One the loader delivers is the loader's;
 // one it does not, on a screen where it delivers none, is acted on from here.
 // `menu` names the open panels, for the log.

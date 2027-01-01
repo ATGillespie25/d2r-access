@@ -100,6 +100,8 @@ bool Press(const D2RL::PluginContext* context, std::string_view button);
 // something that takes every click.
 enum class GameScreen { QuestLog, Character, RightSkills, LeftSkills };
 bool Screen(const D2RL::PluginContext* context, GameScreen screen);
+// The key of a click has come up, as the loader reports it: the next press of it is anew. Any thread.
+void LetGo(Act act);
 // The game's own filling of the belt from the inventory (native_belt_fill.h),
 // while the belt is in the menu; what came of it is said (belt_fill.h). False when
 // the game can't be asked or the belt is not in the menu.

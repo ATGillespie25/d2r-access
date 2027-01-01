@@ -201,6 +201,8 @@ characters it has.
 | Alt+T | transmutes, with the cube open |
 | Alt+Page Up, Alt+Page Down | the pages of the shared stash |
 
+A key held down clicks once. If you press again before the game has answered, you may hear "Not yet": nothing was done, so wait for the outcome and press again.
+
 To drop gold, press A on the gold, type how much, leave the box with Enter, then go to the button and press Enter. You hear how much was
 dropped.
 

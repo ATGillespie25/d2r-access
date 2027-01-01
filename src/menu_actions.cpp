@@ -4,6 +4,7 @@
 #include "async_log.h"
 #include "belt_fill.h"
 #include "character_stats.h"
+#include "click_guard.h"
 #include "click_words.h"
 #include "delete_countdown.h"
 #include "dialog_answer.h"
@@ -65,7 +66,6 @@ using MenuModel::PointerRect;
 using MenuModel::TabText;
 using MenuModel::Targets;
 
-constexpr uint64_t ClickGapMs = 200;    // a held key repeats its press; a click is not repeated
 constexpr std::string_view DeleteButton = "DeleteCharacter";
 // The HUD's two skill buttons. Between them the HUD has nothing of its own.
 constexpr std::string_view LeftSkill = "LeftSkillButton", RightSkill = "RightSkillButton";
@@ -102,10 +102,7 @@ uint64_t g_lastClick = 0;
 }
 
 void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, ClickModifiers::Keys with, int key) {
-	// Counted from the last press that came, so a key held down clicks once.
-	const bool repeated = now - g_lastClick < ClickGapMs;
 	g_lastClick = now;
-	if (repeated) return;
 	const auto [shift, control, alt] = with;
 	// What is asked before it is done is asked of the game as it is now, not as last looked at.
 	if (Engaged() && (MenuParts::Asking() || MenuParts::AtOnce(At()))) Refresh(context, now);
@@ -116,6 +113,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
+	if (entry && ClickGuard::HeldBack(context, now, *entry)) return;
+	entry = Engaged() ? EntryOf(At().widget) : nullptr; // the guard may have read the menu again
 	const MenuPart::Press press{context, now, button == MenuMouse::Button::Left ? MenuPart::Button::Left : MenuPart::Button::Right, with};
 	if (entry) {
 		const auto acted = MenuParts::Act(At(), press);
@@ -196,6 +195,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt)))
 		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
 			.occupied = MenuModel::ItemAt(*entry, At()) != 0});
+	if (entry) ClickGuard::Sent(*entry);
 	// The one button that has to be held is held for as long as the key. Any other is let go at once, for they act as it
 	// comes up: a window opened as the key did.
 	const bool holds = entry && entry->name == DeleteCountdown::Confirm && NativeWidgets::ReadName(entry->panel) == DeleteCountdown::Panel;

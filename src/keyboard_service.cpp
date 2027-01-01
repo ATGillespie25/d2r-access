@@ -84,6 +84,7 @@ Play::Requests g_requests;
 // A key that presses a button of the open menu, by the button's name in the layout.
 std::atomic<const char*> g_press{nullptr};
 std::atomic<bool> g_sort{false}, g_fill{false};
+std::atomic<bool> g_fillHeld{false}; // the key that fills the belt has not come up since it was taken
 constexpr const char* RepairAllButton = "button_repair_all";
 constexpr const char* RepairButton = "button_repair";
 constexpr const char* TransmuteButton = "convert";
@@ -201,7 +202,7 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	case Menu::Repair:       g_press = RepairButton; break;
 	case Menu::Transmute:    g_press = TransmuteButton; break;
 	case Menu::Sort:         g_sort = true; break;
-	case Menu::FillBelt:     g_fill = true; break;
+	case Menu::FillBelt:     if (!g_fillHeld.exchange(true)) g_fill = true; break;
 	case Menu::Usable:
 		KeyboardMenu::Deliver(modifier == D2RL::Input::Modifier::Shift ? Act::UsablePrevious : Act::Usable);
 		break;
@@ -212,13 +213,24 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	}
 }
 
+// A click's or the fill's key has come up: its next press is anew.
+void LetGo(KeyBindings::Menu key) {
+	using KeyBindings::Menu;
+	if (key == Menu::ClickLeft) KeyboardMenu::LetGo(KeyboardMenu::Act::ClickLeft);
+	if (key == Menu::ClickRight) KeyboardMenu::LetGo(KeyboardMenu::Act::ClickRight);
+	if (key == Menu::FillBelt) g_fillHeld = false;
+}
+
 // What a key means here and now, done or posted; whether it is kept from the game. Any thread.
 bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input::Modifier modifier) {
 	using KeyBindings::HoldChange;
 	const auto context = Now();
 	const auto verdict = KeyBindings::Resolve(row, pressed, modifier, context);
 	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, KeyDown);
-	if (!pressed) g_requests.Unspend(key, KeyDown);
+	if (!pressed) {
+		g_requests.Unspend(key, KeyDown);
+		LetGo(row.menu);
+	}
 	const bool counts = !pressed || g_requests.Takes(key, KeyBindings::Plays(context));
 	if (!verdict.kept) {
 		if (pressed) {
@@ -513,7 +525,7 @@ void Unregister() {
 	MovementService::End("unregister", false);
 	g_press = nullptr;
 	g_sort = false;
-	g_fill = false;
+	g_fill = g_fillHeld = false;
 	WeaponSwapOrder::Reset();
 	GameSession::Unsubscribe(OnSession);
 	if (g_context && g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);

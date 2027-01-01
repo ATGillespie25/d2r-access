@@ -79,6 +79,7 @@ bool g_heldOff = false;
 size_t g_things = 0;        // how many things the menu had when they were last listed in the log
 uint64_t g_thingsLogged = 0;
 NativeUi::Cell g_client{0, 0}; // client size last logged in Census
+uint32_t g_keyMoves = 0;    // see KeyMoves
 bool g_parkOwed = false;    // the cursor put the pointer somewhere, and play has not parked it yet
 bool g_entered = false;     // the cursor is where the menu was entered, and no key has moved it
 bool g_moved = false;       // see Moved: a tab turned enters its page anew, and is a key all the same
@@ -375,6 +376,7 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 }
 
 void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction, bool held) {
+	++g_keyMoves;
 	if (!g_engaged) {
 		g_engaged = true;
 		(void)g_arrival.End();
@@ -425,6 +427,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 }
 
 void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	++g_keyMoves;
 	if (!g_engaged) {
 		g_engaged = true;
 		AsyncLog::Info(context, "[cursor] taken by Tab");
@@ -468,6 +471,7 @@ bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
 	if (!MenuParts::Holds() || !g_engaged) return false;
 	Refresh(context, now);
 	if (!g_place.widget) return false;
+	++g_keyMoves;
 	g_moved = true;
 	g_entered = false;
 	Ordered(context, now, last ? MenuOrder::Key::Last : MenuOrder::Key::First, false);
@@ -481,6 +485,7 @@ bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	Refresh(context, now);
 	const auto turn = g_place.widget ? MenuParts::TurnTab(g_place, delta) : std::nullopt;
 	if (!turn) return false;
+	++g_keyMoves;
 	g_moved = true;
 	g_entered = false;
 	if (turn->outcome == MenuOrder::Outcome::Turn) Turn(context, now, turn->to);
@@ -491,6 +496,7 @@ bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 
 void Usable(const D2RL::PluginContext* context, uint64_t now, bool back) {
 	const auto& strings = Strings::Current();
+	++g_keyMoves;
 	g_engaged = true;
 	g_titled = false;
 	g_logBuild = true;
@@ -522,6 +528,7 @@ void Engage() { g_engaged = true; }
 const Place& At() { return g_place; }
 const std::string& Menu() { return g_menu; }
 bool Moved() { return g_moved; }
+uint32_t KeyMoves() { return g_keyMoves; }
 bool Landed() { return g_landed; }
 bool Holding() { return g_holding; }
 bool Turning() { return MenuMouse::Busy() || MenuScroll::Row().widget || MenuNearest::AtEdge() || MenuParts::Turning(); }

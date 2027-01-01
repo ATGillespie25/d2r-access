@@ -25,6 +25,8 @@ const MenuCursor::Place& At();
 const std::string& Menu();
 // Whether a key brought the cursor where it is, or turned its tab; false while it stands where the menu was entered.
 bool Moved();
+// How many keys have moved the cursor, a tab's turn among them. Only whether it is the same is of use.
+uint32_t KeyMoves();
 // Whether the pointer went to where the cursor is.
 bool Landed();
 // Whether an item was in hand when the pointer was last placed.

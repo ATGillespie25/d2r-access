@@ -429,6 +429,7 @@ add_library(d2r-access SHARED
 	src/cursor_voice.cpp
 	src/menu_controls.cpp
 	src/menu_actions.cpp
+	src/click_guard.cpp
 	src/menu_keys.cpp
 	src/settings_list.cpp
 	src/settings_store.cpp
@@ -827,6 +828,8 @@ if(BUILD_TESTING)
 	add_test(NAME answer-wait COMMAND answer-wait-tests)
 	d2r_test(belt-fill-watch-tests tests/belt_fill_watch_tests.cpp)
 	add_test(NAME belt-fill-watch COMMAND belt-fill-watch-tests)
+	d2r_test(press-gate-tests tests/press_gate_tests.cpp)
+	add_test(NAME press-gate COMMAND press-gate-tests)
 	d2r_test(swap-answer-tests tests/swap_answer_tests.cpp)
 	add_test(NAME swap-answer COMMAND swap-answer-tests)
 	d2r_test(tooltip-text-tests tests/tooltip_text_tests.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)

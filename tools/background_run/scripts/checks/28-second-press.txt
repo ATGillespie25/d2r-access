@@ -1,0 +1,14 @@
+# A key pressed again before the first press is answered is answered too: "Not yet", and it never drops the item that has
+# just come under the cursor unnamed.
+start play
+character claudetest
+
+press i
+  interrupts Inventory, items: <n>. Cracked Javelin. <any>
+quick do keyboard-click-control, do keyboard-click-control
+  each Not yet
+  each Dropped, Cracked Javelin
+  each Bolts. Quantity: <n> of <n>
+do keyboard-click-control
+  says Dropped, <any>
+  allow <any>
