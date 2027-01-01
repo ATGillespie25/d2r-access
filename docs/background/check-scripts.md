@@ -83,7 +83,7 @@ three, for the script that deletes one: copies of `claudetest` under the names c
 The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, those in `scripts/checks` play one thing each, and those in `scripts/objects` use a bed, chests and doors from every side. What to write next is in the [checks to write](checks-to-write.md). Each
 run tells the time each script took, on the error output.
 
-The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.
+The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with Attack on Q and Prayer on E, two points in Sacrifice and one in Prayer, a corpse in the camp, and javelins, bolts and arrows in the inventory.
 
 ## Still wanted
 

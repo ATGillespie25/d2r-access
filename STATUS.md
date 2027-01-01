@@ -25,6 +25,10 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
   owner; [what was found](docs/devlog/2026-12-31-s-when-ringed.md).
 - **Packs on B, 2027-01-01:** a group of enemies chosen and gone through as one. Played by scripts, with the attack held and with Blood Raven
   leading, not by the owner; no skill over an area and no unique-led pack was tried. [Why](docs/devlog/2026-12-31-packs.md).
+- **Comma describes, 2027-01-01:** with a skill key, an item, a target or a menu line, from one key, and a skill's numbers with no window open.
+  Played by scripts, not with the real keyboard, nor as a guest or in another language. [Why](docs/devlog/2027-01-01-describe-key.md).
+- **Using objects, 2027-01-01:** F goes to a spot the game takes the object from, and says "Locked, Chest" without a key. Measured over 310
+  uses and played by scripts, not as a guest. [Why](docs/devlog/2027-01-01-object-reach.md).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks go on without stopping. Played by scripts.
 - **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).

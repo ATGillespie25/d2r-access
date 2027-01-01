@@ -1,7 +1,7 @@
 # A skill's description without a window
 
 How the mod can get the text of the skill tree's tooltip, with the numbers of the player's current level, while nothing is open. The code is `src/native_skill_text.*`; `src/skill_text_probe.*` holds it
-against what the game draws. Nothing speaks it yet. Addresses are RVAs of 3.4.95041, READ in the running image; 3.3.93787 had at least `0x14F0F20` at the same place.
+against what the game draws. The describe key speaks it, and the skill tree takes its levels from it. Addresses are RVAs of 3.4.95041, READ in the running image; 3.3.93787 had at least `0x14F0F20` at the same place.
 
 ## The game's builders
 

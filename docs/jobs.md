@@ -28,6 +28,7 @@ Nothing.
 - Merging `fork-foundation` into `main`.
 - After they have fought with S and B: whether being shut in needs [a sound](devlog/2026-12-31-s-when-ringed.md#turned-down), and whether packs need [a priority](devlog/2026-12-31-packs.md#what-the-owner-decided) by what an enemy can do.
 - A look at decisions 73 to 101, what 102 says of a shop's question, and the lines for packs (110 to 112), in the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- When a bed or a casket stays shut because its roll gave nothing ([bug](live-bugs.md)): say so and let them press again, which the assistant recommends, or have F go on until it opens.
 - Four small questions, whenever they come up in play:
   - In the stash, do you miss being told that a cube can be used beside the tab?
   - When you can't wear something, does the character's own voice get in the way of "Cannot equip"?
