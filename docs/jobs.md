@@ -16,9 +16,8 @@ Nothing.
    - News: loot, quests, places, the death's place.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
 2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
-3. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
-4. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
-5. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
+3. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
+4. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
 
 ## Later
 

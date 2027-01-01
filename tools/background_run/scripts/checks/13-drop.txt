@@ -1,0 +1,20 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 3, Ctrl+A, and "Bugs of the second live run" 4. What is dropped is
+# said, then the next item. F passes by what the player dropped, until J chooses it.
+start play
+character claudetest
+
+press i
+  interrupts Inventory, items: <n>. <any>
+repeat 5 press down
+  says Damaged Buckler
+  allow <any>
+do keyboard-click-control
+  queued Dropped, Damaged Buckler
+  queued Low Quality Throwing Knife. <any>
+press i
+do act
+  interrupts Nothing near
+do jump-loot-nearest
+  interrupts Damaged Buckler, <direction>, <n>
+do act
+  says <Picked up|Picked up, Damaged Buckler>

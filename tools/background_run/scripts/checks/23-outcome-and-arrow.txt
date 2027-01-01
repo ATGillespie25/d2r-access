@@ -1,0 +1,18 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 4. An arrow right after the key takes neither the item nor the
+# outcome away.
+start play
+character claudetest
+
+press i
+  interrupts Inventory, items: <n>. Cracked Javelin. <any>
+quick do keyboard-click-control, press down
+  each Dropped, Cracked Javelin
+  each Arrows. Quantity: <n> of <n>
+  allow Bolts. Quantity: <n> of <n>
+repeat 3 press down
+  says Damaged Buckler
+  allow <any>
+quick do skill-four-in-place, press down
+  each Equipped: Damaged Buckler
+  each Scroll of Identify
+  allow Low Quality Throwing Knife. <any>

@@ -1,0 +1,32 @@
+# docs/live-checks.md: "The menu faults of the background runs" 10, without the deposit, and "Dialogs and menus with the keyboard" 5.
+start play
+character claudetest
+given item gld ground
+
+do act
+  says <n> gold
+  says Picked up
+press i
+  interrupts Inventory, items: <n>. <any>
+press up
+  interrupts <n> gold
+do skill-four
+  interrupts Drop Gold
+  allow <any>
+# The hint comes once in a game.
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+type 2
+  says 2
+  allow <any>
+press enter
+  interrupts ok
+press enter
+  says Dropped, 2 gold
+  allow <any>
+press i
+  allow <any>
+do act
+  interrupts Nothing near
+do jump-loot-nearest
+  interrupts 2 gold, <direction>, <n>

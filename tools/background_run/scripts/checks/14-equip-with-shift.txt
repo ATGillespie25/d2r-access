@@ -1,0 +1,21 @@
+# docs/live-checks.md: "The menu bugs of the second live run" 3, Shift+A. What was put on is said, then the next item.
+start play
+character claudetest
+
+press i
+  interrupts Inventory, items: <n>. <any>
+repeat 5 press down
+  says Damaged Buckler
+  allow <any>
+do skill-four-in-place
+  queued Equipped: Damaged Buckler
+  queued Low Quality Throwing Knife. <any>
+press tab
+  allow <any>
+repeat 4 press down
+  says Left weapon slot. Damaged Buckler
+  allow <any>
+# The outcome should lead, and doesn't: docs/live-bugs.md. Once it does, two lines of "queued" belong here.
+do skill-four-in-place
+  each Unequipped: Damaged Buckler, Inventory
+  each Left weapon slot. Empty

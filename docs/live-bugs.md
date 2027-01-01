@@ -14,10 +14,26 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
+- **Filling the belt with Alt+F says nothing,** neither when potions went in nor when there was none to put there. Seen each time, in four scripts on 2026-12-31: the log has `[belt-fill] sent, 3 planned`, the items move,
+  and no speech follows. `MenuActions::FillBelt` has no words for it, and a second Alt+F within `FillGapMs` is dropped as silently (READ).
+- **The last chat line is said again each time the chat is closed.** Write "hello", send it: "claudetest: hello". Open the chat and press Escape while the line is still on the screen: "claudetest: hello" once more, as often as you do it
+  (every try, 2026-12-31). The list of messages is hidden while the chat is open, and `UiNotifications::Reader` forgets what it no longer sees (READ). A friend's line should do the same.
+- **What came of Shift+A or Ctrl+A on a worn item comes second:** "Left weapon slot. Empty", then "Unequipped: Damaged Buckler, Inventory" or "To the personal stash, Damaged Buckler". From the bag the outcome leads, as it should. Every try, 2026-12-31;
+  `14-equip-with-shift` and `26-stash-moves` take either order until it is mended.
+- **A second Ctrl+A within a fifth of a second of the first is dropped, and nothing is said:** "Dropped, Cracked Javelin", "Bolts", and the bolts stay. Seen in both tries on 2026-12-31, with the presses 50 ms apart. `ClickGapMs` (`menu_actions.cpp`) takes it for
+  the repeat of a held key. The same must hold for A, Shift+A and D.
+- **The box for dropping gold is named again after the first digit:** "2", and at once over it "Drop Gold, text field, 2". The digits after the first are said alone. Every try, 2026-12-31.
+- **Ctrl+Tab in a shop is silent** and the cursor stays. It goes for the skill tree, `[cursor] menus: open 1, to 2 (MiniMenuSkillTree), button found`, which doesn't open beside a shop. Every try, 2026-12-31.
+- In a shop the gold in the bag is "0", a bare number, where the bag alone says "0 gold". Seen once, 2026-12-31.
+- In character creation Enter on "Create a 'Reign of the Warlock' version of your character. button" is silent. Seen once, 2026-12-31.
+- The question before buying is read "Buy. Tome of Town Portal. Gold:. 350", with a full stop after the colon. Every try, 2026-12-31.
 - Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.
 
 ### Checks that sometimes fail, 2026-12-31
 
+- **Escape on the death screen didn't take the player to town,** once, in `situations/06-dead-keys`, 19:29:12. The character had lain dead for seconds (mode 17). The game shut `YouDiedModal` and opened it again 10 ms later, and the log has no
+  `command 0x3F`, which follows in every try that worked. The player hears "You have died. Press ESC to continue. Continue" again and has to press again. The script presses 1 and I before the Escape since that day: with them 1 of 18 tries failed,
+  without them 0 of 12, which doesn't tell whether they matter.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
 ### Found in the background, 2026-12-30
