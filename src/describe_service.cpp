@@ -12,6 +12,7 @@
 #include "screen_reader.h"
 #include "settings_menu.h"
 #include "skill_cast_plan.h"
+#include "skill_description.h"
 #include "skill_key_service.h"
 #include "speech_strings.h"
 #include "target_service.h"
@@ -95,7 +96,7 @@ void Target(const Play::Lifecycle& state) {
 void Skill(int slot) {
 	const int skill = NativeSkillBar::KeyboardSkill(slot).value_or(SkillCastPlan::NoSkill);
 	if (skill == SkillCastPlan::NoSkill) return SkillKeyService::SayEmpty();
-	Speak(DescribeWords::Skill(NativeSkillBar::SkillName(skill), std::nullopt, Strings::Current()));
+	Speak(DescribeWords::Skill(NativeSkillBar::SkillName(skill), SkillWords::Of(skill), Strings::Current()));
 }
 }
 

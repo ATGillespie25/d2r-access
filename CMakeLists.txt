@@ -356,6 +356,7 @@ add_library(d2r-access SHARED
 	src/play_requests.cpp
 	src/describe_service.cpp
 	src/describe_words.cpp
+	src/skill_description.cpp
 	src/skill_cast_plan.cpp
 	src/hand_restore.cpp
 	src/skill_press.cpp
