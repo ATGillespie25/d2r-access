@@ -101,8 +101,8 @@ bool Press(const D2RL::PluginContext* context, std::string_view button);
 enum class GameScreen { QuestLog, Character, RightSkills, LeftSkills };
 bool Screen(const D2RL::PluginContext* context, GameScreen screen);
 // The game's own filling of the belt from the inventory (native_belt_fill.h),
-// while the belt is in the menu. False when there was nothing to fill, the
-// game refused, or the belt is not in the menu.
+// while the belt is in the menu; what came of it is said (belt_fill.h). False when
+// the game can't be asked or the belt is not in the menu.
 bool FillBelt(const D2RL::PluginContext* context);
 // The game's own sorting (native_sort.h) of the grid the cursor is in, or of
 // the player's inventory when it is in none, with what came of it said (sort_report.h).

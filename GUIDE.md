@@ -197,7 +197,7 @@ characters it has.
 | Shift+D | in a shop, buys as many as fit, for potions, scrolls and keys |
 | Ctrl+R | repairs everything, at a smith |
 | Alt+S | sorts the grid you are in, and says the room that leaves |
-| Alt+F | fills the belt from the inventory |
+| Alt+F | fills the belt from the inventory, and says how many went in |
 | Alt+T | transmutes, with the cube open |
 | Alt+Page Up, Alt+Page Down | the pages of the shared stash |
 

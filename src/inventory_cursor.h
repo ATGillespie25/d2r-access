@@ -4,6 +4,7 @@
 #include <D2RLPlugin/item.h>
 #include <initializer_list>
 #include <optional>
+#include <vector>
 
 namespace D2RL { struct PluginContext; }
 
@@ -19,6 +20,8 @@ std::optional<ItemState> Held(const D2RL::PluginContext* context);
 std::optional<ItemState> Find(const D2RL::PluginContext* context, uint32_t runtimeId);
 // Whether the local player has an item with this table code in this container.
 bool Holds(const D2RL::PluginContext* context, D2RL::Items::ItemContainer container, uint32_t code);
+// The runtime ids of the local player's items in this container; nothing when unreadable.
+std::optional<std::vector<uint32_t>> Ids(const D2RL::PluginContext* context, D2RL::Items::ItemContainer container);
 // The quantities of the player's items with one of these codes added up, in the backpack, belt, cube and stash; nothing when unreadable.
 std::optional<int> Count(const D2RL::PluginContext* context, std::initializer_list<uint32_t> codes);
 }

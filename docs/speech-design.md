@@ -480,6 +480,10 @@ Chosen 2026-12-31 by an assistant, for the death screen ([why](devlog/2026-12-31
 87. The death's words come in two parts: that you died at once, "Press ESC to continue." and "Continue" only as the game takes the key. The alternatives
     were one line that asks too early, as before, and keeping the player's Escape for them till the game takes it.
 
+Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-menu-presses.md)). Unratified.
+
+96. Filling the belt says "To the belt: 3" once the game shows them there, "Nothing for the belt", or "Refused" (with an item in hand "Refused, Bolts").
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -549,6 +553,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
   say where they are now, and the walk ends.
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
+- **Filling the belt:** "To the belt: 3", "Nothing for the belt", "Refused" (96).
 - **An item key in the bag:** the outcome first, then what the cursor is on after it, neither cut off: "Equipped: Buckler", "Amulet. Unidentified".
 - **Skills and potion keys in play:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.
 - **A skill key pressed instead of another,** which is then not cast: the new skill's name, "Ice Bolt".

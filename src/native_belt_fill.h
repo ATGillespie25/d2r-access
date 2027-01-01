@@ -2,6 +2,7 @@
 
 #include <D2RLPlugin/api.h>
 #include <cstdint>
+#include <vector>
 
 // The game's own filling of the belt from the inventory. The controller has
 // it on a held button ("Hold to Populate Belt"); with the mouse there is
@@ -17,6 +18,6 @@ bool Initialize(const D2RL::PluginContext* context);
 bool Available();
 // UI thread. `belt` is the HUD's BeltWidget, shown. Nothing is the game's own
 // answer that no potion of the inventory has a slot to go to; Refused, that an
-// item is in hand or the belt has no owner.
-Result Fill(const D2RL::PluginContext* context, uintptr_t belt);
+// item is in hand or the belt has no owner. Sent: `asked` is given the runtime ids of the potions the order names.
+Result Fill(const D2RL::PluginContext* context, uintptr_t belt, std::vector<uint32_t>* asked = nullptr);
 }

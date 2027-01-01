@@ -652,6 +652,9 @@ inline constexpr Table koKR {
 	.sortRefused = "정렬하지 못했습니다",
 	.itemEquipped = "장착함: %s",
 	.itemDrunk = "마심, %s",
+	.notYet = "아직 안 됩니다",
+	.beltFilled = "벨트로: %s",
+	.beltNothing = "벨트에 넣을 것이 없습니다",
 };
 
 }

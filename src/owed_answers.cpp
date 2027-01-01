@@ -1,3 +1,4 @@
+#include "belt_fill.h"
 #include "owed_answers.h"
 
 #include "act_watch.h"
@@ -53,6 +54,7 @@ constexpr Row Table[] = {
 	{"hand-restore", SkillKeyService::Restoring},
 	// Items and gold.
 	{"gold", GoldMoved::Owes},
+	{"belt-fill", BeltFill::Owes},
 	{"bag-move", [] { return GameSession::Now().ready && InventoryArrivalService::Waits(); }},
 	{"item-hand", ItemHandReader::Settles},
 	{"equip", ItemHandReader::Equips},

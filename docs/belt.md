@@ -35,6 +35,13 @@ In play a key 1 to 4 on an empty bottom slot is "Empty", with Shift (the hirelin
 looks at the key, and at the slot now and an update before (`src/game_keys.*`), so a potion that was drunk is never called empty. Not known: whether
 the game drinks the translucent potion for a keyboard's key.
 
+## Filling it
+
+Alt+F in a menu with the belt asks the game's own filling (`native_belt_fill`), which plans which potions go where and sends the order. `belt_fill` holds the
+ids it planned and says "To the belt: 3" once all are in the belt, or how many were when no answer is coming any more (`answer_wait.h`, and one second for a
+guest, who sees no turns of the host's game). None in is "Refused". With nothing to place, "Nothing for the belt". A second Alt+F while one is under way is
+"Not yet": the server refuses a plan made before it has carried out the last.
+
 ## Native evidence
 
 Build 3.3.93787, full mapped image captured read-only on 2026-09-23 at the

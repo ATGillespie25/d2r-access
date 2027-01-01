@@ -2,6 +2,7 @@
 
 #include "act_tabs.h"
 #include "async_log.h"
+#include "belt_fill.h"
 #include "character_stats.h"
 #include "click_words.h"
 #include "delete_countdown.h"
@@ -16,7 +17,6 @@
 #include "menu_keys.h"
 #include "menu_model.h"
 #include "menu_parts.h"
-#include "native_belt_fill.h"
 #include "native_class_choice.h"
 #include "native_ground_items.h"
 #include "native_list_rows.h"
@@ -65,7 +65,6 @@ using MenuModel::PointerRect;
 using MenuModel::TabText;
 using MenuModel::Targets;
 
-constexpr uint64_t FillGapMs = 500;     // a plan sent again before the server answered is one it refuses
 constexpr uint64_t ClickGapMs = 200;    // a held key repeats its press; a click is not repeated
 constexpr std::string_view DeleteButton = "DeleteCharacter";
 // The HUD's two skill buttons. Between them the HUD has nothing of its own.
@@ -100,7 +99,6 @@ bool Covered() {
 constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
 
 uint64_t g_lastClick = 0;
-uint64_t g_lastFill = 0;
 }
 
 void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, ClickModifiers::Keys with, int key) {
@@ -416,12 +414,10 @@ bool Sort(const D2RL::PluginContext* context) {
 
 bool FillBelt(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
-	if (now - g_lastFill < FillGapMs) return true;
 	Refresh(context, now);
 	for (const auto& entry : Entries()) {
 		if (!entry.belt) continue;
-		if (NativeBeltFill::Fill(context, entry.widget) != NativeBeltFill::Result::Sent) return false;
-		g_lastFill = now;
+		if (!BeltFill::Press(context, entry.widget)) return false;
 		// The potions are where the game put them now.
 		NativeTooltips::Landed();
 		LookOut(now);

@@ -652,6 +652,9 @@ inline constexpr Table ruRU {
 	.sortRefused = "Не отсортировано",
 	.itemEquipped = "Надето: %s",
 	.itemDrunk = "Выпито, %s",
+	.notYet = "Ещё нет",
+	.beltFilled = "На пояс: %s",
+	.beltNothing = "Для пояса ничего нет",
 };
 
 }

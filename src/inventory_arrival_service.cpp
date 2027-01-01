@@ -1,5 +1,6 @@
 #include "inventory_arrival_service.h"
 #include "async_log.h"
+#include "belt_fill.h"
 #include "cube_notice.h"
 #include "cube_state.h"
 #include "game_turns.h"
@@ -50,6 +51,7 @@ uint32_t g_heldBefore = 0;
 InventoryMoves::Watch g_moves;
 bool g_justAsked = false; // in this update
 bool g_keySince = false;  // a key was pressed after the one that is still to be answered
+bool g_keptBack = false;  // one was answered "Not yet", which the outcome doesn't cut off
 bool g_shift = false;     // the item was to be used by the mercenary
 std::string g_answer;     // what came of a key, put together before it is said
 
@@ -64,7 +66,7 @@ void Tell(bool asked, const std::string& text) {
 // is not cut off, and the answer still comes.
 void Answer() {
 	if (g_answer.empty()) return;
-	if (g_keySince) ScreenReader::Lead(g_answer);
+	if (std::exchange(g_keptBack, false) || g_keySince) ScreenReader::Lead(g_answer);
 	else ScreenReader::Urge(g_answer);
 	g_answer.clear();
 }
@@ -253,7 +255,7 @@ namespace {
 void Ask(const Item& item, InventoryMoves::Ask ask, InventoryMoves::Kind kind = InventoryMoves::Kind::Plain) {
 	g_moves.Asked(item, GetTickCount64(), ask, kind);
 	g_justAsked = true;
-	g_keySince = false;
+	g_keySince = g_keptBack = false;
 }
 }
 
@@ -332,7 +334,13 @@ void Used(const D2RL::PluginContext* context, uint32_t id, bool shift) {
 	g_shift = shift;
 }
 
-bool Owes() { return !g_keySince && g_moves.Asks(); }
+bool Owes() { return !g_keySince && (g_moves.Asks() || BeltFill::Owes()); }
+bool Asking() { return g_moves.Asks(); }
+void KeptBack() { g_justAsked = g_keptBack = true; }
+void KeyAnswering() {
+	g_justAsked = true;
+	g_keySince = g_keptBack = false;
+}
 void TellGold(const D2RL::PluginContext* context) { if (g_enabled) AnnounceGoldDeposit(context); }
 
 bool StashNotice() { return g_stashNotice.load(); }
@@ -344,7 +352,7 @@ void Unregister() {
 	g_heldBefore = 0;
 	g_moves.Reset();
 	g_answer.clear();
-	g_justAsked = g_keySince = false;
+	g_justAsked = g_keySince = g_keptBack = false;
 	g_gold = -1;
 	g_nextSample = 0;
 }

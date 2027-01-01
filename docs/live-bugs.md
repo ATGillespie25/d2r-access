@@ -14,8 +14,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
-- **Filling the belt with Alt+F says nothing,** neither when potions went in nor when there was none to put there. Seen each time, in four scripts on 2026-12-31: the log has `[belt-fill] sent, 3 planned`, the items move,
-  and no speech follows. `MenuActions::FillBelt` has no words for it, and a second Alt+F within `FillGapMs` is dropped as silently (READ).
 - **The last chat line is said again each time the chat is closed.** Write "hello", send it: "claudetest: hello". Open the chat and press Escape while the line is still on the screen: "claudetest: hello" once more, as often as you do it
   (every try, 2026-12-31). The list of messages is hidden while the chat is open, and `UiNotifications::Reader` forgets what it no longer sees (READ). A friend's line should do the same.
 - **What came of Shift+A or Ctrl+A on a worn item comes second:** "Left weapon slot. Empty", then "Unequipped: Damaged Buckler, Inventory" or "To the personal stash, Damaged Buckler". From the bag the outcome leads, as it should. Every try, 2026-12-31;
