@@ -89,6 +89,7 @@
 #include "speech_strings.h"
 #include "ui_message_monitor.h"
 #include "ui_thread_pump.h"
+#include "update_pace_log.h"
 #include "tab_highlight.h"
 #include "vitals_service.h"
 #include "weapon_swap_service.h"
@@ -231,7 +232,7 @@ void SampleInput(Update& update) {
 		ScreenReader::Pressed();
 		PlaceSpeech::Shared().Pressed();
 	}
-	CloseCause::Tick();
+	CloseCause::Tick(update.now);
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
 	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());
@@ -353,6 +354,7 @@ constexpr ServiceTable::Row Services[] = {
 		"[weapon-swap] Weapon swap announcements unavailable."},
 	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
 	{"FocusProbe", Tick<FocusProbe::Tick>},
+	{"UpdatePaceLog", Tick<UpdatePaceLog::Tick>},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 	{"News", Tick<News::Tick>, Start<News::Register>, News::Unregister, "[news] Its session listener failed."},

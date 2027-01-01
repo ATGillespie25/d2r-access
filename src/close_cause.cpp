@@ -6,6 +6,6 @@
 namespace D2RAccess::CloseCause {
 namespace { Watch g_watch; }
 
-void Tick() { g_watch.Update(InputDirection::Pressed() || MenuMouse::Busy()); }
+void Tick(uint64_t now) { g_watch.Update(InputDirection::Pressed() || MenuMouse::Busy(), now); }
 bool ByKey() { return g_watch.Near(); }
 }

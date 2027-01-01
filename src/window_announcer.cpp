@@ -14,6 +14,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
+#include "update_count.h"
 
 #include <windows.h>
 
@@ -25,8 +26,9 @@
 
 namespace D2RAccess::WindowAnnouncer {
 namespace {
-// The layout's own title is there first: the one the game sets is read this long after the panel opened. Guess.
-constexpr uint64_t RuntimeTitleDelayMs = 120;
+// The layout's own title is there first, and nothing tells when the game has set its own: it is read this long after the
+// panel opened, and not in the next update, which may be that long itself. Guess.
+constexpr uint64_t RuntimeTitleDelayMs = 120, RuntimeTitleUpdates = 2;
 const std::string RuntimeTitlePath[] = {"Title"};
 
 constexpr std::string_view MainMenuPanel = "MainMenuPanel";
@@ -52,7 +54,7 @@ constexpr ClassDescription ClassDescriptions[] = {
 enum class How { Title, Cut, Heading, Closing, Selection };
 struct Word { How how; std::string text; };
 std::vector<Word> g_words;
-struct { std::string panel; uint64_t due = 0; } g_runtime;
+struct { std::string panel; UpdateCount::Moment opened; } g_runtime;
 std::string g_lastSelection;
 bool g_deleted = false; // character select's order to delete comes just before its modal closes (a tester, 2026-10-22)
 bool g_gold = false;    // a confirmed gold window closes as the gold moves; the move is the news (a tester, 2026-10-23)
@@ -129,7 +131,7 @@ void Say(const D2RL::PluginContext* context, const Word& word) {
 }
 
 void TickRuntimeTitle(const D2RL::PluginContext* context) {
-	if (g_runtime.panel.empty() || GetTickCount64() < g_runtime.due) return;
+	if (g_runtime.panel.empty() || !UpdateCount::Passed(g_runtime.opened, GetTickCount64(), RuntimeTitleDelayMs, RuntimeTitleUpdates)) return;
 	const std::string panel = std::exchange(g_runtime.panel, {});
 	const auto& open = PanelState::OpenPanels();
 	if (std::ranges::find(open, panel) == open.end()) return;
@@ -151,7 +153,7 @@ void Opened(const D2RL::PluginContext* context, std::string_view panel, bool exc
 	}
 	if (!Heard(panel, exclusive, title)) return;
 	if (PanelReaders::Of(panel).title == PanelReaders::Title::Runtime) {
-		g_runtime = {std::string(panel), GetTickCount64() + RuntimeTitleDelayMs};
+		g_runtime = {std::string(panel), UpdateCount::At(GetTickCount64())};
 	} else g_words.push_back({How::Title, spoken});
 }
 

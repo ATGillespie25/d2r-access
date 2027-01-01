@@ -169,7 +169,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 
 | Key | What it does |
 |---|---|
-| I, T, Alt+C, Alt+Q | open the inventory, the skill tree, the character screen, the quest log |
+| I, T, Alt+C, Alt+Q | open the inventory, the skill tree, the character screen, the quest log; "unavailable" where they can't open, as in a shop |
 | A | chooses, presses, picks up, puts down |
 | D | uses an item, opens the cube, buys |
 | Enter | presses the button or row you just heard, but not an item in a grid |

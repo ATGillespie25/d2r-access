@@ -13,8 +13,7 @@ Nothing.
      and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
-2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
-3. **The [checks worth a script](background/checks-to-write.md),** from the top: first those where a fault costs an item, gold, a point or a character. Assistants do these, not the owner.
+2. **The [checks worth a script](background/checks-to-write.md),** from the top: first those where a fault costs an item, gold, a point or a character. Assistants do these, not the owner.
 
 ## Later
 
@@ -27,7 +26,7 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 99 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- A look at decisions 73 to 101 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
 - Installing the newest build in their game, after a backup of the build and the explored maps: once the new one has saved the maps, an older one can't read them.
 - Enter over the bag, the stash and a trade still opens the game's chat. Recommended: "Not on a button", as everywhere else. Then the bag has to be shut to write to a friend.
 - With the controller A spends a skill point at once. Recommended: ask first, as the keyboard does.

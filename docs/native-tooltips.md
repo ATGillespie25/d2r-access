@@ -30,7 +30,7 @@ finishes. It does not change the strings or the game's comparison selection.
 The UI thread re-resolves the tooltip panel. The hook checks that the incoming
 record belongs to the bounded vector and copies strings through guarded memory
 access. Without the panel wrapper, primary-only capture retains its 40 ms copy
-interval. Descriptions expire after 180 ms without rendering. Controller
+interval. Descriptions expire after 180 ms and two updates without rendering. Controller
 focus and its selection are copied alongside the text so an old cell's tooltip
 cannot be attached to a newly selected cell. Copies are protected by a short
 mutex; speech remains on the existing PRISM thread. Gameplay lifecycle,

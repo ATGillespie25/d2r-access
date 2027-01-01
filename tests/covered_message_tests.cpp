@@ -37,15 +37,18 @@ void SaidOnce() {
 	Check(watch.Update(true, "", 0, 9200) == News::None, "once too");
 }
 
-void RefusedAgain() {
+void RefusedAgain(uint64_t each) {
 	Watch watch;
 	(void)watch.Update(true, Refusal, 900, 1000);
 	Check(watch.Update(true, Refusal, 900, 1000 + Settle) == News::Said, "a refusal is said");
-	Check(!watch.Waits(900, 1100 + Settle) && watch.Waits(5000, 5000 + Answer - 1) && !watch.Waits(5000, 5000 + Answer), "only a later click is owed words, and for a while");
+	Check(!watch.Waits(900) && watch.Waits(5000), "only a later click is owed words");
 	Check(watch.Update(true, Refusal, 900, 5000) == News::None, "the click it answers does not say it twice");
-	Check(watch.Update(true, Refusal, 5000, 5000 + Answer - 1) == News::None, "another click has time to be answered");
-	Check(watch.Update(true, Refusal, 5000, 5000 + Answer) == News::Said, "the box still standing, it was refused again");
-	Check(watch.Update(true, Refusal, 5000, 9000) == News::None, "once for that click");
+	uint64_t now = 5000;
+	int updates = 0;
+	for (; watch.Update(true, Refusal, 5000, now += each) == News::None; ++updates) Check(watch.Waits(5000) && now < 7000, "another click has time to be answered");
+	Check(now >= 5000 + Answer && updates + 1 >= CoveredMessage::AnswerUpdates, "and updates enough for the game to close the box in");
+	Check(!watch.Waits(5000) && watch.Update(true, Refusal, 5000, 9000) == News::None, "the box still standing it was refused again, once for that click");
+	Check(watch.Waits(9500) && watch.Update(false, Refusal, 9500, 9510) == News::None && !watch.Waits(9500), "gone from the shop, nothing is owed");
 }
 
 void LeftToTheFocus() {
@@ -61,7 +64,7 @@ void LeftToTheFocus() {
 int main() {
 	Words();
 	SaidOnce();
-	RefusedAgain();
+	for (const uint64_t each : {7u, 16u, 143u}) RefusedAgain(each); // 144, 60 and 7 updates a second
 	LeftToTheFocus();
 	Passed();
 }

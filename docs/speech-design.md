@@ -497,6 +497,12 @@ Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-me
 98. Enter on the help button beside the version list in character creation says the version chosen: "Game Version, Reign of the Warlock".
 99. Texts put one after the other get no full stop after one that ends in a colon or a stop of its own: "Gold: 350".
 
+Chosen 2026-12-31 by an assistant ([why](devlog/2026-12-31-updates-and-time.md)). Unratified.
+
+100. A key for one of the game's screens, in a menu beside which that screen doesn't open, is "Unavailable". It goes for Alt+C and Alt+Q and for the game's own I, B, T, O, P, M, C, Q and H, beside a shop, the stash, a townsperson's
+     choices and the game menu. A key that opens or shuts anything says no more than the window does.
+101. In a text Left, Right, Home and End say the character as the caret comes to it, also while the key is held. Before, a held key was read only where it stopped, and that only on a slow screen.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -622,7 +628,7 @@ for anything but the target, buffs renewing.
 ### 10.7 Dialogue and menus
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`; the chat goes by the same rule. A
-  key counts when it went down in the few updates before the window went (`close_cause`).
+  key counts when the window went in the next two updates after it, or within a quarter of a second (`close_cause`).
 - The title is a line of its own, and what stands in the window waits behind it. A list's name and the place in it are one line: "Belt. Key 1, Empty".
 - A place is named once the game has its words, and is never called "Empty" before (79).
 - A control the game gives no words is its role alone, "button" or "text field". An internal name is never said.

@@ -440,7 +440,7 @@ void On() {
 		MSG down{}, up{};
 		Check(PeekMessageW(&down, window, WM_KEYDOWN, WM_KEYDOWN, PM_REMOVE) && PeekMessageW(&up, window, WM_KEYUP, WM_KEYUP, PM_REMOVE), "as messages, down and up");
 		Check(down.wParam == VK_LEFT && down.lParam == 0x014B0001 && up.lParam == static_cast<LPARAM>(0xC14B0001), "just as Windows makes them");
-		Check(runner.Ask("press q").find("no such key") != std::string::npos, "only the keys on the list can be pressed");
+		Check(runner.Ask("press n").find("no such key") != std::string::npos, "only the keys on the list can be pressed");
 		Keys(runner, window);
 		DestroyWindow(window);
 

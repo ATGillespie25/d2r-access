@@ -8,6 +8,7 @@
 #include "question_reader.h"
 #include "screen_reader.h"
 #include "test_support.h"
+#include "update_count.h"
 #include "window_announcer.h"
 
 #include <windows.h>
@@ -85,14 +86,19 @@ int main() {
 	Tick(nullptr);
 	Check(speech.empty() && withheld == std::vector<std::string>{"Character closed"}, "closed by a key it is silent, which is logged");
 	byKey = false;
-	{
+	for (const uint64_t each : {7u, 16u, 143u}) { // 144, 60 and 7 updates a second
 		CloseCause::Watch watch;
+		uint64_t now = 1000;
+		watch.Update(false, now);
 		Check(!watch.Near(), "no key yet");
-		watch.Update(true);
-		for (int i = 0; i < CloseCause::NearUpdates; ++i) watch.Update(false);
-		Check(watch.Near(), "a click takes some updates to shut a window");
-		watch.Update(false);
-		Check(!watch.Near(), "and later than that it shut by itself");
+		watch.Update(true, now += each);
+		const uint64_t pressed = now;
+		for (int update = 1; update < 3 || now + each < pressed + CloseCause::NearMs; ++update) {
+			Check(watch.Near(), "the game may take two updates, and a moment, to shut a window for a key");
+			watch.Update(false, now += each);
+		}
+		for (int update = 0; update < 2; ++update) watch.Update(false, now += each);
+		Check(!watch.Near() && now - pressed < 1000, "and later than that it shut by itself");
 	}
 
 	// The game shows a window an update after its message, and may hide it before the message that closes it.
@@ -139,6 +145,10 @@ int main() {
 	Tick(nullptr);
 	Check(speech.empty(), "a title the game sets is not read while the layout's still stands there");
 	Sleep(150);
+	UpdateCount::Next();
+	Tick(nullptr);
+	Check(speech.empty(), "nor in the update after, however long that was in coming");
+	UpdateCount::Next();
 	Tick(nullptr);
 	Check(Said() == "Deposit", "and then as it was set");
 	close("DropGoldModal");
@@ -148,6 +158,8 @@ int main() {
 	GoldMoved();
 	close("DropGoldModal");
 	Sleep(150);
+	UpdateCount::Next();
+	UpdateCount::Next();
 	Tick(nullptr);
 	Check(speech.empty(), "closed as the gold moved, and before its title was read, it says nothing");
 

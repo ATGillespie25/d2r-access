@@ -1,5 +1,7 @@
 #pragma once
 
+#include "patience.h"
+
 #include <cstdint>
 
 // When a box of text is typed in. Standing on it does not start that: Enter or A does, and only once the game says that
@@ -7,7 +9,9 @@
 // moves to another box as it refreshes, and a key that changed nothing is answered. Pure: text_entry.h joins it to the
 // game. docs/keyboard-play.md#typing-in-a-box
 namespace D2RAccess::BoxTyping {
-// Both are waits for the game's own answer, as nothing signals a focus or a letter that was refused.
+// Both are waits for the game's own answer, as nothing signals a focus or a letter that was refused. Each lasts for some
+// updates as well, since the game answers in one and a slow one is longer than half the time.
+inline constexpr int Updates = 3;
 // How long a box has to take the game's focus, and to take it back, before the player hears that it did not.
 inline constexpr uint64_t FocusMs = 250;
 // A letter or a paste that has changed nothing by then was not taken.
@@ -42,7 +46,7 @@ public:
 	// Letters go into the box.
 	bool Typing() const { return state_ == State::Typing; }
 	// A letter or a paste is unanswered. The wait for the focus is shorter than a settle's quiet.
-	bool Waits(uint64_t now) const { return owedAt_ && now < owedAt_ + AnswerMs; }
+	bool Waits() const { return owed_; }
 	// The box being typed in, or asked for.
 	uintptr_t Box() const { return box_; }
 
@@ -50,9 +54,10 @@ private:
 	enum class State : uint8_t { Idle, Asked, Typing };
 	State state_ = State::Idle;
 	uintptr_t box_ = 0;
-	uint64_t since_ = 0;   // Asked: since when. Typing: since when the box is without the focus, 0 with it
+	bool without_ = false; // Typing: the box is without the focus
+	Patience focus_{Updates, FocusMs};
 	uint32_t changes_ = 0;
-	uint64_t owedAt_ = 0;  // since when a key is unanswered, 0 for none
-	bool owedPaste_ = false;
+	bool owed_ = false, owedPaste_ = false; // a key is unanswered
+	Patience answer_{Updates, AnswerMs};
 };
 }

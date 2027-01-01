@@ -28,6 +28,7 @@ std::vector<std::pair<std::string, std::string>> g_titles;
 // When the cinematic started, in steady-clock ticks; 0 when none plays. Read from the input
 // callbacks as well as the ticks.
 std::atomic<int64_t>     g_movieStart{0};
+unsigned                 g_changes = 0;
 // A cinematic still "playing" this long after it started lost its end message: the longest act
 // video is 427 s (d2intro). The keys and cues it holds must not stay held for good.
 constexpr auto MovieLimit = std::chrono::minutes(8);
@@ -92,6 +93,7 @@ bool Overrule(Panel& panel, uint64_t now) {
 void Opened(std::string_view panel) {
 	auto it = Find(panel);
 	if (it == g_panels.end()) it = g_panels.insert(it, {.name = std::string(panel)});
+	if (!it->told || !it->open) ++g_changes;
 	it->told = it->open = true;
 	it->shut = false;
 	it->since = 0;
@@ -112,6 +114,7 @@ bool Closed(std::string_view panel) {
 	if (it == g_panels.end()) return false;
 	// Of the told ones: the game may have hidden it already, and its closing is still news.
 	const bool wasTop = !g_told.empty() && g_told.back() == panel;
+	if (it->told || it->open) ++g_changes;
 	it->told = it->open = false;
 	it->shut = true;
 	it->since = 0;
@@ -121,9 +124,10 @@ bool Closed(std::string_view panel) {
 }
 
 Overruled Sync(const std::vector<std::string>& shown, uint64_t now) {
-	for (auto& panel : g_panels) panel.shown = std::ranges::find(shown, panel.name) != shown.end();
+	const auto show = [](Panel& panel, bool now) { if (std::exchange(panel.shown, now) != now && !Hud(panel.name)) ++g_changes; };
+	for (auto& panel : g_panels) show(panel, std::ranges::find(shown, panel.name) != shown.end());
 	for (const auto& name : shown)
-		if (Find(name) == g_panels.end()) g_panels.push_back({.name = name, .shown = true});
+		if (Find(name) == g_panels.end()) show(g_panels.emplace_back(Panel{.name = name}), true);
 	Overruled result;
 	if (MoviePlaying() || std::ranges::find(g_told, LoadScreen) != g_told.end()) {
 		for (auto& panel : g_panels) panel.since = 0;
@@ -171,6 +175,8 @@ bool MoviePlaying() {
 	const int64_t start = g_movieStart.load();
 	return start != 0 && std::chrono::steady_clock::duration(Now() - start) < MovieLimit;
 }
+
+unsigned Changes() { return g_changes; }
 
 void Reset() {
 	g_panels.clear();

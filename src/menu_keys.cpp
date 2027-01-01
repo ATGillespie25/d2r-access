@@ -9,11 +9,14 @@
 #include "keyboard_service.h"
 #include "native_text_box.h"
 #include "press_gate.h"
+#include "seen_press.h"
+#include "update_count.h"
 
 #include <windows.h>
 #include <atomic>
 #include <iterator>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 namespace D2RAccess::MenuKeys {
@@ -23,8 +26,6 @@ using KeyboardMenu::Act;
 
 // Windows' keyboard settings are asked again this often, so a change made with the game open counts.
 constexpr uint64_t RepeatSettingsMs = 2000;
-constexpr uint64_t GraceMs = 60;        // how long a key seen directly waits for the loader to deliver it
-constexpr uint64_t DeliveredMs = 150;   // a delivery this near a key seen directly is the same press
 
 // `owed`: a step asked for while the wheel was turning, made as soon as it stops.
 struct Arrow { int key; Direction direction; InputDirection::StickPush push; KeyRepeat::Press press{}; bool owed = false, owedHeld = false; };
@@ -35,7 +36,7 @@ Arrow g_arrows[] = {
 // The keys of the menu, watched directly beside the loader's delivery of them,
 // and what may be held with each for it still to be the menu's key.
 enum class With { Nothing, Shift, Control, ClickModifiers };
-struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; uint64_t since = 0; ClickModifiers::Keys held{}; };
+struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; SeenPress seen{}; ClickModifiers::Keys held{}; };
 Watched g_watched[] = {
 	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
 	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
@@ -251,6 +252,9 @@ void Hook(const D2RL::PluginContext* context) {
 
 void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool dead, const std::string& menu) {
 	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	static UpdateCount::Moment looked;
+	const auto last = std::exchange(looked, UpdateCount::At(now));
+	const uint64_t before = looked.update - last.update == 1 ? last.ms : now; // no older one: the menus were shut since
 	for (auto& key : g_watched) {
 		const bool down = Down(key.key);
 		const bool pressed = down && !key.down;
@@ -274,14 +278,13 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool d
 		const bool kept = dead && !KeyBindings::MenuKeyWorksDead(static_cast<uint32_t>(key.key), shift, control, alt);
 		if (pressed && !kept && (!typing || leavesBox) && !list && (!alt || key.with == With::ClickModifiers) && mine) {
 			key.waiting = true;
-			key.since = now;
+			key.seen.Begin(now, before);
 			key.held = {shift, control, alt};
 		}
 		if (!key.waiting) continue;
 		const size_t act = static_cast<size_t>(key.act);
-		const uint64_t delivered = g_delivered[act].load();
-		if (delivered && delivered + DeliveredMs >= key.since) { key.waiting = false; continue; }
-		if (now - key.since < GraceMs) continue;
+		if (key.seen.Delivered(g_delivered[act].load())) { key.waiting = false; continue; }
+		if (!key.seen.Over(now)) continue;
 		key.waiting = false;
 		if (!key.logged) {
 			key.logged = true;

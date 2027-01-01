@@ -33,6 +33,7 @@
 #include "native_value_controls.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "screen_keys.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
 #include "sort_report.h"
@@ -397,6 +398,10 @@ bool Press(const D2RL::PluginContext* context, std::string_view button) {
 }
 
 bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen) {
+	if (ScreenKeys::KeepsOthersOut()) {
+		AsyncLog::Info(context, "[cursor] screen: none opens beside a conversation, the stash or a shop");
+		return false;
+	}
 	const uint64_t now = GetTickCount64();
 	const std::string_view name = ButtonOf(screen);
 	const uintptr_t hud = MenuKeys::Foreground() && !Covered() ? NativeWidgets::FindPanel(Hud) : 0;
@@ -407,6 +412,7 @@ bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen)
 		: there ? "is clicked" : "is off the screen");
 	if (!there) return false;
 	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left);
+	ScreenKeys::Clicked();
 	NativeTooltips::Away();
 	LookOut(now);
 	return true;

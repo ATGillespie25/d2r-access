@@ -48,7 +48,7 @@ Three traits change how a row is treated:
 `UiThreadPump` queues the update with the loader's `runOnUiThread`, again after each one. An exception ends the update:
 `CallbackBoundary` catches it, `KeyboardService::CancelAfterFault` drops what was under way, and the pump tries again
 after a second and says so. The `[pump]` lines in the log name an update of 30 ms or more and its slowest parts, and the
-worst of every five seconds from 8 ms.
+worst of every five seconds from 8 ms. `[pace]` lines tell how fast the updates come ([when](testing.md#logs)).
 
 ## Threads
 

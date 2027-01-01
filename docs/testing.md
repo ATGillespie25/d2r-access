@@ -43,6 +43,9 @@ folder and keep it. `-Jobs 10` caps the compilers when several trees build at on
 
 The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session starts at the last line containing `d2r-access loaded.`.
 
+`[pace] 57.6 updates a second, longest gap 78 ms, in a new area (area 1)` tells how fast the game went: over the first five seconds of the session and of each area, and whenever it goes twice or half as fast as the line before said. At
+about 7 a second the display is off or the computer overloaded, and answers come later. A test's log also has a `[pump] ... ticks in` line every five seconds, which the runner reads.
+
 ## In the background
 
 The game can run behind the other windows, silent, and be played by name while somebody else uses the computer; `tools/background_run/run.py` does it. The owner asked for this on 2026-12-30, after a

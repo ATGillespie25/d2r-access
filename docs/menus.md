@@ -101,6 +101,13 @@ that name as it does any other, and it is entered afresh each time.
   `room`. A part with neither answers "unavailable".
 - A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
 
+## A screen that does not open
+
+Beside a shop, the stash and a townsperson's choices the game opens none of its other screens, and under the game menu neither. Alt+C and Alt+Q click a button of the HUD's, and the game's own keys go past the mod, so neither path hears of a
+refusal: the game does nothing and says nothing. `screen_keys` watches both. Nothing signals that the game has done with a key, so when no panel has opened or shut three updates and 100 ms after it, the answer is
+"unavailable". In the first three Alt+C and Alt+Q don't click at all, since the click took the pointer off the choice and had it named twice. A key that the game does answer, as I does by shutting the stash, gets no word. In play
+the game's keys are not watched.
+
 ## A second press
 
 A, D and their chords act once for each time the key goes down (`press_gate.h`). A held key repeats, and its repeats are dropped without a word; the loader's

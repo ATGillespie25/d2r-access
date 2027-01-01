@@ -1,5 +1,7 @@
 #include "async_log.h"
 #include "ui_thread_pump.h"
+#include "test_mode.h"
+#include "update_count.h"
 
 #include <windows.h>
 
@@ -18,9 +20,8 @@ std::atomic<bool>            g_queued  = false; // a tick is waiting in the UI q
 
 bool Queue(const D2RL::PluginContext* context);
 
-// The SDK only promises that a queued callback runs "during a later
-// root-widget update"; how often that is decides how quickly focus changes
-// are noticed, so the tick rate and the longest gap are logged periodically.
+// The SDK only promises that a queued callback runs "during a later root-widget update", so how often that is gets logged:
+// for a test every five seconds (tools/background_run/pace.py reads the line), in play when it is news (update_pace.h).
 constexpr unsigned long long StatsIntervalMs = 5000;
 
 void LogTickStats(const D2RL::PluginContext* context) {
@@ -48,7 +49,8 @@ void __cdecl OnUiTick(const D2RL::PluginContext* context, void*) noexcept {
 	}
 	const auto failures = g_boundary.Failures();
 	(void)g_boundary.Run(GetTickCount64(), [&] {
-		LogTickStats(context);
+		UpdateCount::Next();
+		if (TestMode::On()) LogTickStats(context);
 		if (g_tick != nullptr) {
 			const auto start = GetTickCount64();
 			g_tick(context);

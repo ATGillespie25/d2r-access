@@ -44,7 +44,7 @@ int main() {
 		Check(!ParseItem(wrong), std::string("no item: ") + wrong);
 
 	Check(FindKey("enter") && FindKey("enter")->code == 0x0D && FindKey("left")->extended && !FindKey("space")->extended, "the keys have Windows' codes");
-	for (const char* none : {"a", "", "f4", "p", "m", "q", "5", "control", "Enter"}) Check(!FindKey(none), std::string("no key to press: ") + none);
+	for (const char* none : {"a", "", "f4", "p", "m", "n", "5", "control", "Enter"}) Check(!FindKey(none), std::string("no key to press: ") + none);
 
 	for (const char* key : {"1", "2", "3", "4"}) Check(FindKey(key) && FindKey(key)->code == key[0], "the belt's keys too");
 	for (const auto& row : D2RAccess::KeyBindings::Rows()) Check(!FindKey(row.key.id), std::string("a key's name is no action's: ") + std::string(row.key.id));
