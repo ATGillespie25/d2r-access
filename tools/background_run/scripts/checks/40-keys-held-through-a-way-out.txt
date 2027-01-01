@@ -1,0 +1,41 @@
+# A key held through a way out: F uses it once and not the one it arrives at, W leaves the character standing behind it.
+start play
+character claudetest
+given place blood-moor
+
+do jump-exit-nearest
+  interrupts Den of Evil, <any>
+hold act
+quiet
+  says Loading
+  allow <any>
+release act
+until level=8 loading=0
+do jump-exit-nearest
+  interrupts Blood Moor, <any>
+do act
+  says Loading
+  allow <any>
+until level=2 loading=0
+do jump-exit-nearest
+  interrupts Den of Evil, <any>
+hold steer-toward
+do act
+quiet
+  says Loading
+  allow <any>
+walked 10
+  answer stands after 0 from <any>
+  allow <any>
+release steer-toward
+until level=8 loading=0
+do jump-exit-nearest
+  interrupts Blood Moor, <any>
+hold steer-away
+do act
+quiet
+  says Loading
+  log [steer] away
+  allow <any>
+release steer-away
+until level=2 loading=0

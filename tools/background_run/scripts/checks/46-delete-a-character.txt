@@ -1,0 +1,52 @@
+# On Yes a tap and a hold let go early delete nothing. A hold to the end of the count does, and Enter then plays the row that
+# was named. The three characters are copies in the game's own folder.
+start main menu
+character claudefirst
+fresh
+
+press down
+  interrupts claudesecond, Level <n> Paladin
+press delete
+  says Deleting claudesecond. Level <n> Paladin. Hold A on Yes until the count ends
+  allow <any>
+press enter
+  never Character deleted
+hold enter
+# Nobody stands anywhere here, so this only lets some of the count go by.
+walked 1
+  answer error: <any>
+  says 5
+  allow <n>
+release enter
+  never Character deleted
+  allow <n>
+settle
+  never Character deleted
+until focus=Confirm
+press escape
+  interrupts claudesecond, Level <n> Paladin
+press delete
+  says Deleting claudesecond. Level <n> Paladin. Hold A on Yes until the count ends
+  allow <any>
+hold enter
+quiet
+  interrupts 5
+  interrupts 4
+  interrupts 3
+  interrupts 2
+  interrupts 1
+  interrupts Character deleted
+release enter
+  says claudethird, Level <n> Paladin
+do survey-repeat
+  interrupts claudethird, Level <n> Paladin, 1/2
+press down
+  interrupts claudefirst, Level <n> Paladin
+press up
+  interrupts claudethird, Level <n> Paladin
+press enter
+  allow <any>
+until playing=1 loading=0
+do screen-character
+  says claudethird
+  allow <any>

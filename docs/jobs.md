@@ -13,7 +13,7 @@ Nothing.
      and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
-2. **The [checks worth a script](background/checks-to-write.md),** from the top: first those where a fault costs an item, gold, a point or a character. Assistants do these, not the owner.
+2. **The [checks worth a script](background/checks-to-write.md),** from the top. Assistants do these, not the owner.
 
 ## Later
 

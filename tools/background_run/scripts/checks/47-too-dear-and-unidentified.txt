@@ -1,0 +1,38 @@
+# With no gold, what is bought is refused in the game's words, and Enter on that only goes back to the goods.
+# Something unidentified is sold under its name, for the sum that was named.
+start play
+character claudetest
+given bag empty
+given item rin rare unidentified bag
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-previous
+  says <Akara|Charsi|Gheed>, <direction>, <n>
+do act
+  allow <any>
+press enter
+  says <Akara|Charsi|Gheed>. talk
+press down
+  interrupts <trade|trade/repair>
+press enter
+  allow <any>
+press tab
+  says <Akara|Charsi|Gheed>. <any>
+do skill-four
+  says Buy. <any>. Gold: <n>
+  allow <any>
+press enter
+  says You do not have enough gold for that.
+until gold=0
+press enter
+  says <any>Cost: <n>. <any>
+  never Buy<any>
+until gold=0
+do keyboard-target-previous
+  says <any>Ring. Unidentified. Sell value: <n>. <any>
+do keyboard-click-control
+  interrupts Sold, Ring, <n> gold
+  allow <any>

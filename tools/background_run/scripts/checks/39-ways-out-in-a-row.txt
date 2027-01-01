@@ -1,0 +1,62 @@
+# F on the next way out right after the last one: "Waiting", then it goes by itself. An arrow or End meanwhile ends the wait,
+# and two presses at once are one crossing.
+start play
+character claudetest
+given place blood-moor
+
+do jump-exit-nearest
+  interrupts Den of Evil, <any>
+quick do act, press up
+  each Waiting
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+until level=2 loading=0
+do jump-exit-nearest
+  allow <any>
+do act
+  allow <any>
+until level=8 loading=0
+do jump-exit-nearest
+  interrupts Blood Moor, <any>
+quick do act, do keyboard-stop
+  each Waiting
+  each Stopped
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+settle
+  never Loading
+until level=8 loading=0
+do jump-exit-nearest
+  allow <any>
+do act
+  allow <any>
+until level=2 loading=0
+do jump-exit-nearest
+  interrupts Den of Evil, <any>
+do act
+  says Waiting
+  says Loading
+  allow <any>
+until level=8 loading=0
+do jump-exit-nearest
+  interrupts Blood Moor, <any>
+quick do act, do act
+  says Loading
+  allow <any>
+until level=2 loading=0
