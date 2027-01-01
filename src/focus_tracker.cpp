@@ -14,11 +14,13 @@
 #include "front_end_hints.h"
 #include "frontend_native_fallback.h"
 #include "generated/panel_widgets.h"
+#include "gold_part.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
 #include "inventory_place.h"
 #include "localization.h"
 #include "menu_cursor_service.h"
+#include "menu_keys.h"
 #include "menu_parts.h"
 #include "multiplayer_window.h"
 #include "native_focus.h"
@@ -427,6 +429,13 @@ void Tick(const D2RL::PluginContext* context) {
 			if (MenuCursorService::Engaged() && readout.kind == UiText::Kind::TextInput && readout.contents.empty()
 				&& NativeUi::Classify(focused.widget).name == NumberBoxType) {
 				CursorVoice::Waits();
+				return;
+			}
+			// What is typed into a box, or stepped there, is said by TextField: the box is not named again with it.
+			if (readout.kind == UiText::Kind::TextInput && (MenuKeys::Typing() || GoldPart::Owes())
+				&& NativeUi::Classify(focused.widget).name == NumberBoxType) {
+				g_lastAnnounced = "native/" + readout.identity;
+				NativeAnswered();
 				return;
 			}
 			if (!readout.text.empty()) {

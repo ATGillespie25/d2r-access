@@ -14,7 +14,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
-- **The box for dropping gold is named again after the first digit:** "2", and at once over it "Drop Gold, text field, 2". The digits after the first are said alone. Every try, 2026-12-31.
 - **Ctrl+Tab in a shop is silent** and the cursor stays. It goes for the skill tree, `[cursor] menus: open 1, to 2 (MiniMenuSkillTree), button found`, which doesn't open beside a shop. Every try, 2026-12-31.
 - In a shop the gold in the bag is "0", a bare number, where the bag alone says "0 gold". Seen once, 2026-12-31.
 - In character creation Enter on "Create a 'Reign of the Warlock' version of your character. button" is silent. Seen once, 2026-12-31.
