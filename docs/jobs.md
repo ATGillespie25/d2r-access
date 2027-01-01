@@ -28,7 +28,6 @@ Nothing.
 - Merging `fork-foundation` into `main`.
 - A look at decisions 73 to 101 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
 - Installing the newest build in their game, after a backup of the build and the explored maps: once the new one has saved the maps, an older one can't read them.
-- With the controller A spends a skill point at once. Recommended: ask first, as the keyboard does.
 - Hiring spends the gold on one Enter and says nothing of it. Recommended: "Hired", the name and the price, and no question of our own, for the game asks before it replaces a mercenary.
 - Four small questions, whenever they come up in play:
   - In the stash, do you miss being told that a cube can be used beside the tab?

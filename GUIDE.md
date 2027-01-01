@@ -209,7 +209,7 @@ dropped.
 ### Levels and points
 
 When you gain a level, you hear how many points you have to spend. In the skill tree, A or Enter on a skill says what
-the next level gives; press it again to spend the point. Anything else you press cancels. If you'd rather spend with one
+the next level gives; press it again to spend the point. Anything else you press cancels. The controller's A asks the same way. If you'd rather spend with one
 press, say so in the Ctrl+S settings. A skill you can't take yet says what it needs. On the character screen, press A on the plus button of an attribute. A
 point spent stays spent, so listen first.
 

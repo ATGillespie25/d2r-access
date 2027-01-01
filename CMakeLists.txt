@@ -421,6 +421,7 @@ add_library(d2r-access SHARED
 	src/item_part.cpp
 	src/sort_report.cpp
 	src/gold_moved.cpp
+	src/skill_pad_ask.cpp
 	src/gold_part.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
@@ -1038,6 +1039,8 @@ if(BUILD_TESTING)
 	add_test(NAME menu-cells COMMAND menu-cells-tests)
 	d2r_test(menu-layer-tests tests/menu_layer_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
 	add_test(NAME menu-layer COMMAND menu-layer-tests)
+	d2r_test(pad-ask-gate-tests tests/pad_ask_gate_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
+	add_test(NAME pad-ask-gate COMMAND pad-ask-gate-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
 	add_test(NAME ui-canvas COMMAND ui-canvas-tests)
 	d2r_test(click-words-tests tests/click_words_tests.cpp src/click_words.cpp src/speech_strings.cpp)

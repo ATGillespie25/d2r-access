@@ -510,6 +510,9 @@ Decided by the owner, 2026-12-31 ([why](devlog/2026-12-31-owner-yes.md)). Not pl
      Enter opens the chat, so to write to a friend the window is shut first. The chat, once open, keeps its Enter.
      A shop's question before buying keeps the game's Enter, which answers it (an assistant's reading of "real
      buttons"; unratified).
+103. With the controller, A on a skill that can take a point asks first and spends it on the second press, with
+     Enter's question and words, under the same setting. Any other button, a stick, a trigger, another tab and shutting
+     the window end the question. A held A spends nothing.
 
 ## 10. Phrase book
 

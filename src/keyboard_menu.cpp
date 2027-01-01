@@ -340,7 +340,8 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	// What ends a question about a press, before this update's presses are dealt with.
 	if (MenuKeys::TakeOtherKey()) MenuParts::Unask();
-	if (!Down('A') && !Down(VK_RETURN)) MenuParts::KeysUp();
+	// The controller's A presses the same question (skill_pad_ask.h).
+	if (!Down('A') && !Down(VK_RETURN) && !InputDirection::FaceButtonHeld(InputDirection::FaceButton::A)) MenuParts::KeysUp();
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox || chat, editing));

@@ -18,6 +18,7 @@
 #include "control_state.h"
 #include "focus_tracker.h"
 #include "gold_moved.h"
+#include "pad_filter.h"
 #include "legacy_graphics.h"
 #include "native_class_choice.h"
 #include "ui_thread_pump.h"
@@ -191,6 +192,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		QuestService::Note(event->command);
 	} else if (std::strcmp(event->target, SkillTreeTarget) == 0 && std::strcmp(event->command, SpendPointCommand) == 0) {
 		ProgressService::Sent(GetTickCount64());
+		PadFilter::AskSpent();
 	} else if (std::strcmp(event->target, SystemTarget) == 0 && std::strcmp(event->command, RendererChangedCommand) == 0) {
 		LegacyGraphics::Changed(GetTickCount64());
 	} else if (std::strcmp(event->target, FrontEndNavigationTarget) == 0) {

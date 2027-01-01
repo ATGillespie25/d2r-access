@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pad_ask_gate.h"
+
 #include <cstdint>
 
 namespace D2RL {
@@ -97,6 +99,14 @@ bool KeepsLeftStick(uint16_t buttons, bool armed);
 // BACK+LT and BACK+RT, 2026-10-14): one pulled while BACK is held during play,
 // decided on its first frame and kept to its release, as a button is.
 bool KeepsTrigger(bool pulled, bool back, bool claimed, Press& press);
+
+// A where it would spend a skill point (pad_ask_gate.h; skill_pad_ask.cpp says when). Filtering() is false where the
+// game's pad could not be filtered, and then nothing can be asked. TakeAsk: what the polls saw since the last call.
+// AskSpent: the game has sent the point, so the press under way is its no more.
+bool Filtering();
+void SetAsk(PadAskGate::Mode mode);
+PadAskGate::Seen TakeAsk();
+void AskSpent();
 
 // Keeps the whole pad from the game while the tutorial's question is open
 // (docs/tutorial.md): every button, both triggers and both sticks. Call on

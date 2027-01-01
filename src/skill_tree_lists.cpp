@@ -33,8 +33,6 @@ std::string Joined(std::string text, const std::string& more, const char* by) {
 }
 std::string Listed(std::string text, const std::string& more) { return Joined(std::move(text), more, Strings::Current().listSeparator); }
 
-Id StopOf(int skill) { return IdOf("skill " + std::to_string(skill)); }
-
 const Control& TabOf(Controls controls, const MenuPart::List& list) { return controls[static_cast<size_t>(list.tab)]; }
 const TabSkill* SkillOf(const At& at) {
 	if (at.list.tab < 0) return nullptr;
@@ -64,6 +62,7 @@ std::string Reason(const At& at, const Control& button) {
 }
 
 bool Owns(std::string_view panel) { return panel == Panel; }
+Id StopOf(int skill) { return IdOf("skill " + std::to_string(skill)); }
 
 MenuPart::Layout Read(Controls controls, const Facts& facts) {
 	std::vector<size_t> tabs, buttons;

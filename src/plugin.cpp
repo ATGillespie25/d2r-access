@@ -18,6 +18,7 @@
 #include "game_text_reader.h"
 #include "belt_fill.h"
 #include "gold_moved.h"
+#include "skill_pad_ask.h"
 #include "gold_part.h"
 #include "close_cause.h"
 #include "failure_reader.h"
@@ -295,6 +296,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"NativePadApproach", Tick<NativePadApproach::Tick>},
 	{"KeyboardMenu", Tick<KeyboardMenu::Tick>, nullptr, KeyboardMenu::Reset, nullptr, ServiceTable::Panels},
 	// Before the readers: the amount that moved is told, and then what is left of it read.
+	{"SkillPadAsk", Tick<SkillPadAsk::Tick>},
 	{"GoldMoved", Tick<GoldMoved::Tick>},
 	{"BeltFill", Tick<BeltFill::Tick>, nullptr, BeltFill::Reset},
 	{"MenuNavigation/SkillNavigation", Navigate, Start<MenuNavigation::Initialize>, EndNavigation, nullptr, ServiceTable::Panels},
@@ -418,6 +420,7 @@ static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "
 static_assert(ServiceTable::Before(Services, "PanelList", "PanelAudit", "WindowAnnouncer"), "every reader asks which panels are open");
 static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
 	"a window's title comes before what stands in it");
+static_assert(ServiceTable::Before(Services, "KeyboardMenu", "SkillPadAsk"), "the keyboard takes the menu back from a pad first, which drops its question");
 static_assert(ServiceTable::Before(Services, "KeyboardMenu", "GoldMoved", "GameTextReader", "FocusTracker", "QuestionReader", "MenuCursorService"),
 	"the cursor names what no reader has");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
