@@ -179,7 +179,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | Shift+Page Up, Shift+Page Down | compare the item with the one you wear |
 | Page Up, Page Down | the previous and the next tab: skill pages, acts, stash tabs, shop pages |
 | Home, End | the first and last of a list; in the other menus, the previous and the next menu of your character |
-| Ctrl+Tab, Ctrl+Shift+Tab | the next and the previous menu of your character |
+| Ctrl+Tab, Ctrl+Shift+Tab | the next and the previous menu of your character; in a shop no other one opens, and you hear where you are again |
 | U, Shift+U | the next, the previous free place; with an empty hand, the room left; in the skill tree, a skill that can take a point |
 | Backslash | says it again |
 | Escape | shuts the menu |

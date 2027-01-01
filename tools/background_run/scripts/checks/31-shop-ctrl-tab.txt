@@ -1,0 +1,20 @@
+# In a shop no other menu opens beside it, and Ctrl+Tab says where the cursor is instead of nothing.
+start play
+character claudetest
+# the townsfolk the walk goes past, and where the trader has gone meanwhile
+allow <any>, <direction>, <n>
+
+do jump-town-nearest
+  allow <any>
+do jump-town-previous
+  says <Akara|Charsi|Gheed>, <direction>, <n>
+do act
+  allow <any>
+press enter
+  says <Akara|Charsi|Gheed>. talk
+press down
+  interrupts <trade|trade/repair>
+press enter
+  allow <any>
+do jump-enemy-nearest
+  says <any>

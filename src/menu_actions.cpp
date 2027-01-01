@@ -6,6 +6,7 @@
 #include "character_stats.h"
 #include "click_guard.h"
 #include "click_words.h"
+#include "covered_message.h"
 #include "delete_countdown.h"
 #include "dialog_answer.h"
 #include "game_text_reader.h"
@@ -302,10 +303,17 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
+	// Beside a shop the character screen, the skill tree and the quest log don't open, and the game menu shuts it: there
+	// is no other menu to go to, and where the cursor is gets said again, as at an end of a list.
+	const auto& panels = PanelState::OpenPanels();
+	if (std::ranges::find(panels, CoveredMessage::Shop) != panels.end()) {
+		AsyncLog::Info(context, "[cursor] menus: none opens beside a shop");
+		MenuCursorService::SayAgain(context);
+		return;
+	}
 	ForgetPath();
 	// The menu that is open: the one opened last.
 	int open = -1;
-	const auto& panels = PanelState::OpenPanels();
 	for (auto name = panels.rbegin(); name != panels.rend() && open < 0; ++name)
 		for (size_t i = 0; i < std::size(Menus); ++i)
 			if (name->starts_with(Menus[i].panel)) { open = static_cast<int>(i); break; }

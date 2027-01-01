@@ -485,6 +485,7 @@ Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-me
 95. A click key pressed anew acts or answers. One that can't act safely until the last one's outcome is told is "Not yet", and does nothing; that outcome
     still follows. Holding the key acts once. Which of the two it is goes by whether the key came up, not by a time.
 96. Filling the belt says "To the belt: 3" once the game shows them there, "Nothing for the belt", or "Refused" (with an item in hand "Refused, Bolts").
+97. Ctrl+Tab in a shop, where no other menu opens beside it, says where the cursor is again, as at an end of a list. The game menu would shut the shop.
 
 ## 10. Phrase book
 

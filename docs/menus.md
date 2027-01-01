@@ -95,7 +95,7 @@ that name as it does any other, and it is entered afresh each time.
 - **Home and End are the first and last of the list**, and of the mod's settings list over a menu. In the menus that have
   no part yet they still move between the main panels of the game.
 - **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu but a dialog, which a click elsewhere would shut:
-  "unavailable" there. In play Ctrl+Tab is the nearest monster
+  "unavailable" there. Beside a shop no other one opens, and the cursor's place is said again. In play Ctrl+Tab is the nearest monster
   ([target design](target-design.md)). The two can't both happen: a key is the menu's only while the game is out of play.
 - **U** asks the part: with an item in hand, the next free cell of the grid (`MenuCells::NextFree`); with an empty hand,
   `room`. A part with neither answers "unavailable".
