@@ -1,6 +1,6 @@
 #pragma once
 
-#include "back_away.h"
+#include "away_course.h"
 #include "body_state.h"
 #include "entity_model.h"
 #include "collision_world.h"

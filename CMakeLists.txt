@@ -386,6 +386,7 @@ add_library(d2r-access SHARED
 	src/steer_hold.cpp
 	src/steer_service.cpp
 	src/back_away.cpp
+	src/away_course.cpp
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
@@ -931,7 +932,7 @@ if(BUILD_TESTING)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	# Fights and walks whole, press by press, by the real services over a level in memory.
-	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/own_drops.cpp src/own_drops_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/fight_words.cpp src/movement_service.cpp src/look_due.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/own_drops.cpp src/own_drops_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/fight_words.cpp src/movement_service.cpp src/look_due.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/away_course.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(standing-units-tests tests/standing_units_tests.cpp src/standing_units.cpp src/collision_world.cpp)
@@ -1003,7 +1004,7 @@ if(BUILD_TESTING)
 	d2r_test(steer-hold-tests tests/steer_hold_tests.cpp src/steer_hold.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME steer-hold COMMAND steer-hold-tests)
 	# Where S backs away to, and that it holds steady: whole chases on small maps.
-	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/auto_walk.cpp src/route_finder.cpp src/combat_target.cpp src/entity_model.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
+	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/away_course.cpp src/auto_walk.cpp src/route_finder.cpp src/combat_target.cpp src/entity_model.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
 	add_test(NAME back-away COMMAND back-away-tests)
 	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_model.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME jump COMMAND jump-tests)

@@ -3,7 +3,7 @@
 #include "act_watch.h"
 #include "async_log.h"
 #include "auto_walk.h"
-#include "back_away.h"
+#include "away_course.h"
 #include "blocked_step.h"
 #include "body_state.h"
 #include "border_crossing.h"

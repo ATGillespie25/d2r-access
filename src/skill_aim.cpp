@@ -1,7 +1,7 @@
 #include "skill_aim.h"
 
 #include "auto_walk.h"
-#include "back_away.h"
+#include "away_course.h"
 #include "teleport_aim.h"
 
 #include <algorithm>
