@@ -8,6 +8,7 @@
 #include "movement_service.h"
 #include "native_entities.h"
 #include "news.h"
+#include "pack_service.h"
 #include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -49,6 +50,11 @@ bool Claim(const EntityModel::Entity& enemy, bool asked) {
 
 void Died(const EntityModel::Entity& enemy, bool asked) {
 	const auto kind = Elite(enemy) ? News::Kind::EliteKill : News::Kind::Kill;
+	// A member of a pack: its death is claimed and left to the pack's end.
+	if (!asked && PackService::Silences(enemy)) {
+		if (Claim(enemy, false)) ScreenReader::Withhold(enemy.name, "outcome", "merged");
+		return;
+	}
 	if (asked) {
 		if (News::Told(kind, enemy.id) || Claim(enemy, true))
 			ScreenReader::Speak(TargetService::LossText(CurrentTarget::Loss::Dead, Play::NameOf(enemy)), true);
@@ -69,6 +75,21 @@ void NoteNone() {
 		NoneSettled();
 		return Strings::Current().targetNone;
 	}});
+}
+void NotePackDead() {
+	News::Note({.kind = News::Kind::NoEnemies, .words = []() -> std::string {
+		if (!NoneLeft()) return Strings::Current().packDead;
+		NoneSettled();
+		return Strings::Current().targetNone;
+	}});
+}
+void SayPackDead() {
+	if (NoneLeft()) {
+		ScreenReader::Speak(Strings::Current().targetNone, true);
+		return NoneTold();
+	}
+	ScreenReader::Speak(Strings::Current().packDead, true);
+	News::Told(News::Kind::NoEnemies);
 }
 void SayNone() {
 	ScreenReader::Speak(Strings::Current().targetNone, true);

@@ -26,8 +26,9 @@ bool Known(std::vector<MapSurvey::Landmark>& landmarks);
 // Makes a listed thing the current target and says it, `before` first, over any speech; what was
 // said is returned for the log. The scanner and the jump keys share it.
 std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, const std::string& before);
-// The words for a listed thing, as the jump keys and the scanner say it. Chooses nothing.
-std::string Worded(const MapSurvey::Landmark& landmark);
+// The words for a listed thing, as the jump keys and the scanner say it, or as the repeat key does with `asked`.
+// Chooses nothing.
+std::string Worded(const MapSurvey::Landmark& landmark, bool asked = false);
 // The filter for what cannot be reached, Ctrl+U: on, the scanner lists only
 // what the player can get to on foot from where they stand, as far as the game
 // has shown the level (LevelMemory::CutOff). Off until switched on.

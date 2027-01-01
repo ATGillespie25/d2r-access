@@ -53,6 +53,8 @@ inline bool OnScreen(Position player, Position at, const Screen& screen = {}) {
 // The place in `corpses` of the nearest one on screen; none when there is none.
 std::optional<size_t> NearestOnScreen(Position player, const std::vector<Position>& corpses, const Screen& screen = {});
 
+// A shot or a spell is loosed from this near, in subtiles; what the game does from farther off is not measured.
+inline constexpr double RangedReach = 24;
 // Rangefinding: whether to strike from here or close the distance first.
 struct Reach {
 	bool ranged = false;

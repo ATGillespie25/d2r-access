@@ -392,6 +392,17 @@ int main() {
 		Press(attack, holder, things, p);
 		Check(p.aim.at && p.aim.at->entity.id == 55 && !p.aim.chosen && holder.Get()->entity.id == 55, "the attack goes at the boss, not at a nearer monster");
 	}
+	{
+		// A pack's aim is a choice of the player's, and one moved by the pack keeps the time of the press.
+		auto holder = With(three[0], Source::Pack, 700);
+		Check(Deliberate(Source::Pack) && std::string_view(Name(Source::Pack)) == "pack", "what B chose counts as chosen");
+		holder.Choose(three[1], Source::Pack, holder.Get()->chosenMs);
+		Check(holder.Get()->entity.id == 2 && holder.Get()->chosenMs == 700, "a re-aim keeps the press's time");
+		Attack attack;
+		Pressed p;
+		Press(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
+		Check(!p.aim.at && p.aim.away && p.aim.away->id == 2, "it is not swapped for a nearer one by an attack key");
+	}
 	Passed();
 	return 0;
 }

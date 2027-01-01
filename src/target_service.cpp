@@ -4,6 +4,7 @@
 #include "ground_items.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
+#include "pack_service.h"
 #include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -69,6 +70,8 @@ void Clear(const char* why) {
 }
 
 void Finish(const EntityModel::Entity& entity, const char* why) {
+	// A pack's own look moves on from a member that is done with.
+	if (PackService::Active() && PackService::Holds(entity.id)) return;
 	if (g_held.Holds(entity)) Clear(why);
 }
 

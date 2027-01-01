@@ -6,11 +6,14 @@
 #include "combat_target.h"
 #include "game_session.h"
 #include "kill_notice.h"
+#include "act_watch.h"
+#include "map_survey_service.h"
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "news.h"
+#include "pack_service.h"
 #include "phrase.h"
 #include "play_scene.h"
 #include "play_screen.h"
@@ -59,7 +62,9 @@ void Unsubscribe(Handler) {}
 namespace D2RAccess::PlayScreen { bool InPlay() { return inPlay; } }
 namespace D2RAccess::BodyState { const Reading& Now() { return body; } }
 namespace D2RAccess::Tutorial { bool Busy() { return false; } }
-namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } }
+namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } bool Underway() { return false; } }
+namespace D2RAccess::ActWatch { bool Owes() { return false; } }
+namespace D2RAccess::MapSurveyService { std::string Worded(const MapSurvey::Landmark& landmark, bool) { return landmark.entity.name; } }
 namespace D2RAccess::NativeEntities {
 bool Read(uint32_t, uint64_t, std::vector<Entity>& entities, const Reach&) { entities = foes; return true; }
 std::vector<uint32_t> LastDeadMonsters() { return corpses; }
@@ -70,10 +75,10 @@ bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
 }
 namespace D2RAccess::GroundItems::LootFilter { bool Loops(const Item&) { return true; } }
 namespace D2RAccess::Play {
-bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>&) { scene.entities = foes; return scene.read = readable; }
+bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>&) { scene.entities = foes; scene.dead = corpses; return scene.read = readable; }
 std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
 	std::vector<CombatTarget::Candidate> found;
-	for (const auto& foe : scene.entities) found.push_back({.entity = foe});
+	for (const auto& foe : scene.entities) found.push_back({.entity = foe, .steps = 1, .sight = true});
 	return found;
 }
 std::string NameOf(const Entity& entity) { return entity.name; }
@@ -85,6 +90,7 @@ namespace {
 void To(double seconds) {
 	for (const auto until = origin + static_cast<uint64_t>(seconds * 1000 + 0.5); now < until;) {
 		now = std::min<uint64_t>(now + 25, until);
+		PackService::Tick(GameSession::Now(), now);
 		KillNotice::Tick(GameSession::Now(), now);
 		News::Tick();
 	}
@@ -94,6 +100,7 @@ void Begin(double seconds) {
 	(void)News::Register(nullptr);
 	TargetService::Reset();
 	KillNotice::Clear();
+	PackService::Reset();
 	sent.clear();
 	foes.clear();
 	corpses.clear();
@@ -353,8 +360,63 @@ void Refused() {
 	Expect(4, {"Short Bow", "Refused, Short Bow"}, "a bag that is full refuses by name");
 }
 
+// A pack, whose members die with nobody but its own look to notice.
+void B(double at) { To(at); (void)PackService::Run(GameSession::Now(), Play::Command::PackNext); }
+void Falls(double at, uint32_t id) {
+	Fights(at);
+	std::erase_if(foes, [id](const Entity& foe) { return foe.id == id; });
+	corpses.push_back(id);
+}
+void Crowd(bool others) {
+	for (uint32_t id = 1; id <= 3; ++id) Foe(id, "Fallen");
+	if (others) Foe(9, "Zombie").position = {20, 0};
+}
+
+void Packs() {
+	Begin(0);
+	Crowd(true);
+	B(1);
+	Falls(2, 1); Falls(3, 2);
+	Expect(5, {"Fallen: 3"}, "a member's death is not told, and no turn to the next");
+	Falls(6, 3);
+	Expect(9, {"Fallen: 3", "Pack dead"}, "the end is one line while others are left");
+
+	Begin(0);
+	Crowd(false);
+	B(1);
+	Falls(2, 1); Falls(2, 2); Falls(2, 3);
+	Expect(6, {"Fallen: 3", "No enemies"}, "with nobody left, that is the line, once");
+
+	Begin(0);
+	Crowd(true);
+	foes[1].name = "Bishibosh";
+	foes[1].enemy.important = true;
+	B(1);
+	Falls(2, 1);
+	Answer(2.5, "Life 40");
+	Falls(3, 2);
+	Expect(5, {"Bishibosh, Fallen: 2", "Life 40", "Killed Bishibosh"}, "the boss's death is told");
+	Falls(6, 3);
+	Expect(9, {"Bishibosh, Fallen: 2", "Life 40", "Killed Bishibosh", "Pack dead"}, "and then the end");
+
+	Begin(0);
+	Foe(1, "Fallen");
+	Foe(9, "Zombie").position = {20, 0};
+	B(1);
+	Answer(1.5, "Life 40");
+	Falls(2, 1);
+	Expect(5, {"Fallen", "Life 40", "Killed Fallen"}, "a pack of one is told as any monster");
+
+	Begin(0);
+	Crowd(true);
+	B(1);
+	To(2);
+	std::erase_if(foes, [](const Entity& foe) { return foe.id != 9; });
+	Expect(5, {"Fallen: 3", "Gone"}, "lost without being seen dead, they are gone, by the word alone right after their name");
+}
+
 int main() {
-	OneLeftOutOfSight(); Refused(); ThePlayerDies();
+	Packs(); OneLeftOutOfSight(); Refused(); ThePlayerDies();
 	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); TheOutcomeBeforeWhatIsNew(); WhoDied();
 	Passed();
 	return 0;

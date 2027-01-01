@@ -223,6 +223,8 @@ inline constexpr Table jaJP {
 	.killedCount = "%d体撃破",
 	.nothingNear = "近くに何もありません",
 	.targetNext = "次",
+	.packCount = "%s、%d体",
+	.packDead = "群れ全滅",
 	.outcomeRefused = "拒否、%s",
 	.outcomeWaiting = "待機中、%s",
 	.auraOff = "オフ、%s",

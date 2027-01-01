@@ -21,6 +21,7 @@
 #include "native_level_areas.h"
 #include "native_rooms.h"
 #include "native_world.h"
+#include "pack_service.h"
 #include "news.h"
 #include "pad_watch.h"
 #include "pass_through.h"
@@ -347,6 +348,18 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		Play::Errand{&g_target, g_goal ? &*g_goal : nullptr, g_mode == Mode::Retreat})) { Unread(now); return std::nullopt; }
 	const std::string name = Play::NameOf(g_target);
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
+	// A walk to a pack's member dead or gone goes on to the pack's next aim; with the pack over, its end is the outcome.
+	if (g_order.loss != CurrentTarget::Loss::None && g_mode != Mode::Retreat && PackService::Holds(g_target.id)) {
+		const auto ends = PackService::Ends();
+		(void)PackService::Follow(scene, Play::Monsters(scene), false, {true, CombatTarget::RangedReach, std::nullopt}, true);
+		if (PackService::Active()) {
+			const Entity next = TargetService::Held().Get()->entity;
+			g_order = {};
+			g_order.entity = next;
+			return std::nullopt;
+		}
+		if (PackService::Ends() != ends) { End("the pack is over", true); return std::nullopt; }
+	}
 	if (g_order.loss != CurrentTarget::Loss::None || !g_order.placed) {
 		// The game picks gold up by itself as the character nears it: whose it was is for the watch to say.
 		if (g_order.loss != CurrentTarget::Loss::None && g_target.gold && g_mode != Mode::Retreat) {

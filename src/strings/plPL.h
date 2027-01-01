@@ -223,6 +223,8 @@ inline constexpr Table plPL {
 	.killedCount = "Zabici: %d",
 	.nothingNear = "Nic w pobliżu",
 	.targetNext = "Kolejny cel",
+	.packCount = "%s: %d",
+	.packDead = "Grupa zabita",
 	.outcomeRefused = "Odmowa, %s",
 	.outcomeWaiting = "Czekam, %s",
 	.auraOff = "Wyłączona, %s",

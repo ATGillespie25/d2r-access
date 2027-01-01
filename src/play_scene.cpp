@@ -6,6 +6,7 @@
 #include "look_cost.h"
 #include "native_entities.h"
 #include "native_world.h"
+#include "pack_service.h"
 #include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -103,6 +104,12 @@ CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, con
 const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& scene) {
 	const auto* target = TargetService::Held().Get();
 	if (!target) return nullptr;
+	// A pack's aim is moved on first, so that a member dead or gone is not what the key finds.
+	if (PackService::Active()) {
+		(void)PackService::Follow(scene, Monsters(scene), false, {true, CombatTarget::RangedReach, std::nullopt}, true);
+		target = TargetService::Held().Get();
+		if (!target) return nullptr;
+	}
 	TargetService::Observe(ReadingOf(state, scene, &target->entity, true));
 	if (scene.read) TargetService::Held().Promote(scene.entities);
 	TargetService::Log("quest boss");

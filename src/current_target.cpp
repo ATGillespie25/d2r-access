@@ -55,6 +55,7 @@ const char* Name(Source source) {
 	case Source::Fight: return "attack";
 	case Source::Use: return "use";
 	case Source::Route: return "route";
+	case Source::Pack: return "pack";
 	}
 	return "?";
 }

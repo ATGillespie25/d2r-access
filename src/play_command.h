@@ -11,6 +11,8 @@ enum class Command : uint32_t {
 	// The jumps: the next thing of a kind as the target, or the one before.
 	TargetNext, TargetPrevious, UnexploredNext, UnexploredPrevious, LootNext, LootPrevious, ObjectNext, ObjectPrevious,
 	ExitNext, ExitPrevious, PlayerNext, PlayerPrevious, TownNext, TownPrevious,
+	// The next pack of enemies, the one before, and the nearest by its nearest member (pack_service.h).
+	PackNext, PackPrevious, PackNearest,
 	// The nearest of a kind, whatever was heard before.
 	EnemyNearest, UnexploredNearest, LootNearest, ObjectNearest, ExitNearest, PlayerNearest, TownNearest,
 	WalkToTarget, Retreat, Stop, RoomLayout, AreaDescription, Companions,
@@ -48,7 +50,7 @@ inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::
 	Command::ObjectNext, Command::ObjectPrevious, Command::ExitNext, Command::ExitPrevious, Command::PlayerNext, Command::PlayerPrevious,
 	Command::TownNext, Command::TownPrevious,
 	Command::EnemyNearest, Command::UnexploredNearest, Command::LootNearest, Command::ObjectNearest, Command::ExitNearest,
-	Command::PlayerNearest, Command::TownNearest,
+	Command::PlayerNearest, Command::TownNearest, Command::PackNext, Command::PackPrevious, Command::PackNearest,
 	Command::Assign1, Command::Assign2, Command::Assign3, Command::Assign4, Command::Assign5, Command::Assign6, Command::Assign7, Command::Assign8};
 
 constexpr bool IsHold(Command command) {

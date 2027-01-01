@@ -19,6 +19,7 @@
 #include "native_entities.h"
 #include "native_hover.h"
 #include "news.h"
+#include "pack_service.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "skill_aim.h"
@@ -56,7 +57,6 @@ using WalkOrders::By;
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
 constexpr double MeleeReach = 3;      // READ: any weapon and a bare hand reach that far (0x348650, docs/entity-cues.md). Walked up to for a blow, and struck from while the weapon can't be read
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
-constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near; what the game does from farther off is not measured
 constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -70,6 +70,7 @@ bool g_stuck = false;       // Stuck()
 bool g_backing = false;     // a ranged fight is falling back from a monster, not walking up to it
 bool g_struck = false;      // a blow was struck since the last fall back
 Position g_backTo;
+uint64_t g_ends = 0;        // the packs ended when the fight or the blow began
 uint64_t g_backStart = 0, g_corneredLog = 0;
 CombatTarget::Spacing g_spacing;
 bool g_saidNone = false;    // "no enemies" was said for this hold
@@ -119,15 +120,16 @@ CombatTarget::Reach ReachOf(const D2RL::PluginContext* context, Hand hand, uint6
 	// What fights without being an attack, a curse or a wall of fire, is cast from afar.
 	const bool ranged = kind == Generated::SkillAttack::Ranged || kind == Generated::SkillAttack::None
 		|| (kind == Generated::SkillAttack::Weapon && g_shooting);
-	return {ranged, ranged ? RangedReach : MeleeReach, g_melee};
+	return {ranged, ranged ? CombatTarget::RangedReach : MeleeReach, g_melee};
 }
 
 // Whether an order to act given now would be lost.
 bool BodyBusy() { return BodyState::Busy(BodyState::Now().body); }
 
 // The hand's skill at an enemy, or on the ground it stands on. Whether the game was given it.
-bool Send(const Lifecycle& state, Hand hand, const Entity& enemy, bool inPlace, uint64_t now) {
-	const bool sent = SkillFacts::OnGround(NativeActions::SelectedSkill(hand)) ? NativeActions::SkillAt(hand, enemy.position)
+bool Send(const Lifecycle& state, const Scene& scene, Hand hand, const Entity& enemy, bool inPlace, uint64_t now) {
+	const int skill = NativeActions::SelectedSkill(hand);
+	const bool sent = SkillFacts::OnGround(skill) ? NativeActions::SkillAt(hand, PackService::Spot(scene, skill).value_or(enemy.position))
 		: NativeActions::SkillOn(hand, static_cast<Unit>(enemy.unit), enemy.id, inPlace);
 	if (!sent) return false;
 	WalkOrders::Overtaken();
@@ -165,6 +167,8 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	// A world that cannot be read says nothing about enemies.
 	if (!LookFor(state, scene, target ? &target->entity : nullptr) || !scene.read) return QuickAim::Leave;
 	const auto ranked = Monsters(scene);
+	if (PackService::Active()) (void)PackService::Follow(scene, ranked, !BodyBusy());
+	target = TargetService::Held().Get();
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
@@ -254,17 +258,27 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		}
 	}
 	auto& followed = g_blow->at;
-	const Entity known = followed.entity;
-	const std::string name = Play::NameOf(known);
 	const auto outOfReach = [&](const char* why) { GiveUpBlow(why, strings.targetOutOfReach); };
 	const bool late = now - g_blow->since >= SkillPress::WalkMs;
 	Scene scene;
-	if (!LookFor(state, scene, &known) || !scene.read) {
+	if (!LookFor(state, scene, &followed.entity) || !scene.read) {
 		if (Unseen(now)) GiveUpBlow("strike: the world cannot be read", strings.worldUnread);
 		return;
 	}
 	g_unseenSince = 0;
-	CurrentTarget::Observe(followed, ReadingOf(state, scene, &known, true));
+	const bool ofPack = PackService::Holds(followed.entity.id);
+	if (PackService::Active()) (void)PackService::Follow(scene, Monsters(scene), false, ReachOf(context, g_hand, now), true);
+	if (PackService::Ends() != g_ends) { EndBlow("strike: the pack is over"); return; }
+	CurrentTarget::Observe(followed, ReadingOf(state, scene, &followed.entity, true));
+	// A pack's member dead or gone: the blow goes on to the pack's next aim.
+	if (followed.loss != CurrentTarget::Loss::None && ofPack && PackService::Active()) {
+		followed = {};
+		followed.entity = TargetService::Held().Get()->entity;
+		g_blow->since = now;
+		WalkAnew();
+	}
+	const Entity known = followed.entity;
+	const std::string name = Play::NameOf(known);
 	if (followed.loss != CurrentTarget::Loss::None) {
 		const auto loss = followed.loss;
 		TargetService::Finish(known, "lost before the blow, and said so");
@@ -301,7 +315,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		case CombatTarget::Move::Unreachable: outOfReach("strike: no way"); return;
 		}
 	}
-	const bool sent = Send(state, g_hand, at->entity, g_blow->inPlace, now);
+	const bool sent = Send(state, scene, g_hand, at->entity, g_blow->inPlace, now);
 	AsyncLog::InfoF(context, "[keyboard] strike: id=%u in_place=%u sent=%u name=%s", at->entity.id, g_blow->inPlace ? 1u : 0u, sent ? 1u : 0u, name.c_str());
 	if (!sent) { GiveUpBlow("strike: not taken", strings.outcomeRefused); return; }
 	const Entity struck = at->entity;
@@ -327,6 +341,7 @@ void Start(Hand hand, uint64_t now, bool distant = false) {
 	g_backing = g_released = g_saidUnseen = g_stuck = false;
 	g_unseenSince = 0;
 	g_begun = now;
+	g_ends = PackService::Ends();
 }
 
 }
@@ -410,11 +425,23 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	const auto strike = [&](const Entity& enemy) {
 		// The server drops an order given in the middle of a cast, though the client counts it and shows its mana spent.
 		if (!free || BodyBusy()) { g_waits = true; return false; }
-		if (g_stuck = !Send(state, g_hand, enemy, stationary, now); g_stuck) return false;
+		if (g_stuck = !Send(state, scene, g_hand, enemy, stationary, now); g_stuck) return false;
 		if (!std::exchange(g_firstStruck, true)) ActWatch::Start(state, enemy, now);
 		return true;
 	};
 	const auto ranked = Monsters(scene);
+	// A walk up to one is not turned from under way.
+	if (PackService::Active())
+		(void)PackService::Follow(scene, ranked, free && !BodyBusy() && !WalksUp(), ReachOf(context, g_hand, now));
+	// A pack that died under the held key ends the attack; a key that has only just gone down attacks as any other.
+	if (std::exchange(g_ends, PackService::Ends()) != PackService::Ends() && !g_attackBegins) {
+		ActWatch::Cancel("already named");
+		g_attack.Clear();
+		g_meant.reset();
+		Finish("the pack is over");
+		return;
+	}
+	held = TargetService::Held().Get();
 	const auto reading = ReadingOf(state, scene, held ? &held->entity : nullptr, false);
 	const bool nearestNext = TargetService::NearestAfterKill();
 	const bool begins = std::exchange(g_attackBegins, false);

@@ -134,7 +134,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		return;
 	}
 	// What the player points at while the key is held is walked to from then on.
-	const bool another = g_hold.Follow(held->entity);
+	const bool another = g_hold.Follow(held->entity, held->source == CurrentTarget::Source::Pack);
 	if (another) {
 		g_pad.reset();
 		leg.Stop();

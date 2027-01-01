@@ -223,6 +223,8 @@ inline constexpr Table koKR {
 	.killedCount = "%d마리 처치",
 	.nothingNear = "근처에 없음",
 	.targetNext = "다음",
+	.packCount = "%s, %d마리",
+	.packDead = "무리 전멸",
 	.outcomeRefused = "거부됨, %s",
 	.outcomeWaiting = "대기 중, %s",
 	.auraOff = "꺼짐, %s",

@@ -13,6 +13,7 @@
 #include "kill_notice.h"
 #include "jump_service.h"
 #include "known_ground_service.h"
+#include "map_survey_service.h"
 #include "native_status.h"
 #include "level_fixture.h"
 #include "game_session.h"
@@ -29,6 +30,7 @@
 #include "native_level_exits.h"
 #include "native_rooms.h"
 #include "native_world.h"
+#include "pack_service.h"
 #include "pad_watch.h"
 #include "own_drops_service.h"
 #include "phrase.h"
@@ -79,7 +81,9 @@ struct Foe {
 	int life = 1;
 	Position drift{}; // how it walks, an update
 	bool friendly = false;
+	bool unique = false;
 };
+std::vector<Position> spots; // where skills that land on ground were cast
 struct Strike { uint32_t id = 0; bool inPlace = false; Position from; double distance = 0; uint64_t at = 0; uint64_t waited = 0; }; // `waited`: beside it
 
 uint64_t now = 1'000'000;
@@ -131,6 +135,8 @@ Entity EntityOf(const Foe& foe) {
 	entity.name = foe.name;
 	entity.position = CellOf(foe.at);
 	entity.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);
+	entity.enemy.important = foe.unique;
+	if (foe.unique) entity.enemy.rank = "Unique";
 	return entity;
 }
 }
@@ -163,7 +169,13 @@ bool SkillOn(Hand, Unit, uint32_t id, bool inPlace) {
 	--foe->life;
 	return true;
 }
-bool SkillAt(Hand, Position) { return false; }
+bool SkillAt(Hand, Position at) {
+	if (now < actingUntil) { ++dropped; return true; }
+	spots.push_back(at);
+	actingUntil = now + BlowMs;
+	heading.reset();
+	return true;
+}
 bool Interact(Unit, uint32_t) { return true; }
 bool Halt() { ++halts; heading.reset(); return true; }
 int SelectedSkill(Hand) { return skill; }
@@ -294,6 +306,9 @@ void Start(const Play::Lifecycle&, const Entity&, Position, uint64_t) {}
 void Cancel() noexcept {}
 }
 namespace D2RAccess::Tutorial { void Carried(Command) {} bool Busy() { return false; } }
+namespace D2RAccess::MapSurveyService {
+std::string Worded(const MapSurvey::Landmark& landmark, bool asked) { return Play::Describe(landmark.entity, landmark.offset, landmark.straightLine, {}, asked); }
+}
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) {
 	said.emplace_back(text);
@@ -315,6 +330,8 @@ void NewGame() {
 	SteerService::Reset();
 	CombatService::Clear();
 	TargetService::Reset();
+	PackService::Reset();
+	spots.clear();
 	WalkOrders::EnterLevel();
 	KillNotice::Clear();
 	requests.Clear();
@@ -400,6 +417,7 @@ void Live() {
 void Turn() {
 	now += updateMs;
 	Live();
+	PackService::Tick(play, now);
 	KillNotice::Tick(play, now);
 	BodyState::Sample();
 	(void)SteerService::ArrowsTurn({}, requests, true, now);
@@ -1026,7 +1044,206 @@ void GoldTakenOnTheWay() {
 	Check(std::ranges::none_of(said, [](const std::string& line) { return line.starts_with("Gone"); }), "and is not said to be gone");
 }
 
+// ---- packs ----
+
+void Pack(Command command) { (void)PackService::Run(play, command); }
+const Entity* Aimed() {
+	const auto* held = TargetService::Held().Get();
+	return held ? &held->entity : nullptr;
+}
+
+void APackByOnePress() {
+	NewGame();
+	AddFoe(1, "Fallen", {10, 0}, 2);
+	AddFoe(2, "Fallen", {13, 0}, 2);
+	AddFoe(3, "Fallen", {16, 0}, 2);
+	AddFoe(4, "Zombie", {-8, -8}, 9);
+	Pack(Command::PackNext);
+	Check(said.size() == 1 && said[0].starts_with("Fallen: 3, ") && answers.size() == 1 && Aimed() && Aimed()->id == 2,
+		"B says how many and aims at the middle one");
+	said.clear();
+	Press();
+	Run(9000);
+	Check(strikes.size() == 6 && std::ranges::count(strikes, 4u, &Strike::id) == 0 && strikes[0].id == 2,
+		"one press strikes through the pack, the middle one first, and stops: a fourth enemy is left alone");
+	Check(MovementService::CurrentMode() == Mode::Idle && said == std::vector<std::string>{"Pack dead"}, "nothing is said but that the pack is dead");
+	Check(!Aimed(), "and nothing is the target");
+	Run(2000);
+	Check(strikes.size() == 6, "the key held on does nothing");
+	Release();
+	Press();
+	Run(6000);
+	Check(!strikes.empty() && strikes.back().id == 4, "pressed anew it takes the nearest, as before");
+	Release();
+
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 1);
+	AddFoe(2, "Fallen", {11, 0}, 1);
+	Pack(Command::PackNext);
+	said.clear();
+	Press();
+	Run(6000);
+	Check(said == std::vector<std::string>{"No enemies"}, "with nobody left on screen that is said, once");
+	Release();
+}
+
+void ABossAndItsCrowd() {
+	NewGame();
+	AddFoe(1, "Fallen", {9, 0}, 1);
+	AddFoe(2, "Bishibosh", {12, 0}, 2).unique = true;
+	AddFoe(3, "Fallen", {15, 0}, 1);
+	AddFoe(4, "Zombie", {-8, -8}, 9);
+	Pack(Command::PackNext);
+	Check(said.back().starts_with("Bishibosh, Fallen: 2, "), "the boss in front, and the count leaves it out");
+	said.clear();
+	lastLine = "Life 40"; // else its death is "Dead", as of any enemy named last
+	Press();
+	Run(9000);
+	Check(strikes.front().id == 2 && std::ranges::count(strikes, 4u, &Strike::id) == 0, "the boss first, and nobody outside");
+	Check(Times("Killed Bishibosh") == 1 && Times("Pack dead") == 1 && Times("Killed Fallen") == 0 && said.size() == 2,
+		"its death is told, the others' are not, and then the pack's end");
+	Release();
+
+	NewGame();
+	AddFoe(1, "Fallen", {5, 0}, 99);
+	AddFoe(2, "Bishibosh", {12, 0}, 99).unique = true;
+	Pack(Command::PackNearest);
+	Check(said.back().starts_with("Fallen: 1, ") && said.back().ends_with(". Bishibosh"), "Ctrl+B says the boss behind the nearest one's place");
+}
+
+void AnotherChoiceEndsThePack() {
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 2);
+	AddFoe(2, "Fallen", {11, 0}, 9);
+	AddFoe(3, "Zombie", {-8, 0}, 9);
+	Pack(Command::PackNext);
+	TargetService::Choose(EntityOf(foes[0]), CurrentTarget::Source::Step);
+	Check(!PackService::Active(), "Tab ends the pack");
+	said.clear();
+	Press();
+	Run(4000);
+	Check(Times("Pack dead") == 0 && std::ranges::any_of(strikes, [](const Strike& strike) { return strike.id != 1; }) && said.size() == 1,
+		"after a kill the attack goes on as it does without a pack");
+	Release();
+}
+
+void OnTheWay() {
+	NewGame();
+	AddFoe(1, "Fallen", {18, 2}, 9);
+	AddFoe(2, "Fallen", {18, -5}, 9);
+	Pack(Command::PackNearest);
+	const uint32_t first = Aimed()->id;
+	Press();
+	uint32_t changes = 0, last = first;
+	for (const uint64_t until = now + 3000; now < until && strikes.empty();) {
+		Update();
+		if (Aimed() && Aimed()->id != last) { ++changes; last = Aimed()->id; }
+	}
+	Check(!strikes.empty() && changes == 0 && strikes[0].id == first, "Ctrl+B does not turn round on the way");
+	Release();
+
+	// F on a pack walks up and strikes once; its aim dead on the way, the blow goes on to the next.
+	NewGame();
+	AddFoe(1, "Fallen", {14, 0}, 9);
+	AddFoe(2, "Fallen", {20, 0}, 9);
+	AddFoe(4, "Zombie", {-8, -8}, 9);
+	Pack(Command::PackNearest);
+	Act();
+	Run(300);
+	foes[0].life = 0;
+	Run(5000);
+	Check(strikes.size() == 1 && strikes[0].id == 2 && Times("Pack dead") == 0, "the blow goes on to the next of the pack");
+
+	// A tapped F at a pack of which nobody is left ends with that as its outcome.
+	NewGame();
+	AddFoe(1, "Fallen", {14, 0}, 9);
+	AddFoe(2, "Fallen", {17, 0}, 9);
+	AddFoe(4, "Zombie", {-8, -8}, 9);
+	Pack(Command::PackNearest);
+	Act();
+	Run(300);
+	foes[0].life = foes[1].life = 0;
+	said.clear();
+	Run(3000);
+	Check(strikes.empty() && said == std::vector<std::string>{"Pack dead"}, "and with the pack dead on the way, that is the outcome");
+}
+
+// Shift+Home to a pack's aim that dies on the way goes on to the next one.
+void AWalkToAPack() {
+	NewGame();
+	AddFoe(1, "Fallen", {18, 0}, 9);
+	AddFoe(2, "Fallen", {22, 4}, 9);
+	Pack(Command::PackNearest);
+	MovementService::BeginWalk(play);
+	Run(300);
+	foes[0].life = 0;
+	Run(5000);
+	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 4 && Aimed() && Aimed()->id == 2, "the walk arrives at the next of the pack");
+}
+
+void GroundSkill() {
+	NewGame();
+	skill = 59; // Blizzard
+	AddFoe(1, "Fallen", {10, 0}, 99);
+	AddFoe(2, "Fallen", {15, 0}, 99);
+	AddFoe(3, "Fallen", {20, 0}, 99);
+	AddFoe(4, "Fallen", {20, 4}, 99);
+	AddFoe(5, "Fallen", {20, -4}, 99);
+	Pack(Command::PackNext);
+	const Position aimed = Aimed()->position;
+	Press();
+	Run(1000);
+	Release();
+	Check(!spots.empty() && Apart(spots[0], aimed) <= 6 && (spots[0].x != aimed.x || spots[0].y != aimed.y), "a skill over an area lands among them");
+	// A skill for one monster's ground stays at the monster.
+	NewGame();
+	skill = 62; // Hydra
+	AddFoe(1, "Fallen", {10, 0}, 99);
+	AddFoe(2, "Fallen", {15, 0}, 99);
+	Pack(Command::PackNext);
+	const Position at = Aimed()->position;
+	Press();
+	Run(1000);
+	Release();
+	Check(!spots.empty() && spots[0].x == at.x && spots[0].y == at.y, "Hydra goes at the aimed one");
+}
+
+void HomeAndW() {
+	NewGame();
+	AddFoe(1, "Fallen", {9, 0}, 99);
+	AddFoe(2, "Fallen", {13, 0}, 99);
+	Pack(Command::PackNearest);
+	said.clear();
+	Check(PackService::Say(play) && said.size() == 1 && said[0].starts_with("Fallen: 2, "), "Home says what is left of the pack");
+	foes[0].life = 0;
+	Run(1000);
+	said.clear();
+	Check(PackService::Say(play) && said.size() == 1 && said[0].starts_with("Fallen, ") && said[0].find(':') == std::string::npos,
+		"one alone is said as any monster");
+
+	NewGame();
+	AddFoe(1, "Fallen", {20, 0}, 1);
+	AddFoe(2, "Fallen", {24, 0}, 99);
+	Pack(Command::PackNearest);
+	said.clear();
+	lastLine.clear();
+	(void)requests.Down(Command::Toward, 0);
+	requests.Begin(Command::Toward);
+	Run(5000);
+	foes[0].life = 0;
+	Run(5000);
+	requests.Up(Command::Toward);
+	Check(Times("Fallen") == 1 && Times("Arrived, Fallen") + Times("Arrived") == 1, "W names one enemy and arrives once a hold, as the aim moves on");
+}
+
 int main() {
+	APackByOnePress();
+	ABossAndItsCrowd();
+	AnotherChoiceEndsThePack();
+	OnTheWay();
+	AWalkToAPack();
+	GroundSkill();
+	HomeAndW();
 	GoldTakenOnTheWay();
 	ATap();
 	TheActKey();
