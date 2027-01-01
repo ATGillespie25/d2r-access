@@ -1,0 +1,26 @@
+# F on the bed and the chest of the hut in the Blood Moor, both come at from below left: sent once, from where the game
+# takes it. Which chest stands there, and whether it is locked, changes from game to game; a bed may stay shut.
+start play
+character claudetest
+allow <any>
+never Blocked, Chest
+never Blocked, Bed
+never Out of reach
+given place blood-moor 5297,6144
+given clear
+
+do jump-object-nearest
+do jump-object-next
+do act
+  log sent: id=
+  log at=5299,6138 size=4x2
+  log reach=1 barred=0
+  log handled result=0
+make place blood-moor 5300,6148
+  answer place
+do jump-object-nearest
+do act
+  log sent: id=
+  log at=5304,6144
+  log reach=1 barred=0
+  log handled result=0

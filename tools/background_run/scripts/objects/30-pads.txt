@@ -1,0 +1,23 @@
+# F on a teleport pad of the Arcane Sanctuary, out to the pad at a walkway's end and back by that one, which stands on a
+# cell that no body comes nearer to than two: each is used from where the game takes it.
+start play
+character claudetest
+allow <any>
+never Blocked, Teleport Pad
+never Out of reach
+never Refused
+given place 74
+given clear
+
+do jump-object-nearest
+  says Teleport Pad, <any>
+do act
+  log reach=1 barred=0
+  log handled result=0
+  says Teleported
+do jump-object-nearest
+  says Teleport Pad, <any>
+do act
+  log reach=1 barred=0
+  log handled result=0
+  says Teleported

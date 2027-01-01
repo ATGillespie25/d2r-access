@@ -1,0 +1,34 @@
+# F on a shut door four cells wide opens it from one side and shuts it again, and does the same from the other side.
+start play
+character claudetest
+allow <any>
+never Blocked, Closed Door
+never Out of reach
+never Refused
+given place 33 20078,4928
+given clear
+
+do jump-object-nearest
+  says Closed Door, <direction>, <n>
+do act
+  log at=20078,4920 size=4x1
+  log reach=1 barred=0
+  log handled result=0
+do jump-object-nearest
+do act
+  log at=20078,4920 size=4x1
+  log reach=1 barred=0
+  log handled result=0
+make place 33 20078,4912
+  answer place
+do jump-object-nearest
+  says Closed Door, <direction>, <n>
+do act
+  log at=20078,4920 size=4x1
+  log reach=1 barred=0
+  log handled result=0
+do jump-object-nearest
+do act
+  log at=20078,4920 size=4x1
+  log reach=1 barred=0
+  log handled result=0

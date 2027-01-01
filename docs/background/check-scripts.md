@@ -80,7 +80,7 @@ rest go on in a new one. So does a script that can't get to its start in a loade
 game the runner starts, and never written back. Save files are never committed. `claudefirst` holds
 three, for the script that deletes one: copies of `claudetest` under the names claudefirst, claudesecond and claudethird, made with `roster.renamed`. Such a script also says `fresh`, since a game of the pool has two characters of its own. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
 
-The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, and those in `scripts/checks` play one thing each. What to write next is in the [checks to write](checks-to-write.md). Each
+The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, those in `scripts/checks` play one thing each, and those in `scripts/objects` use a bed, chests and doors from every side. What to write next is in the [checks to write](checks-to-write.md). Each
 run tells the time each script took, on the error output.
 
 The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.

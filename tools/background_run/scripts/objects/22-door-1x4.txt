@@ -1,0 +1,34 @@
+# F on a shut door in a wall that runs up and down the map opens it from one side and shuts it again, and does the same from the other side.
+start play
+character claudetest
+allow <any>
+never Blocked, Closed Door
+never Out of reach
+never Refused
+given place 34 22766,5160
+given clear
+
+do jump-object-nearest
+  says Closed Door, <direction>, <n>
+do act
+  log at=22770,5160 size=1x4
+  log reach=1 barred=0
+  log handled result=0
+do jump-object-nearest
+do act
+  log at=22770,5160 size=1x4
+  log reach=1 barred=0
+  log handled result=0
+make place 34 22775,5160
+  answer place
+do jump-object-nearest
+  says Closed Door, <direction>, <n>
+do act
+  log at=22770,5160 size=1x4
+  log reach=1 barred=0
+  log handled result=0
+do jump-object-nearest
+do act
+  log at=22770,5160 size=1x4
+  log reach=1 barred=0
+  log handled result=0

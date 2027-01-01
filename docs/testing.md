@@ -59,7 +59,7 @@ Whatever runs, **no real click, wheel or key is ever sent**, and **never run `ru
 One command plays all check scripts, in test copies, on the newest staged build:
 
 ```powershell
-python -B tools/background_run/run.py check tools/background_run/scripts tools/background_run/scripts/situations tools/background_run/scripts/checks --saves
+python -B tools/background_run/run.py check tools/background_run/scripts tools/background_run/scripts/situations tools/background_run/scripts/checks tools/background_run/scripts/objects --saves
 ```
 
 More, one page for each question: [driving the game](background/driving.md), [making a situation](background/set-ups.md), [writing a check script](background/check-scripts.md), [the pool of games](background/pool.md), [staying away from the owner](background/safety.md).
