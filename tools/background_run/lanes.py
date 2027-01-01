@@ -265,8 +265,10 @@ def play_here(paths, home, out, note):
 
 
 def nobody_plays(session):
-    if session.owners(desktop.programs(session.names)):
-        raise run.GameRunning('Diablo is running already, so no test starts')
+    everything = desktop.processes()
+    running = desktop.programs(session.names, everything)
+    if theirs := session.owners(running):
+        raise run.GameRunning(f'Diablo is running already, so no test starts: {session.describe(theirs, running, everything)}')
 
 
 def warm_session(make_session, copy, place, root, build, until):
@@ -350,8 +352,10 @@ def _play_in_installation(jobs, home, game, sharing, folder, out, note, desktop_
     """As if the owner played: no script of anybody's may be under way beside it, so it has its turn alone."""
     def session():
         return make_session(game=str(game), copy=0, copies=str(root), until=os.getpid(), desktop=run.desktop_name(desktop_kind))
-    if (first := session()).in_the_way(desktop.programs(first.names)):
-        raise run.GameRunning('Diablo is running already, so no test starts')
+    first, everything = session(), desktop.processes()
+    running = desktop.programs(first.names, everything)
+    if found := first.in_the_way(running):
+        raise run.GameRunning(f'Diablo is running already, so no test starts: {first.describe(found, running, everything)}')
     shared = one_game_for(sharing, folder, home)
     with share.join(caller, alone=True, most=1) as place:
         said = None

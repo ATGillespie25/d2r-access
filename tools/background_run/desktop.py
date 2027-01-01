@@ -54,6 +54,7 @@ STAY_PUT = 0x1 | 0x2 | 0x10 | 0x200 | 0x4000
 SYNCHRONIZE, PROCESS_TERMINATE, PROCESS_QUERY_LIMITED_INFORMATION = 0x100000, 0x1, 0x1000
 VK_SHIFT, VK_TAB, VK_MENU = 0x10, 0x09, 0x12
 STILL_ACTIVE = 259  # what GetExitCodeProcess gives for a process that hasn't begun to end
+ERROR_INVALID_PARAMETER = 87  # what OpenProcess says of a pid that it finds no process for
 DIALOG = '#32770'  # the class of every message box
 
 
@@ -94,26 +95,36 @@ def named(names, everything=None):
     return {pid for pid, _, name in everything or processes() if name.lower() in names}
 
 
-def program(pid):
-    """The path of the program that this process runs, or None if Windows doesn't say."""
+def ask(pid):
+    """The path of the program that this process runs; None if it runs and Windows won't say; False if there is no process
+    to ask: it has gone or is about to, or is only just starting. One that starts is listed for a moment before it can be
+    opened, and Windows then answers as for a pid that nothing has (2026-12-31). One that is closed to us, as a game
+    started as administrator is, answers that we may not."""
     handle = _open(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
-        return None
-    path, size = C.create_unicode_buffer(32768), W.DWORD(32768)
+        return False if C.get_last_error() == ERROR_INVALID_PARAMETER else None
+    path, size, code = C.create_unicode_buffer(32768), W.DWORD(32768), W.DWORD(STILL_ACTIVE)
     found = _program(handle, 0, path, C.byref(size))
+    if not found:  # a large game takes 40 to 110 ms to go (2026-12-31), has its exit code by then and no path any more
+        _exit_code(handle, C.byref(code))
     _close(handle)
-    return path.value if found else None
+    return path.value if found else None if code.value == STILL_ACTIVE else False
+
+
+def program(pid):
+    """The path of the program that this process runs, or None if Windows doesn't say."""
+    return ask(pid) or None
 
 
 def programs(names, everything=None):
-    """{pid: path of the program} of the processes with one of these file names. None is the path of one that Windows says
-    nothing of, but not of one that has ended or is about to: a large game takes 40 to 110 ms to go (2026-12-31), is listed
-    until then, and has no path any more."""
-    found = {pid: program(pid) for pid in named(names, everything)}
+    """{pid: path of the program} of the processes with one of these file names that run. None is the path of one that
+    Windows won't tell of. One that ask() finds no process for is left out, and whoever goes on looking meets it again if it
+    was only starting."""
+    found = {pid: ask(pid) for pid in named(names, everything)}
     if None in found.values():
-        still = named(names)
-        found = {pid: path for pid, path in found.items() if path or (pid in still and not ended(pid) and not ending(pid))}
-    return found
+        still = named(names)  # listed again only after the asking, so that one which has gone meanwhile is nobody's
+        found = {pid: path for pid, path in found.items() if path is not None or pid in still}
+    return {pid: path for pid, path in found.items() if path is not False}
 
 
 def family(known, names, everything=None):
@@ -162,16 +173,6 @@ def ancestors(pid):
         found.append((parent, everything[parent][1]))
         pid, since = parent, when
     return found
-
-
-def ending(pid):
-    """Whether this process has its exit code already, though it may not have gone yet."""
-    handle, code = _open(PROCESS_QUERY_LIMITED_INFORMATION, False, pid), W.DWORD(STILL_ACTIVE)
-    if not handle:
-        return False
-    _exit_code(handle, C.byref(code))
-    _close(handle)
-    return code.value != STILL_ACTIVE
 
 
 def terminate(pid):

@@ -231,15 +231,32 @@ class WhoseGameTests(base.Folders):
         self.assertEqual(Path(desktop.programs([name])[process.pid]).name.lower(), name)
         self.assertIsNone(desktop.program(0))
 
+    def stand_in(self, name, function):
+        self.addCleanup(setattr, desktop, name, getattr(desktop, name))
+        setattr(desktop, name, function)
+
     def test_a_game_that_is_about_to_go_is_nobodys(self):
         """A large one is listed for a moment after its path has gone, and passed for the owner's (2026-12-31)."""
         gone, stays = self.helper(''), self.helper('import time; time.sleep(600)')
         gone.wait()  # and it has its exit code for as long as we hold it
-        self.assertEqual([desktop.ending(process.pid) for process in (gone, stays)], [True, False])
-        for name, stand_in in (('named', lambda names, everything=None: {gone.pid, stays.pid}), ('program', lambda pid: None), ('ended', lambda pid: False)):
-            self.addCleanup(setattr, desktop, name, getattr(desktop, name))
-            setattr(desktop, name, stand_in)
+        self.stand_in('named', lambda names, everything=None: {gone.pid, stays.pid})
+        self.stand_in('_program', lambda *asked: 0)  # Windows tells no path
         self.assertEqual(desktop.programs(['x']), {stays.pid: None}, 'one that Windows only tells nothing of still counts')
+
+    def test_a_pid_without_a_process_is_nobodys(self):
+        """A game that is only starting is listed before it can be opened, and one that has gone may still be in a list.
+        Windows answers for both as for the pid 0, which can never be opened, and both passed for the owner's."""
+        self.stand_in('named', lambda names, everything=None: {0})
+        self.assertEqual(desktop.programs(['x']), {})
+        self.assertIs(desktop.ask(0), False)
+
+    def test_what_is_taken_for_the_owners_is_described(self):
+        session = run.Session(copy=1, copies=str(self.home / 'lanes'))
+        everything = [(1, 0, 'explorer.exe'), (2, 1, 'D2R.exe'), (3, 9, 'D2R.exe')]
+        running = {2: str(self.game / 'D2R.exe'), 3: None}
+        self.assertEqual(session.describe(session.owners(running), running, everything),
+                         f'process 2, D2R.exe, started by process 1, explorer.exe, {self.game / "D2R.exe"}, which is outside the test copies in {session.copies}; '
+                         'process 3, D2R.exe, started by process 9, which has ended, whose path Windows does not tell')
 
 
 class TogetherTests(base.Folders):

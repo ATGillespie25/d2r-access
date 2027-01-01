@@ -80,7 +80,8 @@ def start(session, home, characters=None, out=print, wait=True):
         raise run.Refused('an earlier run was not put back; "run.py restore" does it')
     if characters and not Path(characters).is_dir():
         raise run.Refused(f'there is no folder {characters}')
-    run.check(session, desktop.programs(session.names))
+    everything = desktop.processes()
+    run.check(session, desktop.programs(session.names, everything), everything)
     home.mkdir(parents=True, exist_ok=True)
     for old in ('stop', 'seen.json', 'guard.log', warm.REST, warm.AT_REST):
         (home / old).unlink(missing_ok=True)

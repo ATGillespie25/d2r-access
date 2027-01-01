@@ -15,7 +15,7 @@ the build of the mod has changed. The code is `copies.py`.
 - **Scripts are shared out as copies get free** (`sharing.py`): the longest known one first, by the times of earlier checks in `times.json`. A script that needs a game of its own goes before those that share one,
   and a copy starts another game only if that is sooner than leaving the rest to the others.
 - **A copy whose game doesn't start** tries once more, and is then left out by this check. One where an earlier run was not put back is left out by all until `run.py restore`. The rest go on, and what nobody could play is `not run`.
-- **While the owner's Diablo runs, no test starts,** also not in the middle of a check. A game counts as the owner's by the path of its program: every one outside `D:\d2r-test`, and one whose path Windows won't tell.
+- **While the owner's Diablo runs, no test starts,** also not in the middle of a check. A game counts as the owner's by the path of its program: every one outside `D:\d2r-test`, and one that runs and whose path Windows won't tell. A check that ends for this says which process it was and why.
 - `--game <folder>` plays in an installation instead, one game at a time, when it is its turn [alone](#one-pool-of-games). `--desktop shared` plays in one test copy, each script in a game of its own.
 - **A build that is still being written isn't taken.** `build.ps1` holds a file in the staging folder until it is through, and Windows removes that file however the build ends. A copy is also compared with its build once more after it is made.
   A build never fails because a test game runs: a copy has the mod's files as real copies.

@@ -115,6 +115,21 @@ class Session:
         copy, and one whose path Windows won't tell."""
         return {pid for pid, path in running.items() if path is None or not Path(path).is_relative_to(self.copies)}
 
+    def describe(self, pids, running, everything):
+        """Which processes these are and why they are in the way, for whoever has to explain it afterwards. `everything` is
+        the desktop.processes() that `running` was found in."""
+        listed = {pid: (parent, name) for pid, parent, name in everything}
+
+        def about(pid):
+            parent, name = listed.get(pid, (0, 'not listed'))
+            starter = listed.get(parent, (0, 'which has ended'))[1]
+            path = running[pid]
+            why = ('whose path Windows does not tell' if path is None else
+                   f'{path}, which is in the folder this run plays in' if pid not in self.owners(running) else
+                   f'{path}, which is outside the test copies in {self.copies}')
+            return f'process {pid}, {name}, started by process {parent}, {starter}, {why}'
+        return '; '.join(about(pid) for pid in sorted(pids))
+
     def in_the_way(self, running):
         """Those of `running` beside which this run may not start: another in its own folder, and the owner's."""
         return self.owners(running) | self.of_its_folder(running)
@@ -158,10 +173,11 @@ def knows_test_mode(plugins):
     return any(word in dll.read_bytes() for dll in Path(plugins).glob('*d2r-access*.dll'))
 
 
-def check(session, running):
-    """Why this run may not start, if so. `running` are the game's processes there are now, {pid: path of the program}."""
-    if session.in_the_way(running):
-        raise GameRunning('the game is running already')
+def check(session, running, everything=()):
+    """Why this run may not start, if so. `running` are the game's processes there are now, {pid: path of the program},
+    found in `everything`, as desktop.processes() gave it."""
+    if found := session.in_the_way(running):
+        raise GameRunning(f'the game is running already: {session.describe(found, running, everything)}')
     if not Path(session.command[0]).exists():
         raise Refused(f'there is no {session.command[0]}')
     if not knows_test_mode(session.plugins):
