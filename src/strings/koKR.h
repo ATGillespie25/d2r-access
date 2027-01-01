@@ -659,6 +659,13 @@ inline constexpr Table koKR {
 	.notYet = "아직 안 됩니다",
 	.beltFilled = "벨트로: %s",
 	.beltNothing = "벨트에 넣을 것이 없습니다",
+	.lifeUnhurt = "피해 없음",
+	.lifeOverHalf = "절반 이상",
+	.lifeUnderHalf = "절반 이하",
+	.lifeNearlyDead = "빈사 상태",
+	.npcQuestMark = "퀘스트",
+	.describeKeyOn = "게임 중 설명 키 켜짐",
+	.describeKeyOff = "게임 중 설명 키 꺼짐",
 };
 
 }

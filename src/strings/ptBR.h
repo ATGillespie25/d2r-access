@@ -659,6 +659,13 @@ inline constexpr Table ptBR {
 	.notYet = "Ainda não",
 	.beltFilled = "Para o cinto: %s",
 	.beltNothing = "Nada para o cinto",
+	.lifeUnhurt = "Ileso",
+	.lifeOverHalf = "Mais da metade",
+	.lifeUnderHalf = "Menos da metade",
+	.lifeNearlyDead = "Quase morto",
+	.npcQuestMark = "Missão",
+	.describeKeyOn = "Tecla de descrição ativa no jogo",
+	.describeKeyOff = "Tecla de descrição desativada no jogo",
 };
 
 }

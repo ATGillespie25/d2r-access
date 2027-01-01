@@ -318,6 +318,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	SkillKeyService::Register(context);
 	JumpService::Register(context);
 	PackService::Register(context);
+	DescribeService::Register(context);
 	HopWatch::Register(context);
 	SettingsMenu::Register(context);
 	TargetService::Register(context);

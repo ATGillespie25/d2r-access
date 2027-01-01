@@ -659,6 +659,13 @@ inline constexpr Table esMX {
 	.notYet = "Todavía no",
 	.beltFilled = "Al cinturón: %s",
 	.beltNothing = "Nada para el cinturón",
+	.lifeUnhurt = "Ileso",
+	.lifeOverHalf = "Más de la mitad",
+	.lifeUnderHalf = "Menos de la mitad",
+	.lifeNearlyDead = "Casi muerto",
+	.npcQuestMark = "Misión",
+	.describeKeyOn = "La tecla de descripción funciona en el juego",
+	.describeKeyOff = "La tecla de descripción está desactivada en el juego",
 };
 
 }

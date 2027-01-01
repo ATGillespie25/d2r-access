@@ -659,6 +659,13 @@ inline constexpr Table frFR {
 	.notYet = "Pas encore",
 	.beltFilled = "Vers la ceinture : %s",
 	.beltNothing = "Rien pour la ceinture",
+	.lifeUnhurt = "Indemne",
+	.lifeOverHalf = "Plus de la moitié",
+	.lifeUnderHalf = "Moins de la moitié",
+	.lifeNearlyDead = "Presque mort",
+	.npcQuestMark = "Quête",
+	.describeKeyOn = "Touche de description active en jeu",
+	.describeKeyOff = "Touche de description inactive en jeu",
 };
 
 }

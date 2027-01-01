@@ -17,6 +17,8 @@ using Play::Lifecycle;
 
 void Register(const D2RL::PluginContext* context);
 void Clear() noexcept;
+// What a key of an empty slot says.
+void SayEmpty();
 
 // Every update in play, after the target was chosen and before the keys that walk take the character.
 // `heading`: the world way the held arrows point, zero for none.

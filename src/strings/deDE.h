@@ -659,6 +659,13 @@ inline constexpr Table deDE {
 	.notYet = "Noch nicht",
 	.beltFilled = "In den Gürtel: %s",
 	.beltNothing = "Nichts für den Gürtel",
+	.lifeUnhurt = "Unverletzt",
+	.lifeOverHalf = "Über die Hälfte",
+	.lifeUnderHalf = "Unter der Hälfte",
+	.lifeNearlyDead = "Fast tot",
+	.npcQuestMark = "Quest",
+	.describeKeyOn = "Beschreibungstaste im Spiel an",
+	.describeKeyOff = "Beschreibungstaste im Spiel aus",
 };
 
 }

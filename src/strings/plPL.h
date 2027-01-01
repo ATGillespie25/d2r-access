@@ -659,6 +659,13 @@ inline constexpr Table plPL {
 	.notYet = "Jeszcze nie",
 	.beltFilled = "Do pasa: %s",
 	.beltNothing = "Nic do pasa",
+	.lifeUnhurt = "Bez obrażeń",
+	.lifeOverHalf = "Ponad połowa",
+	.lifeUnderHalf = "Poniżej połowy",
+	.lifeNearlyDead = "Bliski śmierci",
+	.npcQuestMark = "Zadanie",
+	.describeKeyOn = "Klawisz opisu działa w grze",
+	.describeKeyOff = "Klawisz opisu wyłączony w grze",
 };
 
 }

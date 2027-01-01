@@ -113,8 +113,7 @@ public:
 		const auto& strings = Strings::Current();
 		switch (word) {
 		case Word::Refused: News::Note(News::Kind::Outcome, Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str())); break;
-		// With a pad in use the game has no keyboard slots to read.
-		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
+		case Word::Empty: SayEmpty(); break;
 		case Word::NotTaken: ScreenReader::Speak(Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), true); break;
 		case Word::Instead: // the enemy's name follows on (CombatService::Manner)
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
@@ -155,6 +154,9 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
+
+// With a pad in use the game has no keyboard slots to read.
+void SayEmpty() { ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? Strings::Current().unavailable : Strings::Current().slotEmpty, true); }
 
 void Clear() noexcept {
 	g_try = -1;

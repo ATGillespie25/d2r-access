@@ -127,6 +127,7 @@ menu-tab-list 2 1
 menu-order 2 1
 menu-wrap 2 1
 skill-spend-ask 2 1
+describe-key 2 1
 [Alerts]
 vitals 2 1
 mana-alerts 3 1

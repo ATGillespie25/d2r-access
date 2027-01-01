@@ -659,6 +659,13 @@ inline constexpr Table enUS {
 	.notYet = "Not yet",
 	.beltFilled = "To the belt: %s",
 	.beltNothing = "Nothing for the belt",
+	.lifeUnhurt = "Unhurt",
+	.lifeOverHalf = "Over half",
+	.lifeUnderHalf = "Under half",
+	.lifeNearlyDead = "Nearly dead",
+	.npcQuestMark = "Quest",
+	.describeKeyOn = "The describe key works in play",
+	.describeKeyOff = "The describe key is off in play",
 };
 
 }

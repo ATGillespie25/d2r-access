@@ -659,6 +659,13 @@ inline constexpr Table zhTW {
 	.notYet = "還不行",
 	.beltFilled = "放入腰帶：%s",
 	.beltNothing = "沒有可放入腰帶的物品",
+	.lifeUnhurt = "未受傷",
+	.lifeOverHalf = "過半",
+	.lifeUnderHalf = "不到一半",
+	.lifeNearlyDead = "瀕死",
+	.npcQuestMark = "任務",
+	.describeKeyOn = "遊戲中說明鍵已開啟",
+	.describeKeyOff = "遊戲中說明鍵已關閉",
 };
 
 }

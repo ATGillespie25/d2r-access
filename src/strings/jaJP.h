@@ -659,6 +659,13 @@ inline constexpr Table jaJP {
 	.notYet = "まだです",
 	.beltFilled = "ベルトへ: %s",
 	.beltNothing = "ベルトに入れるものはありません",
+	.lifeUnhurt = "無傷",
+	.lifeOverHalf = "半分以上",
+	.lifeUnderHalf = "半分以下",
+	.lifeNearlyDead = "瀕死",
+	.npcQuestMark = "クエスト",
+	.describeKeyOn = "プレイ中の説明キー オン",
+	.describeKeyOff = "プレイ中の説明キー オフ",
 };
 
 }

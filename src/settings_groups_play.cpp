@@ -5,6 +5,7 @@
 #include "audio_description.h"
 #include "auto_detail.h"
 #include "character_stats_reader.h"
+#include "describe_service.h"
 #include "focus_tracker.h"
 #include "game_text_reader.h"
 #include "grid_edge_service.h"
@@ -65,6 +66,7 @@ SettingsList::Group ItemsGroup() {
 		{MenuParts::Enabled, MenuParts::SetEnabled, phrase(&T::menuOrderOn, &T::menuOrderOff), false, "menu-order"},
 		{MenuParts::Wrap, MenuParts::SetWrap, phrase(&T::menuWrapOn, &T::menuWrapOff), false, "menu-wrap"},
 		{SkillTreeLists::Ask, SkillTreeLists::SetAsk, phrase(&T::skillSpendAskOn, &T::skillSpendAskOff), false, "skill-spend-ask"},
+		{DescribeService::Enabled, DescribeService::SetEnabled, phrase(&T::describeKeyOn, &T::describeKeyOff), false, "describe-key"},
 	}};
 }
 

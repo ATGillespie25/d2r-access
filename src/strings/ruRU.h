@@ -659,6 +659,13 @@ inline constexpr Table ruRU {
 	.notYet = "Ещё нет",
 	.beltFilled = "На пояс: %s",
 	.beltNothing = "Для пояса ничего нет",
+	.lifeUnhurt = "Невредим",
+	.lifeOverHalf = "Больше половины",
+	.lifeUnderHalf = "Меньше половины",
+	.lifeNearlyDead = "При смерти",
+	.npcQuestMark = "Задание",
+	.describeKeyOn = "Клавиша описания в игре включена",
+	.describeKeyOff = "Клавиша описания в игре выключена",
 };
 
 }
