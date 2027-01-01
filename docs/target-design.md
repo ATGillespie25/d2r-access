@@ -55,6 +55,13 @@ Why is in [the devlog](devlog/2027-01-01-describe-key.md). Built, not yet played
 - Comma describes. In play it says the chosen target's name and details, not where it is. In a menu it does what J does.
 - Comma held with a skill key says what the skill does, and that press casts nothing.
 
+## Using an object, 2027-01-01
+
+F on a chest, a bed, a door or a portal walks to a place from which the game takes the use, on whichever side that is, and only then sends it. The player never has to
+step round a thing by hand: the owner's word is that this "wouldn't normally be necessary". With no such place to walk to, F says so ("No known way", "Blocked", "Out of
+reach"), and "Refused" is left for what has no known reason. The rule is the game's own ([reach](keyboard-actions.md#interaction-reach)); the rest is ours
+([why](devlog/2027-01-01-object-reach.md)).
+
 ## Decided by the owner, 2026-12-29
 
 - Other players get no sound of their own; semicolon finds them.

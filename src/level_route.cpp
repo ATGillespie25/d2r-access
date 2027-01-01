@@ -188,15 +188,11 @@ Area Area::Around(Position place, int margin, double reach) {
 	return {x - margin, y - margin, x + margin, y + margin, true, reach};
 }
 
-Area Area::Of(const NativeRooms::Room& room) {
-	const auto bounds = NativeRooms::Subtiles(room);
-	return {bounds.minX, bounds.minY, bounds.maxX - 1, bounds.maxY - 1};
-}
+Area Area::Of(const NativeRooms::Room& room) { return Of(NativeRooms::Subtiles(room)); }
 
-bool Area::Contains(Position at) const {
-	const int x = Cell(at.x), y = Cell(at.y);
-	return x >= minX && x <= maxX && y >= minY && y <= maxY;
-}
+Area Area::Of(const NativeRooms::Bounds& bounds) { return {bounds.minX, bounds.minY, bounds.maxX - 1, bounds.maxY - 1}; }
+
+bool Area::Contains(Position at) const { return Has(Cell(at.x), Cell(at.y)); }
 
 Position Area::Centre() const { return {(minX + maxX) / 2.0, (minY + maxY) / 2.0}; }
 
@@ -237,7 +233,7 @@ Arrival::Arrival(const Memory& memory, const Area& area) : area_(area) {
 }
 
 bool Arrival::Contains(int x, int y) const {
-	if (x < area_.minX || y < area_.minY || x > area_.maxX || y > area_.maxY) return false;
+	if (!area_.Has(x, y)) return false;
 	if (counts_.empty()) return !area_.walked;
 	return counts_[static_cast<size_t>(y - area_.minY) * (area_.maxX - area_.minX + 1) + static_cast<size_t>(x - area_.minX)] != 0;
 }
@@ -306,10 +302,11 @@ Ground Memory::At(int x, int y) const {
 	return cells_[static_cast<size_t>(dy) * width_ + static_cast<size_t>(dx)];
 }
 
-Ledger Count(const Memory& memory, const NativeRooms::Bounds& area) {
+Ledger Count(const Memory& memory, const Area& area) {
 	Ledger count;
-	for (int y = area.minY; y < area.maxY; ++y)
-		for (int x = area.minX; x < area.maxX; ++x) {
+	for (int y = area.minY; y <= area.maxY; ++y)
+		for (int x = area.minX; x <= area.maxX; ++x) {
+			if (!area.Has(x, y)) continue;
 			const Ground ground = memory.At(x, y);
 			if (ground == Ground::Outside) continue;
 			++count.cells;
@@ -429,16 +426,16 @@ Way Plan::From(const Memory& memory, Position from, const Area& goal, int bodyPa
 Reach::Reach(const Memory& memory, Position from, int bodyPattern)
 	: session_(memory.Session()), revision_(memory.Revision()), level_(memory.Level()), pattern_(bodyPattern),
 	  x_(memory.X()), y_(memory.Y()), width_(memory.Width()), height_(memory.Height()) {
-	Flood(memory, from, bodyPattern, {}, 0);
+	Flood(memory, from, bodyPattern, {});
 }
 
-Reach::Reach(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, int useWithin, uint64_t pads)
+Reach::Reach(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, uint64_t pads)
 	: session_(memory.Session()), revision_(memory.Revision()), pads_(pads), level_(memory.Level()), pattern_(bodyPattern),
 	  x_(memory.X()), y_(memory.Y()), width_(memory.Width()), height_(memory.Height()), linked_(true) {
-	Flood(memory, from, bodyPattern, links, useWithin);
+	Flood(memory, from, bodyPattern, links);
 }
 
-void Reach::Flood(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, int useWithin) {
+void Reach::Flood(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links) {
 	if (width_ <= 0 || height_ <= 0) return;
 	// What is cut off is shut by walls: a door opens and a barrel breaks.
 	const Floor floor = Standing(memory, bodyPattern, true, true, true);
@@ -474,10 +471,12 @@ void Reach::Flood(const Memory& memory, Position from, int bodyPattern, const st
 	std::vector<uint8_t> uses;
 	if (!links.empty()) {
 		uses.assign(cells_.size(), 0);
-		for (const auto& link : links)
-			for (int useY = link.from.y - useWithin; useY <= link.from.y + useWithin; ++useY)
-				for (int useX = link.from.x - useWithin; useX <= link.from.x + useWithin; ++useX)
-					if (At(useX, useY) != Outside) uses[index(useX, useY)] = 1;
+		for (const auto& link : links) {
+			const auto from = UsedFrom(link.from);
+			for (int useY = from.minY; useY <= from.maxY; ++useY)
+				for (int useX = from.minX; useX <= from.maxX; ++useX)
+					if (from.Has(useX, useY) && At(useX, useY) != Outside) uses[index(useX, useY)] = 1;
+		}
 	}
 	std::vector<uint8_t> taken(links.size(), 0);
 	const auto row = static_cast<int64_t>(across);
@@ -490,7 +489,7 @@ void Reach::Flood(const Memory& memory, Position from, int bodyPattern, const st
 			const int atX = static_cast<int>(at % across) - 1 + x_, atY = static_cast<int>(at / across) - 1 + y_;
 			for (size_t i = 0; i < links.size(); ++i) {
 				const auto& link = links[i];
-				if (taken[i] || std::abs(atX - link.from.x) > useWithin || std::abs(atY - link.from.y) > useWithin) continue;
+				if (taken[i] || !UsedFrom(link.from).Has(atX, atY)) continue;
 				taken[i] = 1;
 				const auto via = via_[at] ? via_[at] : static_cast<uint16_t>(i + 1);
 				for (int landY = link.to.y - LandWithin; landY <= link.to.y + LandWithin; ++landY)
@@ -532,11 +531,12 @@ bool Reach::Holds(const Memory& memory, Position from, int bodyPattern) const {
 	return beside;
 }
 
-Reach::Answer Reach::Among(int minX, int minY, int maxX, int maxY) const {
+Reach::Answer Reach::Within(const Area& area) const {
 	if (!any_) return Answer::Unknown;
 	bool inside = false;
-	for (int y = std::max(minY, y_); y < std::min(maxY, y_ + height_); ++y) {
-		for (int x = std::max(minX, x_); x < std::min(maxX, x_ + width_); ++x) {
+	for (int y = std::max(area.minY, y_); y <= std::min(area.maxY, y_ + height_ - 1); ++y) {
+		for (int x = std::max(area.minX, x_); x <= std::min(area.maxX, x_ + width_ - 1); ++x) {
+			if (!area.Has(x, y)) continue;
 			const Mark mark = At(x, y);
 			if (mark == Got) return Answer::Reached;
 			inside = inside || mark != Outside;
@@ -547,20 +547,16 @@ Reach::Answer Reach::Among(int minX, int minY, int maxX, int maxY) const {
 
 Reach::Answer Reach::To(Position place, int margin) const {
 	const int x = Cell(place.x), y = Cell(place.y);
-	return Among(x - margin, y - margin, x + margin + 1, y + margin + 1);
+	return Within(Area{x - margin, y - margin, x + margin, y + margin});
 }
 
-Reach::Answer Reach::Within(const NativeRooms::Bounds& bounds) const {
-	return Among(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY);
-}
-
-bool Reach::Fewest(int minX, int minY, int maxX, int maxY, int32_t& steps, uint16_t& via) const {
+bool Reach::Fewest(const Area& area, int32_t& steps, uint16_t& via) const {
 	if (!linked_ || !any_) return false;
 	steps = -1;
 	via = 0;
-	for (int y = std::max(minY, y_); y < std::min(maxY, y_ + height_); ++y) {
-		for (int x = std::max(minX, x_); x < std::min(maxX, x_ + width_); ++x) {
-			if (At(x, y) != Got) continue;
+	for (int y = std::max(area.minY, y_); y <= std::min(area.maxY, y_ + height_ - 1); ++y) {
+		for (int x = std::max(area.minX, x_); x <= std::min(area.maxX, x_ + width_ - 1); ++x) {
+			if (!area.Has(x, y) || At(x, y) != Got) continue;
 			const size_t at = static_cast<size_t>(y - y_ + 1) * (static_cast<size_t>(width_) + 2) + static_cast<size_t>(x - x_ + 1);
 			if (steps < 0 || steps_[at] < steps) { steps = steps_[at]; via = via_[at]; }
 		}
@@ -568,10 +564,10 @@ bool Reach::Fewest(int minX, int minY, int maxX, int maxY, int32_t& steps, uint1
 	return steps >= 0;
 }
 
-bool Reach::First(int minX, int minY, int maxX, int maxY, Pad& pad, int* steps) const {
+bool Reach::ViaWithin(const Area& area, Pad& pad, int* steps) const {
 	int32_t fewest = -1;
 	uint16_t via = 0;
-	if (!Fewest(minX, minY, maxX, maxY, fewest, via) || !via) return false;
+	if (!Fewest(area, fewest, via) || !via) return false;
 	pad = links_[via - 1].from;
 	if (steps) *steps = fewest;
 	return true;
@@ -580,18 +576,14 @@ bool Reach::First(int minX, int minY, int maxX, int maxY, Pad& pad, int* steps) 
 bool Reach::StepsWithin(const NativeRooms::Bounds& bounds, int& steps) const {
 	int32_t fewest = -1;
 	uint16_t via = 0;
-	if (!Fewest(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, fewest, via)) return false;
+	if (!Fewest(Area::Of(bounds), fewest, via)) return false;
 	steps = fewest;
 	return true;
 }
 
 bool Reach::Via(Position place, int margin, Pad& pad, int* steps) const {
 	const int x = Cell(place.x), y = Cell(place.y);
-	return First(x - margin, y - margin, x + margin + 1, y + margin + 1, pad, steps);
-}
-
-bool Reach::ViaWithin(const NativeRooms::Bounds& bounds, Pad& pad, int* steps) const {
-	return First(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, pad, steps);
+	return ViaWithin(Area{x - margin, y - margin, x + margin, y + margin}, pad, steps);
 }
 
 std::optional<Position> InTheWay(const Memory& memory, Position from, const Area& goal, int bodyPattern) {

@@ -28,12 +28,14 @@
 #include "native_hover.h"
 #include "native_level_areas.h"
 #include "native_level_exits.h"
+#include "native_object_use.h"
 #include "native_rooms.h"
 #include "native_world.h"
 #include "pack_service.h"
 #include "pad_watch.h"
 #include "own_drops_service.h"
 #include "phrase.h"
+#include "play_reach.h"
 #include "player_items.h"
 #include "play_requests.h"
 #include "screen_reader.h"
@@ -104,6 +106,11 @@ std::vector<bool> stoodBefore; // of each order: the character stood when it was
 int stoodOnTheWay = 0; // updates in which it neither walked nor struck, since it first moved
 int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
 std::vector<Foe> foes;
+std::vector<Entity> things; // objects
+struct Use { uint32_t id = 0; Position from; bool moving = false; };
+std::vector<Use> used; // as the game was asked to
+std::function<NativeObjectUse::Answer(Position)> gamesAnswer; // to whether it takes a use from there
+int denied = 0; // uses it would not have taken, and was not asked for
 std::vector<uint32_t> dead;
 std::vector<Strike> strikes;
 std::vector<std::string> said, answers; // answers: those that cut in
@@ -176,7 +183,11 @@ bool SkillAt(Hand, Position at) {
 	heading.reset();
 	return true;
 }
-bool Interact(Unit, uint32_t) { return true; }
+bool Interact(Unit, uint32_t id) {
+	used.push_back({id, CellOf(standing), moving});
+	heading.reset();
+	return true;
+}
 bool Halt() { ++halts; heading.reset(); return true; }
 int SelectedSkill(Hand) { return skill; }
 SkillOrders Skills() { return {}; }
@@ -184,6 +195,10 @@ MoveState ReadMoveState() {
 	const uint32_t mode = now < actingUntil ? GroundItemLayout::Attack1 : moving ? GroundItemLayout::Run : GroundItemLayout::Neutral;
 	return {true, mode, 0, static_cast<uint32_t>(standing.x * 65536), static_cast<uint32_t>(standing.y * 65536)};
 }
+}
+namespace D2RAccess::NativeObjectUse {
+Answer Ask(uint32_t) noexcept { return gamesAnswer ? gamesAnswer(CellOf(standing)) : Answer::Unknown; }
+void Note(const char*, uint32_t) noexcept { ++denied; }
 }
 namespace D2RAccess::NativeWorld {
 uintptr_t PlayerRoom() noexcept { return 1; }
@@ -206,6 +221,7 @@ bool Read(uint32_t, uint64_t, std::vector<Entity>& output, const Reach& reach) {
 	output.clear();
 	for (const auto& foe : foes)
 		if (reach.wholeLevel || Apart(foe.at, standing) <= RoomCells) output.push_back(EntityOf(foe));
+	output.insert(output.end(), things.begin(), things.end());
 	return true;
 }
 Glance GlanceRound(uint32_t, uint8_t, uint32_t thing) {
@@ -350,6 +366,10 @@ void NewGame() {
 	orderedAt.clear();
 	stoodBefore.clear();
 	foes.clear();
+	things.clear();
+	used.clear();
+	gamesAnswer = nullptr;
+	denied = 0;
 	dead.clear();
 	strikes.clear();
 	said.clear();
@@ -1248,7 +1268,116 @@ void HomeAndW() {
 	Check(Times("Fallen") == 0 && Times("Arrived, Fallen") + Times("Arrived") == 1, "W names no member and arrives once a hold, as the aim moves on");
 }
 
+// ---- objects ----
+
+constexpr uint16_t ObjectBit = 0x0400, DoorBit = 0x0800;
+// Where the objects of a test stand, with their cells in the level; `door`: shut, in a wall along its length.
+Entity& AddThing(Position off, ObjectReach::Size size, bool door = false) {
+	Entity thing;
+	thing.id = 900 + static_cast<uint32_t>(things.size());
+	thing.kind = EntityModel::Kind::Object;
+	thing.category = door ? EntityModel::Category::Interactable : EntityModel::Category::Treasure;
+	thing.name = door ? "Door" : "Chest";
+	thing.unit = static_cast<uint8_t>(NativeActions::Unit::Object);
+	thing.position = {std::floor(Start.x + off.x), std::floor(Start.y + off.y)};
+	thing.size = size;
+	if (door) thing.doorSpan = static_cast<uint16_t>(std::max(size.width, size.height));
+	else thing.footprint = {static_cast<uint16_t>(size.width), static_cast<uint16_t>(size.height)};
+	const int x = static_cast<int>(off.x) - size.width / 2, y = static_cast<int>(off.y) - size.height / 2;
+	Fence(x, y, x + size.width - 1, y + size.height - 1, door ? DoorBit : ObjectBit);
+	things.push_back(thing);
+	return things.back();
+}
+// The act key on the last of them: once, and only from where the game takes it, at a stand or with a cell to spare.
+void UsesIt(const std::string& where) {
+	const Entity thing = things.back();
+	TargetService::Choose(thing, CurrentTarget::Source::Scanner);
+	Act();
+	Check(RunOut(9000) && used.size() == 1 && used[0].id == thing.id, "it is used, once" + where);
+	const auto spot = Play::SpotOf(*Play::UsedFrom(thing), used[0].from);
+	Check(spot == ObjectReach::Spot::Inside || (spot == ObjectReach::Spot::Edge && !used[0].moving), "from where the host takes it too" + where);
+	Check(Times(Strings::Current().walkGoingRound) == 0 && orders <= 12, "with no stop on the way" + where);
+}
+std::string Of(Position off, ObjectReach::Size size) {
+	return " (" + std::to_string(size.width) + "x" + std::to_string(size.height) + " at " + std::to_string(static_cast<int>(off.x)) + "," + std::to_string(static_cast<int>(off.y)) + ")";
+}
+
+// The owner's beds and chests, refused again and again: the walk counted as there from too far off.
+void ObjectsFromEverySide() {
+	for (const uint64_t lag : {0, 300})
+		for (const ObjectReach::Size size : {ObjectReach::Size{1, 1}, ObjectReach::Size{1, 2}, ObjectReach::Size{2, 1}, ObjectReach::Size{3, 2}, ObjectReach::Size{4, 2}})
+			for (const int away : {5, 18})
+				for (int x = -1; x <= 1; ++x)
+					for (int y = -1; y <= 1; ++y) {
+						if (!x && !y) continue;
+						const Position off{static_cast<double>(x * away), static_cast<double>(y * away + 1)};
+						NewGame();
+						lagMs = lag;
+						AddThing(off, size);
+						UsesIt(Of(off, size));
+					}
+}
+
+// The bed in the hut, with its head and one side to the walls.
+void ACornerOfAHut() {
+	for (const Position off : {Position{-15, -12}, Position{6, 7}, Position{-4, 9}}) {
+		NewGame();
+		const int x = static_cast<int>(off.x), y = static_cast<int>(off.y);
+		Fence(x - 6, y - 2, x + 6, y - 2);
+		Fence(x - 3, y - 2, x - 3, y + 6);
+		AddThing(off, {4, 2});
+		UsesIt(Of(off, {4, 2}) + " in a corner");
+	}
+}
+
+void DoorsFromBothSides() {
+	for (const double way : {-14.0, -4.0, 4.0, 14.0})
+		for (const bool across : {true, false}) {
+			NewGame();
+			const Position off = across ? Position{5, way} : Position{way, 5};
+			const ObjectReach::Size size = across ? ObjectReach::Size{4, 1} : ObjectReach::Size{1, 4};
+			if (across) Fence(-60, static_cast<int>(way), 60, static_cast<int>(way));
+			else Fence(static_cast<int>(way), -60, static_cast<int>(way), 60);
+			AddThing(off, size, true);
+			UsesIt(Of(off, size) + ", a door in a wall");
+			Check((used[0].from.x - things.back().position.x) * (across ? 0 : way) <= 0 && (used[0].from.y - things.back().position.y) * (across ? way : 0) <= 0,
+				"from the player's own side of it");
+		}
+}
+
+// The game's own word is the last: where it bars the use, another cell is tried, and in the end that is told.
+void WhereTheGameBarsIt() {
+	using NativeObjectUse::Answer;
+	NewGame();
+	AddThing({12, 0}, {1, 1});
+	const double middle = things.back().position.x;
+	gamesAnswer = [&](Position at) { return at.x < middle ? Answer::Barred : Answer::Takes; };
+	TargetService::Choose(things.back(), CurrentTarget::Source::Scanner);
+	Act();
+	Check(RunOut(20000) && used.size() == 1 && used[0].from.x >= middle && denied > 0, "barred on the near side, it is used from the far one");
+	for (const Answer answer : {Answer::Barred, Answer::TooFar}) {
+		NewGame();
+		AddThing({12, 0}, {1, 1});
+		gamesAnswer = [&](Position) { return answer; };
+		TargetService::Choose(things.back(), CurrentTarget::Source::Scanner);
+		Act();
+		Check(RunOut(60000) && used.empty(), "barred from everywhere, it comes to an end and nothing is sent");
+		Check(denied <= 36 && TimesBegun(Phrase::Bare(Strings::Current().targetOutOfReach)) == 1, "once every cell has been tried, and that is told");
+	}
+	// Past a fence all round there is no cell to walk to.
+	NewGame();
+	AddThing({12, 0}, {1, 1});
+	Box({12, 0}, 6);
+	TargetService::Choose(things.back(), CurrentTarget::Source::Scanner);
+	Act();
+	Check(RunOut(9000) && used.empty() && TimesBegun("Refused") == 0 && !said.empty(), "behind a fence it is told as no way, not as refused");
+}
+
 int main() {
+	ObjectsFromEverySide();
+	ACornerOfAHut();
+	DoorsFromBothSides();
+	WhereTheGameBarsIt();
 	APackByOnePress();
 	ABossAndItsCrowd();
 	AnotherChoiceEndsThePack();

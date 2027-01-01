@@ -23,7 +23,10 @@ std::vector<Position> orders, refusals, spared;
 constexpr uint64_t UpdateMs = 50, LookMs = 200;
 }
 
-namespace D2RAccess::Play { int Steps(const Navigation::Grid&, Position, int) { return 0; } }
+namespace D2RAccess::Play {
+int Steps(const Navigation::Grid&, Position, int) { return 0; }
+int UseSteps(const Navigation::Grid&, const EntityModel::Entity&, const std::vector<Position>&) { return 0; }
+}
 namespace D2RAccess::LevelMemory {
 const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
 const RoomGraph::Graph* Rooms(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }

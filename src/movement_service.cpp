@@ -19,6 +19,7 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_level_areas.h"
+#include "native_object_use.h"
 #include "native_rooms.h"
 #include "native_world.h"
 #include "pack_service.h"
@@ -198,7 +199,7 @@ std::optional<Beginning> WayTo(const Lifecycle& state, const Entity& target, Mod
 		leg = *first;
 		border.reset();
 		if (mode == Mode::Explore) by = Mode::Walk; // to the pad, not into a room
-		if (usePad) by = Distance(scene.world.player, leg.position) <= UseReach + HalfFootprint(leg) ? Mode::Interact : Mode::Walk;
+		if (usePad) by = Play::AtThing(leg, scene.world.player) ? Mode::Interact : Mode::Walk;
 		AsyncLog::InfoF(g_context, "[keyboard] walk: by teleport pad at %.0f,%.0f, the first of the way to %s at %.0f,%.0f",
 			leg.position.x, leg.position.y, target.name.c_str(), target.position.x, target.position.y);
 	}
@@ -306,6 +307,19 @@ void NoteRetreated(const Entity& way) {
 	}, .about = way.id});
 }
 
+// Whether the walk's end is to use an object that the game would not take from where the character stands. Then it goes on to
+// another cell.
+bool NotTakenHere(Position player) {
+	const bool uses = g_mode == Mode::Interact ? CurrentTarget::Usable(g_target) : g_mode == Mode::Walk && g_target.kind == EntityModel::Kind::Exit;
+	if (!uses || g_target.unit != static_cast<uint8_t>(Unit::Object)) return false;
+	const auto answer = NativeObjectUse::Ask(g_target.id);
+	if (answer != NativeObjectUse::Answer::TooFar && answer != NativeObjectUse::Answer::Barred) return false;
+	NativeObjectUse::Note("not sent", g_target.id);
+	g_walk.Spend(player);
+	g_look.Ask();
+	return true;
+}
+
 // The game's use of what was walked to; what comes of it is ActWatch's to tell. A second way out while
 // the first is being taken is not sent, but kept.
 void UseTarget(const Lifecycle& state, uint64_t now) {
@@ -407,6 +421,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	if (progress != Progress::Unreadable) g_unreadSince = 0;
 	switch (progress) {
 	case Progress::Arrived:
+		if (NotTakenHere(scene.world.player)) break;
 		if (g_mode == Mode::Interact && CurrentTarget::Usable(g_target)) {
 			AsyncLog::InfoF(g_context, "[keyboard] use id=%u unit=%u name=%s", g_target.id, g_target.unit, name.c_str());
 			End("used", false);
@@ -457,6 +472,10 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		TargetService::NoteOutcome(g_target, strings.walkBlocked);
 		break;
 	case Progress::NoRoute:    noWay(); break;
+	case Progress::OutOfReach:
+		End("the game takes its use from nowhere that can be walked to", true);
+		TargetService::NoteOutcome(g_target, strings.targetOutOfReach);
+		break;
 	case Progress::NotTaken:
 		End("the game takes no orders", false);
 		TargetService::NoteOutcome(g_target, strings.outcomeRefused);

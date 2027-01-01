@@ -356,7 +356,7 @@ TeleportPad1-4, classes 192, 304, 305, 306). The pad keeps no destination; it se
 class, one in its own room first, onto a free cell within 3 of it (mask 0x1C09). In the level files pads come two of a
 class in a room, so a pad leads to the only other pad of its class in its room (`pad_links.h`); what a pad was seen to
 do wins over that. Pads on floor lead out from the waypoint; pads on a shut cell at a walkway's end lead back
-(MEASURED), so those are taken from as near as a walk counts as there (3 cells).
+(MEASURED), so those are taken from the walkway's end, two cells off, as [any object](keyboard-actions.md#interaction-reach) may be.
 
 - Using a pad and jumping says "Teleported".
 - The reach search goes through pads. A walk to something past them stops at the first pad ("Arrived at Teleport Pad"),

@@ -481,7 +481,7 @@ int main() {
 		const Position player{Left + 15.0, Top + 15.0}, onA{Left + 25.0, Top + 15.0}, onB{Left + 80.0, Top + 15.0}, onC{Left + 130.0, Top + 15.0};
 		const LevelRoute::Reach walking(memory, player, 1);
 		Check(walking.To(onB, 1) == Answer::CutOff && walking.To(onC, 1) == Answer::CutOff, "walking alone, both walkways past the voids are cut off");
-		const LevelRoute::Reach pads(memory, player, 1, both, 3, 7);
+		const LevelRoute::Reach pads(memory, player, 1, both, 7);
 		Pad pad;
 		Check(pads.To(onB, 1) == Answer::Reached && pads.Via(onB, 1, pad) && pad == edgeA,
 			"through the pads B is reached, by the pad at the end of A");
@@ -500,19 +500,19 @@ int main() {
 		Check(pads.StepsWithin(NativeRooms::Subtiles(rooms[0]), walkSteps) && walkSteps >= 0 && !pads.ViaWithin(NativeRooms::Subtiles(rooms[0]), pad),
 			"a room walked to has its steps as well, with no pad");
 		Check(!walking.StepsWithin(NativeRooms::Subtiles(rooms[3]), walkSteps), "a search made without pads counts no steps");
-		const LevelRoute::Reach fromB(memory, onB, 1, both, 3, 7);
+		const LevelRoute::Reach fromB(memory, onB, 1, both, 7);
 		Check(fromB.Via(onC, 1, pad) && pad == edgeB, "from B, C is by B's own pad");
 		Check(fromB.To(onA, 1) == Answer::Reached && fromB.Via(onA, 1, pad) && pad == floorB,
 			"and the way back to A is the pad on B's floor, which lands beside the pad on shut ground");
 		const auto ground = LevelRoute::Count(memory, NativeRooms::Subtiles(rooms.front()));
 		Check(ground.cells == RoomCells * RoomCells && ground.seen >= ground.open && ground.open > 0, "the ground of a room is counted");
-		Check(LevelRoute::Count(memory, {Left - 9, Top - 9, Left, Top}).cells == 0, "and none outside the level");
-		const LevelRoute::Reach half(memory, player, 1, first, 3, 7);
+		Check(LevelRoute::Count(memory, NativeRooms::Bounds{Left - 9, Top - 9, Left, Top}).cells == 0, "and none outside the level");
+		const LevelRoute::Reach half(memory, player, 1, first, 7);
 		Check(half.To(onB, 1) == Answer::Reached && half.To(onC, 1) == Answer::CutOff, "a pad with no way known takes no one anywhere");
-		Check(LevelRoute::Reach(memory, player, 1, both, 1, 7).To(onB, 1) == Answer::CutOff,
-			"fixture: from within one cell no body stands by the pad on shut ground");
+		const Pad outAtSea{edgeA.x + 1, edgeA.y, 192};
+		Check(LevelRoute::Reach(memory, player, 1, {{outAtSea, floorB}}, 7).To(onB, 1) == Answer::CutOff, "one a cell farther out is used from nowhere on the walkway");
 		// With no pads the search marks every cell as the search on foot does.
-		const LevelRoute::Reach none(memory, player, 1, {}, 3, 7);
+		const LevelRoute::Reach none(memory, player, 1, {}, 7);
 		bool same = true;
 		for (int y = Top - 2; y < Top + Height + 2 && same; ++y)
 			for (int x = Left - 2; x < Left + Width + 2 && same; ++x)

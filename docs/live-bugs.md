@@ -35,13 +35,8 @@ of 60, so the ones marked "slow" may be rarer in play. How often is given as see
 
 In play:
 
-- "Refused, Bed", though the next F worked. Once, 22:57:13 in the first run. The order was given in the update in which the walk to it ended, and the bed gave no sign within
-  the second that is allowed. The next F, given standing still, used it at once; a shrine used the same way at the end of a walk worked. So the game may have dropped an
-  order that came as the character was still moving, but nothing in the log shows it, and nothing was changed. The log now has a line for each refusal, `[act] refused id=`: what the body was
-  doing as the order was given and at the end, and how far off both times.
-  Looked at again on 2026-12-31, without finding the cause. Ruled out, from the logs of the test games: that the game drops whatever is ordered in the update in which a walk ends. Doors ordered so opened
-  every time. Two of them the host first put off (result 4, "try again") and did in its next turn, 16 and 33 ms later. Also that our own stop cut the order short: the walk gives up its hold before the order goes out and stops nothing
-  afterwards (READ). The log of that night is gone, and no bed was used in any that is kept. In a test game the log now has the host's answer to each command, `[measure] command 0x41`.
+- "Refused, Bed", or a casket, though the next F works. The game rolls for its treasure at each use, and when the roll gives nothing it stays shut and says nothing
+  (MEASURED 2027-01-01, [reach](keyboard-actions.md#interaction-reach)). The `[object-use] refused` line then has `operate=1`, `reach=1` and `barred=0`. What F should do about it waits for the owner.
 
 In menus and windows:
 

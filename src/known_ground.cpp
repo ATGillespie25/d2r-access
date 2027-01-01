@@ -101,11 +101,11 @@ bool Enterable(const LevelRoute::Reach& reach, const Room& room, bool known) {
 	using Answer = LevelRoute::Reach::Answer;
 	const auto bounds = NativeRooms::Subtiles(room);
 	if (known) return reach.Within(bounds) == Answer::Reached;
-	return reach.Within({bounds.minX - EdgeWithin, bounds.minY, bounds.maxX + EdgeWithin, bounds.maxY}) == Answer::Reached
-		|| reach.Within({bounds.minX, bounds.minY - EdgeWithin, bounds.maxX, bounds.maxY + EdgeWithin}) == Answer::Reached;
+	return reach.Within(NativeRooms::Bounds{bounds.minX - EdgeWithin, bounds.minY, bounds.maxX + EdgeWithin, bounds.maxY}) == Answer::Reached
+		|| reach.Within(NativeRooms::Bounds{bounds.minX, bounds.minY - EdgeWithin, bounds.maxX, bounds.maxY + EdgeWithin}) == Answer::Reached;
 }
 
-bool MayLeadOn(const LevelRoute::Reach& reach, const NativeRooms::Bounds& goal) {
+bool MayLeadOn(const LevelRoute::Reach& reach, const LevelRoute::Area& goal) {
 	return reach.Within(goal) != LevelRoute::Reach::Answer::CutOff;
 }
 

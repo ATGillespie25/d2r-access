@@ -125,6 +125,8 @@ the events: `PanelState` believes one at once, and the list corrects it
    order to walk is partly unknown ([walking](keyboard-play.md#walking)).
 6. **The order.** `native_actions.cpp` calls the function that a click calls, so the server judges the order as it would
    a mouse player's. The game drops one given in the middle of a blow, so orders wait for the body to be free.
+   An object is used only from where the game itself would take it: `object_reach.h` has the cells, and `NativeObjectUse`
+   asks the game before the order goes out.
 7. **The outcome.** The game answers no order. `ActWatch` looks for a sign that it was carried out, and `ActOutcome`,
    pure, knows the sign for each kind of thing. It ends in one phrase, such as "Used", "Gone" or "Refused"
    ([what came of it](current-target.md#what-came-of-it)).

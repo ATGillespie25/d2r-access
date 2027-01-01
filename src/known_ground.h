@@ -64,7 +64,7 @@ bool Enterable(const LevelRoute::Reach& reach, const Room& room, bool known);
 // Whether a way to `goal`, max exclusive, may lie through unknown ground: on a map where that counts as
 // not seen yet, the goal is not cut off. The caller leaves the goal's own room out of the known ones, and
 // never asks this of the level's whole map: the answer would tell what hidden ground looks like.
-bool MayLeadOn(const LevelRoute::Reach& reach, const NativeRooms::Bounds& goal);
+bool MayLeadOn(const LevelRoute::Reach& reach, const LevelRoute::Area& goal);
 // The room of `enterable` nearest `target`, to its nearest edge; the first of two as near.
 std::optional<uint64_t> Nearest(Position target, const std::vector<Room>& enterable);
 // How far a place is from a room, zero inside it.

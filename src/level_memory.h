@@ -76,9 +76,8 @@ bool CutOff(const Lifecycle& state, const CollisionWorld::World& world, const En
 // What of known ground is in the way of a walk that is not cut off: a cell of the first shut door or thing on it.
 std::optional<CollisionWorld::Position> InTheWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
-// The cells, max exclusive, on which a walk counts as at a thing, on a border or in a room; none for a room
-// that is not of the level.
-std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const EntityModel::Entity& target,
+// The cells on which a walk counts as at a thing, on a border or in a room; none for a room that is not of the level.
+std::optional<LevelRoute::Area> GoalOf(const Lifecycle& state, const EntityModel::Entity& target,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
 // The ground got to on another map of the level, on foot and through the pads. Nothing of it is kept.
 LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const CollisionWorld::World& world);

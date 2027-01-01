@@ -50,7 +50,7 @@ which go eight ways only:
 2. **Doors** split the way: a shut door is opened from any cell next to it (`DoorReach`), said as "door", and the leg after
    it walks through.
 3. **The end** is anywhere the way counts as there, not the planner's last cell, on a cell walked to from the place within
-   it (`LevelRoute::Arrival`). When any cell of the square counted, a route to the Den of Evil "arrived" 7 units from its
+   it (`LevelRoute::Arrival`), and for an object on the cells the [game uses it from](keyboard-actions.md#interaction-reach). When any cell of the square counted, a route to the Den of Evil "arrived" 7 units from its
    mouth, which rocks close on three sides.
 4. **Merge** neighbouring legs said in the same direction.
 5. **Turns at least 5 units apart** (`MinLegUnits`; a tester, 2026-10-22: the stick does not walk exactly 1 to 3 units). A

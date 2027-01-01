@@ -36,10 +36,11 @@ void Watch(const CollisionWorld::World& world, uint64_t now);
 // those that stand still; Everyone, who moves as well, and is not gone up to: a retreat.
 enum class Round : uint8_t { Nobody, Monsters, Standing, Everyone };
 
-enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
+// OutOfReach: the game would take the use from none of the cells that can be walked to (Walk::Spend).
+enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken, OutOfReach };
 
 // No way on foot to a thing further off than `reach`: the loaded floor does not
-// get to it, and the remembered map shows it cut off.
+// get to it, and the remembered map shows it cut off. An object has its own cells in place of `reach` (Play::UsedFrom).
 bool NoWay(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
 
@@ -49,7 +50,7 @@ std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene&
 class Walk {
 public:
 	// `by`: whose walk it is. `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
-	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); told_.clear(); }
+	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); told_.clear(); spent_.clear(); }
 	bool Active() const { return walker_.Active(); }
 	// The character cannot act, as last attended to: an order would be dropped.
 	bool Busy() const { return busy_; }
@@ -57,8 +58,12 @@ public:
 	// One leg toward `target`, along the route found over known ground. `border`: the edge to reach, for a
 	// border with no crossing known yet. `round`: who is walked round, if that is not much longer than up to them.
 	// While the character is busy it goes on and does nothing, an arrival's use included.
+	// An object is walked to the nearest cell that it is used from (Play::UsedFrom), one cell farther in where that is no way
+	// round, and from the outermost cells it is arrived at only once the character no longer moves.
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, double reach,
 		const std::optional<LevelRoute::Area>& border, Round round, uint64_t now);
+	// The game would not take the use of the object from where the character stands, `at`: another cell is walked to next.
+	void Spend(CollisionWorld::Position at);
 	// What the character is about, told at every update: a look alone could miss a short blow. The game drops
 	// an order given in the middle of one, and the ground is not to be blamed for that. `casting`: a cast is under
 	// way, which `body` hardly shows, and an order is lost to it just the same.
@@ -77,6 +82,9 @@ public:
 private:
 	bool Led(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, int margin,
 		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
+	bool Takes(const ObjectReach::Cells& cells, CollisionWorld::Position at, ObjectReach::Spot least) const;
+	RouteFinder::Route ToObject(const CollisionWorld::World& world, CollisionWorld::Position target, const ObjectReach::Cells& cells,
+		RouteFinder::Settings settings) const;
 	void LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, RouteFinder::Settings settings,
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);
 	void NoteStand(const CollisionWorld::World& world);
@@ -85,7 +93,8 @@ private:
 	std::optional<Goal> goal_; // of the last look that ordered or went on
 	WalkOrders::By by_ = WalkOrders::By::Nobody;
 	bool chase_ = false;
-	bool busy_ = false, standing_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
+	std::vector<CollisionWorld::Position> spent_; // cells of the object that the game would not take its use from
+	bool busy_ = false, standing_ = false, moving_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
 	bool unnoted_ = false; // test mode: the character has not been seen to stand since the last order
 	CollisionWorld::Position shortAt_{-1, -1}; // and where it last stood short of one
 	bool ordered_ = false;

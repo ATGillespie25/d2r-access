@@ -2,6 +2,7 @@
 
 #include "native_rooms.h"
 #include "navigation_grid.h"
+#include "object_reach.h"
 #include "pad_links.h"
 #include "collision_world.h"
 
@@ -54,9 +55,13 @@ struct Area {
 	// With `walked`, only cells whose centre is within this many units of the centre count; 0: all.
 	// The game takes a stair from within a reach that the square's corners pass (a tester, 2026-10-25).
 	double reach = 0;
+	bool cut = false; // the four corner cells don't count (ObjectReach)
 	static Area Around(Position place, int margin, double reach = 0); // walked
 	static Area Of(const NativeRooms::Room& room);
-	bool Contains(Position at) const; // within the bounds
+	static Area Of(const NativeRooms::Bounds& bounds);
+	static Area Of(const ObjectReach::Cells& cells) { return {cells.minX, cells.minY, cells.maxX, cells.maxY, false, 0, cells.cut}; }
+	bool Has(int x, int y) const { return ObjectReach::Cells{minX, minY, maxX, maxY, cut}.Has(x, y); } // within the bounds
+	bool Contains(Position at) const; // the same, of the cell nearest `at`
 	Position Centre() const;
 	bool operator==(const Area&) const = default;
 };
@@ -115,7 +120,8 @@ private:
 
 // How much of an area has been seen, and how much of that can be stood on; for the log.
 struct Ledger { int cells = 0, seen = 0, open = 0; };
-Ledger Count(const Memory& memory, const NativeRooms::Bounds& area);
+Ledger Count(const Memory& memory, const Area& area);
+inline Ledger Count(const Memory& memory, const NativeRooms::Bounds& area) { return Count(memory, Area::Of(area)); }
 
 // The cells of an area that count as being there, on the ground a memory has:
 // with Area::walked, those walked to from the centre (else from the nearest
@@ -196,10 +202,10 @@ public:
 	Reach() = default;
 	Reach(const Memory& memory, Position from, int bodyPattern);
 	// The same search, through the teleport pads in `links` too (pad_links.h):
-	// ground got to within `useWithin` cells of a pad, as near as the act key uses one
-	// from, gets to the ground within LandWithin of the pad it leads to. A pad
-	// counts as one step. `pads` is the Pads::Revision the links were taken at.
-	Reach(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, int useWithin, uint64_t pads);
+	// ground got to that a pad is used from (UsedFrom) gets to the ground within
+	// LandWithin of the pad it leads to. A pad counts as one step. `pads` is the
+	// Pads::Revision the links were taken at.
+	Reach(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, uint64_t pads);
 	// Whether this is still the ground reached from `from` on `memory` as it is
 	// now: the same map, unchanged, and `from` on the ground reached.
 	bool Holds(const Memory& memory, Position from, int bodyPattern) const;
@@ -210,24 +216,25 @@ public:
 	// cells of it. Unknown when none of those cells is part of the level, and
 	// when the player stands nowhere the body fits.
 	Answer To(Position place, int margin) const;
-	// A room, max exclusive: reached when any of its cells is.
-	Answer Within(const NativeRooms::Bounds& bounds) const;
+	// Any cells: reached when one of them is.
+	Answer Within(const Area& area) const;
+	// The same of a room, max exclusive.
+	Answer Within(const NativeRooms::Bounds& bounds) const { return Within(Area::Of(bounds)); }
 	// The pad to use first on the shortest way to a thing or a room the search
 	// through pads reached, and the steps of that way when `steps` is given.
 	// False when the way takes no pad, or there is none.
 	bool Via(Position place, int margin, Pad& pad, int* steps = nullptr) const;
-	bool ViaWithin(const NativeRooms::Bounds& bounds, Pad& pad, int* steps = nullptr) const;
+	bool ViaWithin(const Area& area, Pad& pad, int* steps = nullptr) const;
+	bool ViaWithin(const NativeRooms::Bounds& bounds, Pad& pad, int* steps = nullptr) const { return ViaWithin(Area::Of(bounds), pad, steps); }
 	// The steps of the shortest way to a room, on foot and through the pads
 	// alike. False when the search was made without pads or does not get there.
 	bool StepsWithin(const NativeRooms::Bounds& bounds, int& steps) const;
 private:
 	// Outside the level; no place for the body; a place for it, not got to; got to.
 	enum Mark : uint8_t { Outside, Shut, Stood, Got };
-	void Flood(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, int useWithin);
+	void Flood(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links);
 	Mark At(int x, int y) const;
-	Answer Among(int minX, int minY, int maxX, int maxY) const; // max exclusive
-	bool First(int minX, int minY, int maxX, int maxY, Pad& pad, int* steps) const; // max exclusive
-	bool Fewest(int minX, int minY, int maxX, int maxY, int32_t& steps, uint16_t& via) const; // max exclusive
+	bool Fewest(const Area& area, int32_t& steps, uint16_t& via) const;
 	uint64_t session_ = 0, revision_ = 0, pads_ = 0;
 	int level_ = 0, pattern_ = 0, x_ = 0, y_ = 0, width_ = 0, height_ = 0, fromX_ = 0, fromY_ = 0;
 	bool any_ = false, linked_ = false;

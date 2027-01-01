@@ -63,8 +63,9 @@ std::vector<CombatTarget::Candidate> Monsters(const Scene& scene);
 
 // Walking steps to a thing, to any cell within `margin` of it; -1 when none is reached.
 int Steps(const Navigation::Grid& grid, CollisionWorld::Position position, int margin);
-// The steps to where the use key can use a thing from.
-int UseSteps(const Navigation::Grid& grid, const EntityModel::Entity& entity);
+// The steps to where the use key can use a thing from, as the walk to it has it (play_reach.h); -1 when it can't get there.
+// `spent`: cells of an object that the game would not take the use from.
+int UseSteps(const Navigation::Grid& grid, const EntityModel::Entity& entity, const std::vector<CollisionWorld::Position>& spent = {});
 
 // An enemy a key takes by itself, as it is named: "Fallen, left". `name`: its name, or what is said in its place.
 std::string Toward(const EntityModel::Entity& enemy, CollisionWorld::Position player, const std::string& name);

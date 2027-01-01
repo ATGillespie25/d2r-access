@@ -2,6 +2,7 @@
 
 #include "generated/door_sounds.h"
 #include "collision_world.h"
+#include "object_reach.h"
 #include "speech_strings.h"
 
 #include <algorithm>
@@ -97,6 +98,8 @@ struct Entity {
 	bool immobile = false; // a monster that never moves (Generated::ImmobileMonster): the auto-walk's wall
 	bool questBoss = false; // a kill quest's boss listed from the level's presets (docs/quest-bosses.md)
 	bool filtered = false; // an item the audible loot filter keeps quiet, as it stood when read
+	// A loaded object's: where it is used from goes by it (Play::UsedFrom). Absent for all else, and for an object known only by its place.
+	std::optional<ObjectReach::Size> size;
 	CollisionWorld::Position halfSize{}; // a room's, from `position`, its middle: how far it is, is to its near edge
 };
 // A party roster entry's town portal unit ids (EntityLayout::RosterPortal / RosterRemotePortal).

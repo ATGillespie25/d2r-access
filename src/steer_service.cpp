@@ -170,7 +170,10 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		reach = reachOf(goal);
 	}
 	const bool inside = room && !g_pad && std::abs(player.x - goal.position.x) < goal.halfSize.x && std::abs(player.y - goal.position.y) < goal.halfSize.y;
-	switch (g_hold.Near(goal, inside ? 0 : Distance(player, goal.position), reach)) {
+	// At an object once on a cell it is used from, however near its middle is.
+	const bool object = Play::UsedFrom(goal).has_value();
+	const double away = object ? (Play::AtThing(goal, player) ? 0 : std::max(Distance(player, goal.position), reach + 1)) : Distance(player, goal.position);
+	switch (g_hold.Near(goal, inside ? 0 : away, reach)) {
 	case SteerKeys::Arrival::Step::Stay: Stand(); return;
 	case SteerKeys::Arrival::Step::Arrived:
 		Stand();
@@ -199,6 +202,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		}
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
+	case Progress::OutOfReach: // it uses nothing, so no cell was ever refused it
 	case Progress::NotTaken:   Over(strings.refused); break;
 	case Progress::Unreadable: Unread(now); break;
 	case Progress::Arrived:

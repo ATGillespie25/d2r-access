@@ -46,6 +46,10 @@ constexpr uint64_t RoundLogMs = 1000;   // how often it is worked out, for the l
 constexpr int RoundSteps = 60;
 constexpr int FightRoundSteps = 10; // GUESS: in a fight they are gone in a moment, and nobody wants to leave it for the other end of a passage
 
+// The host has a running character where it was a moment ago, so an object is walked up to one cell farther than its outermost
+// where that costs no more steps than this. Round an object that stands in the way it costs more, and the outermost will do.
+constexpr size_t InsideSteps = 2;
+
 StandingUnits::Watch g_units;
 
 std::vector<StandingUnits::Marker> Units(const Entity& target, Round round, bool chase) {
@@ -99,7 +103,8 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 		ledPlace_ = target.position;
 		ledPlaceAt_ = now;
 	}
-	const auto way = border ? LevelMemory::PlanWay(*memory, scene.world.player, *border, scene.world.bodyPattern)
+	const auto cells = Play::UsedFrom(target);
+	const auto way = border || cells ? LevelMemory::PlanWay(*memory, scene.world.player, border ? *border : LevelRoute::Area::Of(*cells), scene.world.bodyPattern)
 		: LevelMemory::PlanWay(*memory, scene.world.player, ledPlace_, margin, scene.world.bodyPattern);
 	if (!LevelRoute::Ahead(way.path, scene.grid, ahead)) return false;
 	wayCells = way.path.size();
@@ -113,12 +118,51 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 	return true;
 }
 
+bool Walk::Takes(const ObjectReach::Cells& cells, Position at, ObjectReach::Spot least) const {
+	return Play::SpotOf(cells, at) >= least && std::ranges::none_of(spent_, [&](Position spent) { return Distance(spent, at) < 1; });
+}
+
+RouteFinder::Route Walk::ToObject(const CollisionWorld::World& world, Position target, const ObjectReach::Cells& cells, RouteFinder::Settings settings) const {
+	using ObjectReach::Spot;
+	// On its way to one of them already it is not turned to another.
+	if (walker_.Ordered() && Takes(cells, walker_.LastOrder(), Spot::Edge)) {
+		settings.ends = {walker_.LastOrder()};
+		if (auto route = RouteFinder::FindRoute(world, target, settings); route.reachable && !route.through) return route;
+	}
+	const auto nearest = [&](Spot least) {
+		settings.ends.clear();
+		for (int y = cells.minY; y <= cells.maxY; ++y)
+			for (int x = cells.minX; x <= cells.maxX; ++x)
+				if (const Position at{static_cast<double>(x), static_cast<double>(y)}; Takes(cells, at, least)) settings.ends.push_back(at);
+		return settings.ends.empty() ? RouteFinder::Route{} : RouteFinder::FindRoute(world, target, settings);
+	};
+	auto route = nearest(Spot::Edge);
+	// Only the last order has to tell the two apart.
+	if (!route.reachable || static_cast<double>(route.path.size()) > AutoWalk::Settings{}.reach) return route;
+	auto inside = nearest(Spot::Inside);
+	return inside.reachable && inside.through == route.through && inside.path.size() <= route.path.size() + InsideSteps ? std::move(inside) : std::move(route);
+}
+
+void Walk::Spend(Position at) {
+	spent_.push_back(at);
+	walker_.Start();
+}
+
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border, Round round, uint64_t now) {
 	g_units.Note(scene.world, now);
 	goal_.reset();
 	if (busy_) return Progress::Going;
-	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
+	const auto cells = border ? std::nullopt : Play::UsedFrom(target);
+	if (cells) {
+		if (Takes(*cells, scene.world.player, moving_ ? ObjectReach::Spot::Inside : ObjectReach::Spot::Edge)) return Progress::Arrived;
+	} else if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
+	// On an outermost cell that it was sent to, or that it was on before any order: it has only to come to a stand.
+	if (cells && moving_ && (!walker_.Ordered() || Distance(walker_.LastOrder(), scene.world.player) < 1)
+		&& Takes(*cells, scene.world.player, ObjectReach::Spot::Edge)) {
+		goal_ = Goal{target.unit, target.id};
+		return Progress::Going;
+	}
 	const LookCost::Timer timer(LookCost::Part::Route);
 	const int margin = Margin(target);
 	RouteFinder::Settings settings;
@@ -132,7 +176,12 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	RouteFinder::Route route;
 	size_t wayCells = 0;
 	double remaining = -1; // the whole walk's steps, for the walker's headway: the route's alone when it gets there
-	if (Steps(scene.grid, target.position, margin) < 0 && Led(state, scene, target, margin, border, now, destination, wayCells)) {
+	const bool near = (cells ? Play::UseSteps(scene.grid, target, spent_) : Steps(scene.grid, target.position, margin)) >= 0;
+	if (cells && !near && !spent_.empty()) return Progress::OutOfReach;
+	if (cells && near) {
+		toward = "where it is used from";
+		route = ToObject(scene.world, target.position, *cells, settings);
+	} else if (!near && Led(state, scene, target, margin, border, now, destination, wayCells)) {
 		toward = "the way over the remembered map";
 		route = RouteFinder::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
@@ -161,10 +210,10 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	std::optional<CollisionWorld::World> kept;
 	if (!units.empty()) {
 		LogRound(route, scene.world, destination, settings, units, now);
-		std::vector<WalkObstacles::Cell> cells;
-		for (const auto& unit : units) cells.push_back({unit.x, unit.y});
+		std::vector<WalkObstacles::Cell> taken;
+		for (const auto& unit : units) taken.push_back({unit.x, unit.y});
 		kept = scene.world;
-		WalkObstacles::Stamp(*kept, cells);
+		WalkObstacles::Stamp(*kept, taken);
 		const auto first = route.path.front();
 		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), CollisionWorld::Layer::Terrain) != CollisionWorld::State::Open) kept.reset();
 		else if (walker_.Ordered() && !AutoWalk::Straight(*kept, scene.world.player, walker_.LastOrder())
@@ -229,13 +278,16 @@ std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene&
 void Walk::Attend(BodyState::Body body, bool casting, uint64_t now) {
 	busy_ = casting || BodyState::Busy(body);
 	standing_ = !busy_ && body == BodyState::Body::Standing;
+	moving_ = !busy_ && body == BodyState::Body::Moving;
 	if (busy_) walker_.Lose(now);
 }
 
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border) {
-	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (!border && target.kind != EntityModel::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
+	const auto cells = border ? std::nullopt : Play::UsedFrom(target);
+	if (cells ? Play::AtThing(target, scene.world.player) : Distance(scene.world.player, target.position) <= reach) return false;
+	if (cells ? Play::UseSteps(scene.grid, target) >= 0
+		: !border && target.kind != EntityModel::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
 	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 

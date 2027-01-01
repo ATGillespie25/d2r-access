@@ -127,9 +127,9 @@ READ in `0x140101910`: the game walks up first and only then sends the
 interaction. An item is in reach at distance 4 or less (`0x140325140`); an NPC
 at 2 or 5 by a MonStats flag. The server refuses one that is too far ("Item is
 too far", "Player is too far"). The plugin walks its own route up to the unit
-and sends the command once it is near.
+and sends the command once it is near: within 3 cells plus half the footprint (`play_reach.h`, a guess that no use was seen refused for).
 
-An object (`0x101B45`) has two tests of its own, and the log's `[object-use]` line has both for each use, with the cells, the size and the lock. READ in
+An object (`0x101B45`), a door, portal or waypoint among them, has two tests of its own. READ in
 3.4.95041: `0x34BC90(player, object)` is its reach, true when the footprints touch, else when the player's cell is at most 2 from the object's rectangle with the corners
 cut (1 if a side is under 1); `0x350550(player, object, 0x804)` is 0 when no MISSILE_BARRIER or DOOR cell lies between. The rectangle goes from
 `x - SizeX/2` to that plus `SizeX`, so it reaches one cell farther right and down. The host asks the same (READ in D2RCore 1.4.1-beta, `0x4643D0`, and
@@ -138,6 +138,18 @@ cut (1 if a side is under 1); `0x350550(player, object, 0x804)` is 0 when no MIS
 MEASURED 2027-01-01 in test games, 310 uses of a bed and of chests: out of reach none was taken, in reach every chest without a lock was. None was barred. An answer of 0 is
 not always a use. A locked chest (the sign bit of ObjectData `+8`) without a key gives 0 and stays shut (`0x58E2F0`), and so does a bed or a casket
 (OperateFn 1, `0x58EDD0`) when the roll for its treasure gives nothing; using it again rolls again.
+
+So a walk to an object ends by the object's own cells, not by distance:
+
+- `object_reach.h` has the game's rule as it stands above. `WalkLeg` ends the route at the nearest of those cells that the character can walk to, whichever side
+  that is on. Everything that says whether the thing can be reached asks for the same cells.
+- The host has a running character where it was a moment ago. So the walk goes one cell farther in when that costs no more than two steps, and on an outermost
+  cell it waits until the character stands. An object's own cells keep the body two off on its left and upper side, so there the outermost is all there is.
+- Before the use is sent the game's two tests are asked (`native_object_use.h`). If they say no, that cell is out and the walk goes on to another; with none
+  left it is "Out of reach". If the functions don't match their fingerprints, our own rule stands alone, and the log says so at the start.
+
+The log's `[object-use]` line has both tests with the cells, the size, the lock and the OperateFn: `sent`, `not sent` when the game said no, and `refused` once more when
+no sign of the use came.
 
 ## Attackable objects
 

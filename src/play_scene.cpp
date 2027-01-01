@@ -158,16 +158,19 @@ int Steps(const Navigation::Grid& grid, Position position, int margin) {
 	}
 	return fewest;
 }
-// The steps to where the act key can use a thing from. A teleport pad at a walkway's end
-// stands on a cell the game marks shut, the drop beyond it, so no cell beside
-// it holds the body: 2026-10-02 09:37:58 at 25145,5387 full stop said "Nothing
-// to use here" five times, and none of the seven pads standing so was ever used,
-// though each is the way back across its gap. Such a pad counts from as near as
-// a walk counts as there (Walk: UseReach and half the footprint).
-int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
-	const int steps = Steps(grid, entity.position, Margin(entity));
-	if (steps >= 0 || !entity.padClass) return steps;
-	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
+// A teleport pad at a walkway's end stands on a cell the game marks shut, the drop beyond it, so no cell beside it holds the
+// body. Its own reach is two cells, and the walkway gets that near.
+int UseSteps(const Navigation::Grid& grid, const Entity& entity, const std::vector<Position>& spent) {
+	const auto cells = UsedFrom(entity);
+	if (!cells) return Steps(grid, entity.position, Margin(entity));
+	int fewest = -1;
+	for (int y = cells->minY; y <= cells->maxY; ++y)
+		for (int x = cells->minX; x <= cells->maxX; ++x) {
+			const auto* cell = cells->Has(x, y) ? grid.At(x, y) : nullptr;
+			if (!cell || cell->steps < 0 || (fewest >= 0 && cell->steps >= fewest)) continue;
+			if (std::ranges::none_of(spent, [&](Position at) { return at.x == x && at.y == y; })) fewest = cell->steps;
+		}
+	return fewest;
 }
 
 std::string Toward(const Entity& enemy, Position player, const std::string& name) {

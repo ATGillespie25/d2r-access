@@ -107,8 +107,10 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 	entity.unreadTome = mode == ObjectNeutral && Generated::TomeObject(classId);
 	if (door && mode == ObjectNeutral) entity.shutDoor = Generated::DoorOpenSound(classId);
 	else if (door) entity.openedDoor = Generated::DoorOpenSound(classId);
-	if (door && mode == ObjectNeutral && Peek(row + ObjSizeX, width) && Peek(row + ObjSizeY, height) && width <= UINT16_MAX && height <= UINT16_MAX)
-		entity.doorSpan = std::max(width, height);
+	if (Peek(row + ObjSizeX, width) && Peek(row + ObjSizeY, height) && width <= UINT16_MAX && height <= UINT16_MAX) {
+		entity.size = {static_cast<int>(width), static_cast<int>(height)};
+		if (door && mode == ObjectNeutral) entity.doorSpan = std::max(width, height);
+	}
 	entity.questObject = Generated::QuestItemObject(classId) || Generated::QuestMechanismStep(classId, mode);
 	if (operate == TeleportPadOperateFn) entity.padClass = static_cast<uint16_t>(classId);
 	entity.secretDoor = operate == SecretDoorOperateFn && mode == ObjectNeutral;

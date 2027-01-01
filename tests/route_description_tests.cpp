@@ -103,21 +103,21 @@ std::string NameOf(const Entity& entity) { return entity.name; }
 namespace D2RAccess::LevelMemory {
 const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return kept ? &memory : nullptr; }
 // As the module has it: a room anywhere in it, a thing from as near as a walk counts as there.
-std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
+std::optional<LevelRoute::Area> GoalOf(const Lifecycle&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
 	if (entity.kind == EntityModel::Kind::Room) {
 		for (const auto& room : level.Rooms())
-			if (room.id == entity.placeId) return NativeRooms::Subtiles(room);
+			if (room.id == entity.placeId) return LevelRoute::Area::Of(room);
 		return std::nullopt;
 	}
+	if (const auto cells = Play::UsedFrom(entity)) return LevelRoute::Area::Of(*cells);
 	const int within = static_cast<int>(std::ceil(Play::UseReach + Play::HalfFootprint(entity)));
 	const int x = static_cast<int>(std::lround(entity.position.x)), y = static_cast<int>(std::lround(entity.position.y));
-	return NativeRooms::Bounds{x - within, y - within, x + within + 1, y + within + 1};
+	return LevelRoute::Area{x - within, y - within, x + within, y + within};
 }
 }
 namespace D2RAccess::WalkLeg {
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& entity, double, const std::optional<LevelRoute::Area>& border) {
-	const auto goal = border ? std::optional(NativeRooms::Bounds{border->minX, border->minY, border->maxX + 1, border->maxY + 1})
-		: LevelMemory::GoalOf(state, entity);
+	const auto goal = border ? std::optional(LevelRoute::Area{border->minX, border->minY, border->maxX, border->maxY}) : LevelMemory::GoalOf(state, entity);
 	return goal && LevelRoute::Reach(memory, scene.world.player, scene.world.bodyPattern).Within(*goal) == LevelRoute::Reach::Answer::CutOff;
 }
 std::optional<Entity> FirstPad(const Lifecycle&, const Scene&, const Entity&) { return pad; }

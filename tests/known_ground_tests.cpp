@@ -118,7 +118,7 @@ void Hints() {
 	Check(!enterable.empty() && KnownGround::Nearest(Middle(4, 0), enterable) == IdAt(rooms, 2, 0), "the hint is the room to enter nearest the target");
 	Check(!KnownGround::Nearest(Middle(4, 0), {}), "with nothing to enter there is no hint");
 	// Behind walls the player has seen all round, no exploring gets there, and there is no hint either.
-	const auto free = NativeRooms::Subtiles(rooms[4]);
+	const auto free = LevelRoute::Area::Of(NativeRooms::Subtiles(rooms[4]));
 	Check(KnownGround::MayLeadOn(Reach(memory.Veiled(unknown, Ground::Unseen, 10), player, 1), free), "past unknown ground there may be a way");
 	Level shut;
 	shut.Fill(Left, Top + RoomCells - 1, Left + 2 * RoomCells - 1, Top + RoomCells - 1, Wall);

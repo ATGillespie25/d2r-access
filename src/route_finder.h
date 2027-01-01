@@ -19,6 +19,9 @@ struct Settings {
 	// through: up to them, that is, and nobody shuts the only way.
 	std::vector<Held> held;
 	int throughSteps = 0;
+	// Where given, the route ends at the nearest of these cells, not at the target, and is reachable only if it gets to one.
+	// The cell the player stands on is none of them.
+	std::vector<Position> ends;
 	// Distances are collision subtiles, the unit the scanner speaks as
 	// steps. Navigation policy, not game constants: a GUESS each, but for searchRadius.
 	//
@@ -37,7 +40,7 @@ struct Settings {
 
 struct Route {
 	bool known = false;     // a first leg was proved on the collision map
-	bool reachable = false; // the search reached the target itself
+	bool reachable = false; // the search reached the target itself, or one of Settings::ends
 	bool through = false;   // it leads through somebody of Settings::held
 	Position heading{};     // unit vector in world cells
 	double length = 0;      // route length to the sub-goal, in cells

@@ -353,7 +353,7 @@ add_library(d2r-access SHARED
 	src/native_belt_fill.cpp
 	src/belt_fill.cpp
 	src/native_actions.cpp
-	src/object_use_log.cpp
+	src/native_object_use.cpp
 	src/keyboard_service.cpp
 	src/key_bindings.cpp
 	src/play_requests.cpp
@@ -940,6 +940,8 @@ if(BUILD_TESTING)
 	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/collision_world.cpp src/async_log.cpp)
 	target_link_libraries(walk-orders-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-orders COMMAND walk-orders-tests)
+	d2r_test(object-reach-tests tests/object_reach_tests.cpp)
+	add_test(NAME object-reach COMMAND object-reach-tests)
 	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/standing_units.cpp src/walk_obstacles.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)

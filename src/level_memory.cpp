@@ -231,21 +231,22 @@ bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity
 	return goal && reach.Within(*goal) == LevelRoute::Reach::Answer::CutOff;
 }
 }
-std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target, const std::optional<LevelRoute::Area>& border) {
-	if (border) return NativeRooms::Bounds{border->minX, border->minY, border->maxX + 1, border->maxY + 1};
+std::optional<LevelRoute::Area> GoalOf(const Lifecycle& state, const Entity& target, const std::optional<LevelRoute::Area>& border) {
+	if (border) return LevelRoute::Area{border->minX, border->minY, border->maxX, border->maxY};
 	if (target.kind == EntityModel::Kind::Room) {
 		// A room is walked into, not up to: any of its ground will do.
 		const auto* graph = Rooms(state);
 		if (!graph) return std::nullopt;
 		const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == target.placeId; });
-		return room == graph->rooms.end() ? std::nullopt : std::optional(NativeRooms::Subtiles(*room));
+		return room == graph->rooms.end() ? std::nullopt : std::optional(LevelRoute::Area::Of(*room));
 	}
+	if (const auto cells = Play::UsedFrom(target)) return LevelRoute::Area::Of(*cells);
 	// As near as a walk counts as there (Walk: UseReach and half the footprint),
 	// which is wider than the margin a route is planned to: stairs set into a
 	// wall have no place for the body beside them, and are walked up to all the same.
 	const int within = std::max(Margin(target), static_cast<int>(std::ceil(UseReach + HalfFootprint(target))));
 	const int x = static_cast<int>(std::lround(target.position.x)), y = static_cast<int>(std::lround(target.position.y));
-	return NativeRooms::Bounds{x - within, y - within, x + within + 1, y + within + 1};
+	return LevelRoute::Area{x - within, y - within, x + within, y + within};
 }
 bool CutOff(const Lifecycle& state, const CollisionWorld::World& world, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto* reach = Reached(state, world);
@@ -256,12 +257,10 @@ std::optional<CollisionWorld::Position> InTheWay(const Lifecycle& state, const C
 	const auto* map = Remember(state, world);
 	const auto goal = GoalOf(state, target, border);
 	if (!map || !goal) return std::nullopt;
-	return LevelRoute::InTheWay(*map, world.player, {goal->minX, goal->minY, goal->maxX - 1, goal->maxY - 1}, world.bodyPattern);
+	return LevelRoute::InTheWay(*map, world.player, *goal, world.bodyPattern);
 }
 
 namespace {
-// A pad is used from as near as the act key uses one (UseSteps); a pad has no footprint.
-const int PadWithin = static_cast<int>(std::ceil(UseReach));
 // The ground got to through the teleport pads as well (LevelRoute::Reach with
 // the pads' links), searched only in a level with a pad whose way is known, and
 // asked only of what walking alone does not get to. 2026-10-02, the Arcane
@@ -277,28 +276,21 @@ const LevelRoute::Reach* PadReached(const Lifecycle& state, const CollisionWorld
 	if (!reach.Holds(*memory, world.player, world.bodyPattern, pads->Revision())) {
 		const auto links = Links(state);
 		if (links.empty()) return nullptr;
-		reach = LevelRoute::Reach(*memory, world.player, world.bodyPattern, links, PadWithin, pads->Revision());
+		reach = LevelRoute::Reach(*memory, world.player, world.bodyPattern, links, pads->Revision());
 	}
 	return &reach;
 }
 LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const CollisionWorld::World& world) {
 	const auto* pads = PadsOf(state);
-	return LevelRoute::Reach(map, world.player, world.bodyPattern, Links(state), PadWithin, pads ? pads->Revision() : 0);
+	return LevelRoute::Reach(map, world.player, world.bodyPattern, Links(state), pads ? pads->Revision() : 0);
 }
 
 namespace {
 // A thing got to through the pads, and the pad to use first on the way. False
 // as well when walking alone gets to it: then no pad is wanted.
 bool PadWayFrom(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target, LevelRoute::Pad& pad) {
-	if (target.kind == EntityModel::Kind::Room) {
-		const auto* graph = Rooms(state);
-		if (!graph) return false;
-		const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == target.placeId; });
-		return room != graph->rooms.end() && reach.ViaWithin(NativeRooms::Subtiles(*room), pad);
-	}
-	// As near as a walk counts as there, as CutOff has it.
-	const int within = std::max(Margin(target), static_cast<int>(std::ceil(UseReach + HalfFootprint(target))));
-	return reach.Via(target.position, within, pad);
+	const auto goal = GoalOf(state, target); // as CutOff has it
+	return goal && reach.ViaWithin(*goal, pad);
 }
 }
 bool PadWay(const Lifecycle& state, const CollisionWorld::World& world, const Entity& target, LevelRoute::Pad& pad) {

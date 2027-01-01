@@ -2,6 +2,7 @@
 
 #include "native_rooms.h"
 #include "collision_world.h"
+#include "object_reach.h"
 
 #include <cstdint>
 #include <optional>
@@ -23,6 +24,9 @@ struct Pad {
 	uint16_t padClass = 0; // objects.txt class (EntityModel::Entity::padClass)
 	bool operator==(const Pad&) const = default;
 };
+
+// The cells a pad is used from. All four kinds are 1 by 1 (READ, objects.txt rows 192 and 304 to 306).
+constexpr ObjectReach::Cells UsedFrom(const Pad& pad) { return ObjectReach::From(pad.x, pad.y, {1, 1}); }
 
 struct Link {
 	Pad from, to;

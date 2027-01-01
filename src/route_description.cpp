@@ -63,8 +63,8 @@ std::vector<Area> Ends(const Play::Lifecycle& state, const Entity& target, const
 	if (border) return {*border};
 	const auto goal = LevelMemory::GoalOf(state, target);
 	if (!goal) return {};
-	const Area any{goal->minX, goal->minY, goal->maxX - 1, goal->maxY - 1};
-	if (target.kind == EntityModel::Kind::Room) return {any};
+	const Area& any = *goal;
+	if (target.kind == EntityModel::Kind::Room || Play::UsedFrom(target)) return {any}; // the game says itself from where an object is used
 	std::vector<Area> ends;
 	const int margin = (any.maxX - any.minX) / 2;
 	if (Stair(target)) ends.push_back(Area::Around(target.position, margin, StairEndCellUnits));

@@ -100,6 +100,8 @@ Route Search(const CollisionWorld::World& world, Position target, const Settings
 	size_t entered = 0;
 	std::vector<int32_t> cost(settings.held.empty() ? 0 : field.open.size(), 0);
 	std::vector<uint8_t> through(cost.size(), 0);
+	std::vector<uint8_t> ends(settings.ends.empty() ? 0 : field.open.size(), 0);
+	for (const auto at : settings.ends) if (field.Inside(Cell(at.x), Cell(at.y))) ends[field.Index(Cell(at.x), Cell(at.y))] = 1;
 	size_t best = start;
 	double bestDistance = std::hypot(static_cast<double>(startX-goalX), static_cast<double>(startY-goalY));
 	// Reached for the first time, which is the cheapest. True at the goal.
@@ -111,7 +113,7 @@ Route Search(const CollisionWorld::World& world, Position target, const Settings
 		const double distance = std::hypot(static_cast<double>(nx-goalX), static_cast<double>(ny-goalY));
 		const bool among = !cost.empty() && (through[next] || through[best]);
 		if (distance < bestDistance && (!among || bestDistance > settings.arrivalDistance)) { bestDistance = distance; best = next; }
-		if (nx != goalX || ny != goalY) return false;
+		if (ends.empty() ? nx != goalX || ny != goalY : !ends[next]) return false;
 		best = next;
 		return route.reachable = true;
 	};
