@@ -181,7 +181,7 @@ class RuleTests(unittest.TestCase):
             _, copy = table.turn([copy for copy in range(1, 6) if copy not in chosen], loaded)
             chosen.append(copy)
         self.assertEqual(chosen, [5, 4, 3, 2, 1], 'its own build, the old one of its folder, none, one nobody asks for, one somebody does')
-        table.askers['a'].starts = 0
+        table.askers['a'].starts, table.askers['a'].holds = 0, [9]
         self.assertIsNone(table.turn([1, 2, 3, 4], loaded), 'a start is not worth it')
         table.askers['a'].avoids = [5]
         self.assertIsNone(table.turn([5], loaded))
@@ -386,7 +386,9 @@ class TurnTests(Together):
         order = [who for who, *_ in self.given()]
         self.assertLess(order.index('third'), len(order) - order[::-1].index('first'), 'it did not wait for the first to be through')
         self.assertEqual(self.said_of(runner.status)[-1], 'No other run.')
-        self.assertEqual(self.games().keys(), {1, 2, 3}, 'the games stay for whoever is next')
+        while len(self.games()) > pool.KEEP_LOADED:  # the last to leave told the others to end
+            time.sleep(0.05)
+        self.assertEqual(len(self.games()), pool.KEEP_LOADED, 'two stay for whoever is next')
         for name, build in (('first', b'first'), ('second', b'second'), ('third', b'third')):
             self.assertIn(f'stage-{name}', out[('first', 'second', 'third').index(name)])
 
@@ -428,7 +430,7 @@ class LeavingTests(Together):
 
     def test_the_owner_starts_to_play_in_the_middle(self):
         endless = HEADER + 'repeat 99 do act\nallow <any>\n'
-        plays = self.caller('plays', endless, endless, games=2)
+        plays = self.caller('plays', *[endless] * 4, games=2)  # enough work for two games
         self.until(lambda: len(self.given()) == 2 and all((self.home / f'copy-{copy}/seen.json').exists() for copy in (1, 2)), plays)
         waits = self.caller('waits', endless, games=2)
         self.until(lambda: len(pool.Pool(self.home).askers()) == 2, plays, waits)

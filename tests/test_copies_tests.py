@@ -60,12 +60,12 @@ class QueueTests(unittest.TestCase):
 
     def test_how_many_games_are_worth_starting(self):
         now = 0
-        for given, wanted in ((dict(a=5), (1, 1)), (dict(a=5, b=5), (2, 2)), (dict(a=5, own1=5, own2=5), (1, 3))):
+        for given, wanted in ((dict(a=5), (1, 1)), (dict(a=5, b=5), (2, 1)), (dict(a=5, own1=5, own2=5), (1, 3))):
             with self.subTest(given):
                 self.assertEqual(Queue(jobs(**given)).wishes(), wanted)
         queue = Queue(jobs(a=50, b=10, c=9), clock=lambda: now)
         self.taken(queue, 1)
-        self.assertEqual(queue.wishes(), (2, 2), 'the other has yet to start its game and play a long one')
+        self.assertEqual(queue.wishes(), (2, 1), 'the other has a long one to play, and what waits earns one more')
         now = 85  # and now it is nearly through
         self.taken(queue, 2)
         self.assertEqual(queue.wishes(), (1, 0), 'a loaded one would do, a start would not')

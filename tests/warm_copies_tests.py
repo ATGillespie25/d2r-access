@@ -213,6 +213,16 @@ class WarmTests(Warm):
         self.assertEqual([line.splitlines()[0] for line in self.said_of(runner.stop_checks)], ['Copy 1:', 'Copy 2:'])
         self.assertAllPutBack()
 
+    def test_the_last_check_leaves_two_loaded_and_the_next_uses_them(self):
+        self.assertTrue(self.check(*[ACT] * 8, games=3), self.out)
+        self.assertEqual(len(self.started()), 3)
+        self.assertIn('Nobody else is in line, so the pool ends 1 of its loaded games.', self.notes)
+        self.assertTrue(self.check(ACT, ACT, games=3), self.out)  # at once, while the third may still be ending
+        self.assertEqual(self.started(), [])
+        while len(self.games()) > 2:
+            time.sleep(0.05)
+        self.assertEqual(len(self.games()), 2)
+
     def test_one_for_the_title_gets_a_game_of_its_own_that_ends(self):
         self.warm(1)
         self.assertTrue(self.check(ACT, AT_THE_TITLE), self.out)
@@ -249,6 +259,15 @@ class BuildTests(Warm):
         self.assertTrue(self.check(ACT, games=3))
         self.assertEqual(set(self.games()), {1, 2}, 'the old build of the same folder is of use to nobody, so its game goes and not a free copy')
         self.assertTrue((self.root_of_copies / '1/d2rloader/plugins/d2rl-d2r-access.dll').read_bytes().startswith(b'three'))
+
+    def test_what_was_asked_for_stays_however_many_through_a_new_build(self):
+        self.warm(3, games=3)
+        self.build('two, and longer')
+        self.assertTrue(self.check(*[ACT] * 8, games=3), self.out)
+        self.assertEqual(len(self.started()), 3, 'all three had the old build')
+        self.assertNotIn('Nobody else', ' '.join(self.notes))
+        self.at_rest(1, 2, 3)
+        self.assertEqual(set(self.games()), {1, 2, 3})
 
     def test_a_check_plays_what_it_was_given_though_the_next_build_is_there(self):
         """The folder is built into again while its scripts are under way."""

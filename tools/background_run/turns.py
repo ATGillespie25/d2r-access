@@ -130,7 +130,9 @@ class Table:
         found = []
         for asker in line if free else ():
             fitting = [copy for copy in free if copy not in asker.avoids and asker.scripts and loaded.get(copy) == asker.build]
-            ways = [copy for copy in free if copy not in asker.avoids and (asker.starts or copy in fitting)]
+            # Whoever counted on a loaded game that another now has, and has none, starts one: its count is from before.
+            starts = asker.starts or (asker.scripts and not asker.holds and not fitting)
+            ways = [copy for copy in free if copy not in asker.avoids and (starts or copy in fitting)]
             if asker.wants() and ways:
                 found.append((self._order(asker, bool(fitting)), asker, fitting or ways))
         if not found:
