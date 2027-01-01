@@ -26,14 +26,12 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 - `LingerMs` 1 s and `StandMs` 0.4 s (`standing_units.h`): the way goes round a monster that left. Instead: it still stands there.
 - `RememberMs` 3 s, `CorneredMs` 0.4 s, `SayAgainMs` 1 s (`back_away.h`). Instead: the enemy is dead or far, and no way is open.
 - `UnseenMs` 1 s (`combat_service`), `UnreadMs` 2 s (`steer_hold.h`): "can't read the world". Instead: whether the game is loading.
-- `SeparateHoldMs` 15 s (`places.h`), `settleMs` 1 s (`rooms.h`), `ArrivalMs` 2 s and `MergeMs` 1 s (`drops.h`).
 
 ## 3. The rest
 
 - The tutorial's waits (`tutorial_*`, `speech_pace.h`).
 - `FightMs` 3 s (`tutorial_player.cpp`): its next words wait after a blow. An enemy on screen would not do, since a step can be about that very enemy.
-- `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`), `JoiningMs` 3 s
-  (`progress_watch.h`), `ClaimMs` 5 s (`death_place.h`), `ActSettleMs` 10 s (`eclipse_watch.h`).
+- `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`).
 
 ## 4. After those: what is counted in updates
 
@@ -57,6 +55,7 @@ The owner put these after the timers (2026-12-31). Replace each with a fact wher
   are there ([how soon a menu answers](menus.md#how-soon-a-menu-answers)).
 - **`SettleMs` 15** (`ui_text.h`): new text is said at the second look that finds it the same, since nothing tells when a window is written. The time is less than an update at 60 a second and only counts on faster screens.
 - **`SettleMs` 150** (`quest_progress.h`), now for the quest alerts and the pad alone: with the keyboard the game's `SelectQuest` ends the wait.
+- **`PointsMs` 0.3 s** (`progress_watch.h`): a new level's points come in messages of their own after it, and nothing tells that there are more to come. Its line would name too few.
 - **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the
   player's hands tell a pair from a change of mind.
 - **The player's own settings,** and times that are the game's own.

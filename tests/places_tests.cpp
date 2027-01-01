@@ -242,16 +242,16 @@ void WhatIsSpoken() {
 		"the next cottage along is named again (a tester, 2026-10-18)");
 	Check(!Places::Compare(between, cottageA).preset, "stepping back into the same cottage's piece is not news");
 	Check(Places::Separate(PresetPlace::Stable) && !Places::Separate(PresetPlace::River), "a river is one name, a building is each");
-	Check(Places::HoldsName(PresetPlace::River, Places::SeparateHoldMs * 10)
-		&& Places::HoldsName(PresetPlace::Cottage, 1000) && !Places::HoldsName(PresetPlace::Cottage, Places::SeparateHoldMs),
-		"a building's name lapses, so coming back to it later speaks it again");
+	Check(Places::HoldsName(PresetPlace::River, Places::OffScreen * 10)
+		&& Places::HoldsName(PresetPlace::Cottage, Places::OffScreen) && !Places::HoldsName(PresetPlace::Cottage, Places::OffScreen + 1),
+		"a building's name holds beside it and lapses off the screen, so coming back to it speaks it again");
 	const auto climbed = Places::Compare(At(3, Places::None, PlaceFeature::CliffStairs), At(3, Places::None, PlaceFeature::CliffStairsTop));
 	Check(!climbed.feature, "reaching the top of the stairs walked up is not a new landmark");
 	const auto arrived = Places::Compare(At(3, Places::None, PlaceFeature::Count), At(3, Places::None, PlaceFeature::CliffStairsTop));
 	Check(arrived.feature, "coming to the top landing from the upper level names the stairs");
 	const auto top = At(3, Places::None, PlaceFeature::CliffStairsTop);
-	Check(Places::HeldStairway(top, Places::StairwayHoldMs - 1) == top, "a stairway just left still holds");
-	const auto back = Places::Compare(Places::HeldStairway(top, Places::StairwayHoldMs), top);
+	Check(Places::HeldStairway(top, Places::OffScreen) == top, "a stairway still in sight holds");
+	const auto back = Places::Compare(Places::HeldStairway(top, Places::OffScreen + 1), top);
 	Check(back.feature, "walking away and back to the top names the stairs again");
 	Check(Places::Tracked(PlaceFeature::CliffStairs) && Places::Tracked(PlaceFeature::CliffStairsTop), "both landings are in the scanner");
 	Check(Places::Spoken(PlaceFeature::CliffStairs) == PlaceFeature::Stairs && Places::Spoken(PlaceFeature::CliffStairsTop) == PlaceFeature::Stairs
@@ -356,13 +356,10 @@ void CarryAndHysteresis() {
 	Check(Places::Carry(bar, At(1, Places::None, PlaceFeature::Count)).feature == PlaceFeature::Count,
 		"leaving the room drops its landmark");
 	Rooms::BasicHysteresis<Places::Spot> gate;
-	Check(gate.Observe(bar, 0), "the first place is spoken at once");
+	Check(gate.Observe(bar, {20, 20}, false), "the first place is spoken at once");
 	bool spoke = false;
-	for (int now = 100; now <= 900; now += 200) {
-		spoke |= gate.Observe(At(1, 0, PlaceFeature::Kitchen), now);
-		spoke |= gate.Observe(bar, now + 100);
-	}
-	Check(!spoke && gate.current == bar, "standing between the bar and the kitchen does not chatter");
+	for (int step = 0; step < 10000; ++step) spoke |= gate.Observe(step % 2 ? bar : At(1, 0, PlaceFeature::Kitchen), {20.0 + step % 2, 20}, false);
+	Check(!spoke && gate.current == bar, "pacing between the bar and the kitchen does not chatter");
 }
 }
 

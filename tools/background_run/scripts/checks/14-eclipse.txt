@@ -1,0 +1,35 @@
+# The Tainted Sun's darkness is told as it falls, some twelve seconds after the first step into the Lost City, and not
+# again in another act or a game joined later. Only the way by Lut Gholein starts it.
+start play
+character claudetest
+given place lut-gholein
+given place lost-city
+
+repeat 30 make skill-points 1
+  says An unnatural darkness blankets the land
+  allow <any>
+make place blood-moor
+  allow <any>
+  log [quest] eclipse flag=0
+make place lut-gholein
+  allow <any>
+  log the land was dark before
+  never An unnatural darkness<any>
+
+press escape
+  allow <any>
+press up
+  allow <any>
+press up
+  says Save and Exit
+press enter
+  interrupts Main menu
+  says claudetest, Level <n> Paladin
+  allow <any>
+until focus=ListItem0
+# Back in Lut Gholein, where the game was left.
+press enter
+  allow <any>
+  log the land was dark before
+  never An unnatural darkness<any>
+until playing=1 loading=0

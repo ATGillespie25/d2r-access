@@ -10,17 +10,18 @@
 // docs/progression.md
 namespace D2RAccess::Progress {
 
-// A character's stats come one after another as a game is joined; what they rise by then is no news.
-inline constexpr uint64_t JoiningMs = 3000;
 // The points of a new level reach the client after the level itself, each stat in a message of its own.
 inline constexpr uint64_t PointsMs = 300;
 
 class Levels {
 public:
-	// True once for each rise, or run of rises, when the points that came with it can be read too.
-	bool Update(uint64_t session, int level, uint64_t now) {
-		if (session != session_) { *this = {}; session_ = session; since_ = now; known_ = level; return false; }
-		if (level > known_ && now - since_ >= JoiningMs) dueAt_ = now + PointsMs;
+	// True once for each rise, or run of rises, when the points that came with it can be read too. `whole`: the character is
+	// here with all its stats, which come one after another as a game is joined. The level it has then is what rises are
+	// counted from.
+	bool Update(uint64_t session, int level, bool whole, uint64_t now) {
+		if (session != session_) { *this = {}; session_ = session; }
+		if (!joined_) { joined_ = whole; known_ = level; return false; }
+		if (level > known_) dueAt_ = now + PointsMs;
 		else if (level < known_) dueAt_ = 0;
 		known_ = level;
 		if (!dueAt_ || now < dueAt_) return false;
@@ -28,8 +29,9 @@ public:
 		return true;
 	}
 private:
-	uint64_t session_ = 0, since_ = 0, dueAt_ = 0;
+	uint64_t session_ = 0, dueAt_ = 0;
 	int known_ = 0;
+	bool joined_ = false;
 };
 
 // Counted from the end of the click. The game sent UseSkillPoint 148 ms after the click it came of (MEASURED 3.4.95041, one point).

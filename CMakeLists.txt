@@ -894,7 +894,7 @@ if(BUILD_TESTING)
 	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/game_session.cpp src/quest_service.cpp src/game_window.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(quest-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	# One test per scene, so their real waits overlap. The names match Scenes[] in the source.
-	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)
+	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-repeats leaving)
 		add_test(NAME quest-service-${scene} COMMAND quest-service-tests ${scene})
 	endforeach()
 	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/game_window.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)

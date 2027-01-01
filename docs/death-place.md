@@ -14,9 +14,10 @@ A `deaths.txt` beside the exploration archive is a leftover of that and is no lo
   place is where the scanner last read the player standing, at most one observe interval (500 ms)
   earlier.
 - **Tied to its corpse.** The roster lists the ids of the player's corpses from anywhere
-  ([evidence](player-corpse-re.md#roster-corpse-evidence-2026-09-24)). The id that appears within
-  `Memory::ClaimMs` of the death is that place's. Until it does, nothing is offered: a death with
-  nothing worn is thought to leave no corpse (not checked in the game).
+  ([evidence](player-corpse-re.md#roster-corpse-evidence-2026-09-24)). The first new id after the death is that place's, or one
+  that came while the player lay dead before the death screen. Until it comes, nothing is offered: a death with
+  nothing worn is thought to leave no corpse (not checked in the game), and its place gives way to the next death's.
+  A corpse that appears while the player lives and no death waits for one is no death's: on joining, the one in town is listed a moment late.
 - **Forgotten with its corpse:** when the id leaves the roster, wherever it was taken, and in another
   game, as every corpse then lies in town.
 - **Several corpses:** each keeps its place. The latest is offered, then the one before it.

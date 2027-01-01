@@ -21,65 +21,77 @@ Item Make(uint32_t id, Sound sound, Q quality, GroundItems::Point at, std::strin
 }
 const Item Rare = Make(1, Sound::Rare, Q::Rare, {6, 0}), Unique = Make(2, Sound::Legendary, Q::Unique, {6, 0}), Magic = Make(3, Sound::Magic, Q::Magic, {6, 0});
 
-// A watch past its arrival, with `there` already lying about.
-Drops::Watch Settled(std::vector<Item> there = {}) {
+Snapshot Seen(std::vector<Item> lying, std::vector<Item> falling = {}, GroundItems::Point player = {}) {
+	Snapshot snapshot{1, player, std::move(lying)};
+	snapshot.falling = std::move(falling);
+	return snapshot;
+}
+// A watch that has just arrived, with `there` already lying about.
+Drops::Watch Arrived(std::vector<Item> there = {}) {
 	Drops::Watch watch;
-	(void)watch.Update({1, {}, std::move(there)}, Level::RareUp, 0, 0);
-	(void)watch.Update({1, {}, {}}, Level::RareUp, Drops::ArrivalMs, 0);
+	Check(watch.Update(Seen(std::move(there)), Level::RareUp, 0).empty(), "nothing is said on arrival");
 	return watch;
 }
-constexpr uint64_t Start = Drops::ArrivalMs;
 
 void Landing() {
-	auto watch = Settled({Rare});
-	Check(watch.Update({1, {}, {Rare}}, Level::RareUp, Start + 5000, 0).empty(), "what lay there on arrival is no drop");
-	Check(watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 5050, 0).empty(), "a drop waits for the rest of its pile");
-	Check(watch.Waits(), "a landed drop is owed");
-	const auto drops = watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 5050 + Drops::SettleMs, 0);
-	Check(drops.size() == 1 && drops[0].id == Unique.id, "then it is said, without what was there before");
-	Check(!watch.Waits(), "and no longer once said");
-	Check(watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 20000, 0).empty(), "and once");
+	auto watch = Arrived({Rare});
+	Check(watch.Update(Seen({Rare}), Level::RareUp, 0).empty(), "what lay there on arrival is no drop");
+	Check(watch.Update(Seen({Rare}, {Unique}), Level::RareUp, 0).empty() && watch.Waits(), "one that falls is owed, and said once it lies there");
+	const auto drops = watch.Update(Seen({Rare, Unique}), Level::RareUp, 0);
+	Check(drops.size() == 1 && drops[0].id == Unique.id, "in the very look that finds it landed, without what was there before");
+	Check(!watch.Waits() && watch.Update(Seen({Rare, Unique}), Level::RareUp, 0).empty(), "and once");
+	auto late = Arrived();
+	for (int look = 0; look < 1000; ++look) Check(late.Update(Seen({}), Level::RareUp, 0).empty(), "an empty floor");
+	Check(late.Update(Seen({Rare}), Level::RareUp, 0).empty(), "what comes into sight lying there is no drop, however long after arriving");
+	auto early = Drops::Watch{};
+	Check(early.Update(Seen({}, {Unique}), Level::RareUp, 0).empty() && early.Update(Seen({Unique}), Level::RareUp, 0).size() == 1, "and what falls in the first look is one");
 }
 
 void Merging() {
-	auto watch = Settled();
-	std::vector<Item> pile;
-	uint64_t now = Start;
-	std::vector<Item> said;
-	for (uint32_t id = 10; said.empty(); ++id, now += Drops::SettleMs / 2) {
-		pile.push_back(Make(id, Sound::Rare, Q::Rare, {6, 0}));
-		said = watch.Update({1, {}, pile}, Level::RareUp, now, 0);
-		Check(now <= Start + 2 * Drops::MergeMs, "a pile that keeps growing is still said");
-	}
-	Check(said.size() > 1, "as one phrase");
-	auto best = Settled();
+	auto watch = Arrived();
+	const auto second = Make(11, Sound::Rare, Q::Rare, {7, 0}), later = Make(12, Sound::Rare, Q::Rare, {8, 0});
+	Check(watch.Update(Seen({}, {Rare, second, Magic}), Level::RareUp, 0).empty(), "a pile falls");
+	for (int look = 0; look < 1000; ++look) Check(watch.Update(Seen({Rare}, {second}), Level::RareUp, 0).empty(), "the first of it waits for the rest as long as that falls");
+	Check(watch.Update(Seen({Rare, second}, {later}), Level::RareUp, 0).size() == 2, "then it is one phrase, and another pile begun meanwhile does not hold it up");
+	Check(watch.Update(Seen({Rare, second, later}), Level::RareUp, 0).size() == 1, "which is said by itself");
+	auto caught = Arrived();
+	(void)caught.Update(Seen({}, {Rare, second}), Level::RareUp, 0);
+	(void)caught.Update(Seen({Rare}, {second}), Level::RareUp, 0);
+	Check(caught.Update(Seen({Rare}), Level::RareUp, 0).size() == 1, "one that never lands is not waited for");
+	auto white = Arrived();
+	(void)white.Update(Seen({}, {Rare, Magic}), Level::RareUp, 0);
+	Check(white.Update(Seen({Rare}, {Magic}), Level::RareUp, 0).size() == 1, "nor is one that isn't said");
+	auto best = Arrived();
 	const auto rune = Make(4, Sound::Rune, Q::Normal, {6, 0}, "Ist Rune"), set = Make(5, Sound::Legendary, Q::Set, {6, 0}), quest = Make(6, Sound::Quest, Q::Normal, {6, 0}, "Horadric Malus");
-	(void)best.Update({1, {}, {Rare, rune, set, Unique, quest}}, Level::RareUp, Start, 0);
-	const auto drops = best.Update({1, {}, {Rare, rune, set, Unique, quest}}, Level::RareUp, Start + Drops::SettleMs, 0);
+	(void)best.Update(Seen({}, {Rare, rune, set, Unique, quest}), Level::RareUp, 0);
+	const auto drops = best.Update(Seen({Rare, rune, set, Unique, quest}), Level::RareUp, 0);
 	Check(drops.size() == 5 && drops[0].id == quest.id && drops[1].id == Unique.id && drops[2].id == set.id && drops[3].id == rune.id && drops[4].id == Rare.id,
 		"the best first: quest item, unique, set, rune, rare");
 }
 
 void NotDrops() {
-	auto held = Settled();
-	(void)held.Update({1, {}, {}}, Level::RareUp, Start, Rare.id);
-	(void)held.Update({1, {}, {Rare}}, Level::RareUp, Start + 100, 0);
-	Check(held.Update({1, {}, {Rare}}, Level::RareUp, Start + 5000, 0).empty(), "what the player puts down is no drop");
-	auto taken = Settled();
-	(void)taken.Update({1, {}, {Unique}}, Level::RareUp, Start, 0);
-	Check(taken.Update({1, {}, {}}, Level::RareUp, Start + 5000, 0).empty(), "one somebody took at once is not said");
-	auto far = Settled();
+	auto held = Arrived();
+	(void)held.Update(Seen({}), Level::RareUp, Rare.id);
+	(void)held.Update(Seen({}, {Rare}), Level::RareUp, 0);
+	Check(!held.Waits() && held.Update(Seen({Rare}), Level::RareUp, 0).empty(), "what the player puts down is no drop");
+	auto taken = Arrived();
+	(void)taken.Update(Seen({}, {Unique}), Level::RareUp, 0);
+	Check(taken.Update(Seen({}), Level::RareUp, 0).empty() && !taken.Waits(), "one somebody took at once is not said");
+	auto far = Arrived();
 	const auto distant = Make(9, Sound::Legendary, Q::Unique, {Drops::OnScreen + 1, 0});
-	(void)far.Update({1, {}, {distant}}, Level::RareUp, Start, 0);
-	(void)far.Update({1, {5, 0}, {distant}}, Level::RareUp, Start + 500, 0);
-	Check(far.Update({1, {5, 0}, {distant}}, Level::RareUp, Start + 5000, 0).empty(), "nor is one walked up to");
-	auto teleport = Settled();
+	(void)far.Update(Seen({}, {distant}), Level::RareUp, 0);
+	(void)far.Update(Seen({distant}), Level::RareUp, 0);
+	Check(far.Update(Seen({distant}, {}, {5, 0}), Level::RareUp, 0).empty(), "nor is one walked up to");
+	auto teleport = Arrived();
 	const auto there = Make(9, Sound::Legendary, Q::Unique, {60, 0});
-	(void)teleport.Update({1, {50, 0}, {there}}, Level::RareUp, Start, 0);
-	Check(teleport.Update({1, {50, 0}, {there}}, Level::RareUp, Start + 5000, 0).empty(), "nor what lies where the player teleports to");
-	auto menu = Settled();
-	(void)menu.Update({1, {}, {Unique}}, Level::RareUp, Start + 60000, 0);
-	Check(menu.Update({1, {}, {Unique}}, Level::RareUp, Start + 61000, 0).size() == 1, "one that fell while a menu was open, the player standing there, still is");
+	teleport.Missed();
+	Check(teleport.Update(Seen({there}, {}, {50, 0}), Level::RareUp, 0).empty(), "nor what lies where the player teleports to");
+	Check(teleport.Update(Seen({there}, {Rare}, {50, 0}), Level::RareUp, 0).empty() && teleport.Update(Seen({there, Rare}, {}, {12, 0}), Level::RareUp, 0).size() == 1,
+		"but what was falling as the player jumped still is");
+	auto menu = Arrived({Rare});
+	menu.Missed();
+	const auto behind = menu.Update(Seen({Rare, Unique}), Level::RareUp, 0);
+	Check(behind.size() == 1 && behind[0].id == Unique.id, "one that fell while a menu was open, the player standing there, still is");
 }
 
 void Levels() {

@@ -12,6 +12,7 @@
 #include "news.h"
 #include "phrase.h"
 #include "place_here.h"
+#include "play_screen.h"
 #include "progress_watch.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -63,7 +64,10 @@ void WatchLevel(const D2RL::PluginContext* context, uint64_t now) {
 	const auto state = GameSession::Now();
 	if (!state.ready) return;
 	const auto experience = NativeStatus::PlayerExperience();
-	if (!experience || !g_levels.Update(state.session, experience->level, now)) return;
+	if (!experience) return;
+	// The level and the experience are stats of their own, and agree once both are in.
+	const bool whole = !PlayScreen::Loading() && (experience->maximum || (experience->total >= experience->levelStart && experience->total < experience->nextLevel));
+	if (!g_levels.Update(state.session, experience->level, whole, now)) return;
 	const auto points = NativeStatus::PlayerUnspent().value_or(NativeStatus::Unspent{});
 	AsyncLog::InfoF(context, "[progress] level %d, %d stat and %d skill point(s) to spend", experience->level, points.attributes, points.skills);
 	if (g_levelNews.load()) News::Note({.kind = News::Kind::Level, .words = LevelNow});

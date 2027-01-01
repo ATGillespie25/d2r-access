@@ -16,65 +16,77 @@ Entity Waypoint(uint32_t id, double x, double y) {
 	return {id, Kind::Object, {x, y}, "waypoint", id, false, Category::Waypoint};
 }
 
+constexpr bool Alive = true, Down = false;
+
 void PlaceGoesWithItsCorpse() {
-	constexpr uint64_t Limit = Memory::ClaimMs;
 	Memory memory;
 	memory.Enter(1);
-	memory.Observe({}, 1000);
-	memory.Died({7, 8, {300, 400}}, 2000);
+	memory.Observe({}, Alive);
+	memory.Died({7, 8, {300, 400}});
 	Check(!memory.Find(7), "a death with no corpse yet offers no place");
-	memory.Observe({5}, 2100);
+	// Nobody pressed Escape for as long as it took.
+	for (int look = 0; look < 10000; ++look) memory.Observe({}, Down);
+	Check(!memory.Find(7), "nor does it however long it is looked for");
+	memory.Observe({5}, Alive);
 	Check(memory.Find(7) && memory.Find(7)->level == 8, "the corpse that appears after a death ties its place");
-	Check(memory.Observe({5}, 2000 + 10 * Limit) == 0 && memory.Find(7), "the place stays for as long as the corpse lies there");
+	Check(memory.Observe({5}, Alive) == 0 && memory.Find(7), "the place stays for as long as the corpse lies there");
 	Check(!memory.Find(9), "another map has no place");
-	Check(memory.Observe({}, 90000) == 1 && !memory.Find(7), "the place goes once the corpse is taken");
+	Check(memory.Observe({}, Alive) == 1 && !memory.Find(7), "the place goes once the corpse is taken");
 }
 
 void CorpseMayComeBeforeTheDeathScreen() {
 	Memory memory;
 	memory.Enter(1);
-	memory.Observe({3}, 1000);
-	memory.Observe({3, 5}, 2000);
-	memory.Died({7, 8, {300, 400}}, 2100);
-	Check(memory.Find(7) != nullptr, "a corpse listed just before the death screen is that death's");
-	memory.Observe({5}, 3000);
+	memory.Observe({3}, Alive);
+	memory.Observe({3, 5}, Down);
+	memory.Died({7, 8, {300, 400}});
+	Check(memory.Find(7) != nullptr, "a corpse listed while the player lay dead, before the death screen, is that death's");
+	memory.Observe({5}, Alive);
 	Check(memory.Find(7) != nullptr, "taking an older corpse leaves the place");
-	memory.Observe({}, 4000);
+	memory.Observe({}, Alive);
 	Check(!memory.Find(7), "taking its own corpse ends it");
 }
 
 void CorpseMovedToTownIsNoPlace() {
 	Memory memory;
 	memory.Enter(1);
-	memory.Observe({}, 1000);
-	memory.Died({7, 8, {300, 400}}, 2000);
-	memory.Observe({5}, 2100);
+	memory.Observe({}, Alive);
+	memory.Died({7, 8, {300, 400}});
+	memory.Observe({5}, Alive);
 	memory.Enter(2);
 	Check(!memory.Find(7), "a new game has moved the corpse to town");
-	memory.Observe({}, 5000);
-	memory.Observe({5}, 5100); // the one in town, listed a moment after joining
-	memory.Died({7, 9, {1, 1}}, 5100 + Memory::ClaimMs + 1);
-	Check(!memory.Find(7), "the corpse in town is not taken for a later death's");
-	memory.Observe({5, 6}, 11000);
+	memory.Observe({}, Alive);
+	memory.Observe({5}, Alive); // the one in town, listed a moment after joining
+	memory.Died({7, 9, {1, 1}});
+	Check(!memory.Find(7), "the corpse in town is not taken for a death's that comes right after");
+	memory.Observe({5, 6}, Down);
 	Check(memory.Find(7) && memory.Find(7)->level == 9, "the later death's own corpse is");
 }
 
 void DeathWithNothingWornKeepsTheFormerPlace() {
 	Memory memory;
 	memory.Enter(1);
-	memory.Observe({}, 1000);
-	memory.Died({7, 8, {300, 400}}, 2000);
-	memory.Observe({5}, 2100);
-	memory.Died({7, 2, {10, 10}}, 60000);
-	memory.Observe({5}, 60100);
+	memory.Observe({}, Alive);
+	memory.Died({7, 8, {300, 400}});
+	memory.Observe({5}, Alive);
+	memory.Died({7, 2, {10, 10}});
+	memory.Observe({5}, Alive);
 	Check(memory.Find(7) && memory.Find(7)->level == 8, "a death that left no corpse doesn't hide where one lies");
-	memory.Observe({5}, 60100 + Memory::ClaimMs);
-	memory.Observe({5, 9}, 200000);
-	Check(memory.Find(7)->level == 8, "a corpse much later is not that death's");
-	memory.Died({7, 3, {20, 20}}, 200001);
-	Check(memory.Find(7)->level == 3, "the latest place comes first");
-	memory.Observe({5}, 210000);
+	memory.Died({7, 3, {20, 20}});
+	memory.Observe({5, 9}, Alive);
+	Check(memory.Find(7)->level == 3, "the next corpse is the next death's, and the latest place comes first");
+	memory.Observe({5}, Alive);
 	Check(memory.Find(7) && memory.Find(7)->level == 8, "and the former one is back when that corpse is taken");
+}
+
+void CorpseListedAgainIsNotNew() {
+	Memory memory;
+	memory.Enter(1);
+	memory.Observe({5}, Alive);
+	memory.Died({7, 2, {10, 10}}); // with nothing worn
+	memory.Observe({}, Alive);
+	memory.Observe({5}, Alive);
+	Check(!memory.Find(7), "one the roster leaves out and lists again is no new corpse");
 }
 
 void StepFollowsKnownExits() {
@@ -142,6 +154,7 @@ int main() {
 	CorpseMayComeBeforeTheDeathScreen();
 	CorpseMovedToTownIsNoPlace();
 	DeathWithNothingWornKeepsTheFormerPlace();
+	CorpseListedAgainIsNotNew();
 	StepFollowsKnownExits();
 	WaypointOnlyWithoutAWalkingRoute();
 	TheWaySaysEachPlaceOnce();

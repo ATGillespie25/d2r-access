@@ -270,6 +270,7 @@ std::string NearbyNow(const std::vector<uint32_t>& ids) {
 	return names;
 }
 void Suspend(const D2RL::PluginContext* context, const char* reason) {
+	g_drops.Missed();
 	ItemAudio::Silence();
 	g_nearbyLabels.clear();
 	g_odometer.Reset();
@@ -483,7 +484,10 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (g_speech && !uiOwnsSpeech) for (const auto& item : snapshot.items)
 		if (!item.name.empty() && std::hypot(item.position.x - snapshot.player.x, item.position.y - snapshot.player.y) <= GroundItems::SpeakRadius)
 			g_nearbyLabels.push_back(item.baseName);
-	for (const auto& drop : g_drops.Update(snapshot, dropSpeech, now, held)) {
+	const bool waited = g_drops.Waits();
+	const auto drops = g_drops.Update(snapshot, dropSpeech, held);
+	if (!waited && g_drops.Waits()) AsyncLog::InfoF(context, "[items] %zu falling, a drop among them", snapshot.falling.size());
+	for (const auto& drop : drops) {
 		AsyncLog::InfoF(context, "[items] landed: id=%u %s", drop.id, drop.baseName.c_str());
 		News::Note({.kind = News::Kind::Drop, .words = [id = drop.id] { return DropNow(id); }, .about = drop.id, .rank = Drops::Rank(drop, dropSpeech)});
 	}

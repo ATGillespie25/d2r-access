@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace D2RAccess::Drops {
 namespace {
@@ -30,23 +31,23 @@ int Rank(const Item& item, Level level) {
 	}
 }
 
-std::vector<Item> Watch::Update(const GroundItems::Snapshot& snapshot, Level level, uint64_t now, uint32_t held) {
+std::vector<Item> Watch::Update(const GroundItems::Snapshot& snapshot, Level level, uint32_t held) {
 	Hold(held);
-	if (!started_) { started_ = true; arrived_ = now; }
-	else if (Distance(player_, snapshot.player) > Jumped) {
-		// Everything around the new place comes into reach at once.
-		for (const auto& item : snapshot.items) known_.insert(item.id);
-	}
+	const bool missed = std::exchange(missed_, false);
+	// On arrival, and after a jump, everything around the place comes into reach at once.
+	if (!std::exchange(started_, true) || Distance(player_, snapshot.player) > Jumped)
+		for (const auto& item : snapshot.items) if (!falling_.contains(item.id)) known_.insert(item.id);
 	player_ = snapshot.player;
-	const bool settling = now - arrived_ < ArrivalMs;
+	const auto fell = std::exchange(falling_, {});
+	for (const auto& item : snapshot.falling) if (Rank(item, level) && !known_.contains(item.id)) falling_.insert(item.id);
 	for (const auto& item : snapshot.items) {
-		if (!known_.insert(item.id).second || settling) continue;
+		if (!known_.insert(item.id).second || !(missed || fell.contains(item.id))) continue;
 		if (Distance(item.position, snapshot.player) > OnScreen || !Rank(item, level)) continue;
-		if (landed_.empty()) firstLanded_ = now;
+		if (landed_.empty()) pile_.assign(falling_.begin(), falling_.end());
 		landed_.push_back(item.id);
-		lastLanded_ = now;
 	}
-	if (landed_.empty() || (now - lastLanded_ < SettleMs && now - firstLanded_ < MergeMs)) return {};
+	std::erase_if(pile_, [this](uint32_t id) { return !falling_.contains(id); });
+	if (landed_.empty() || !pile_.empty()) return {};
 	std::vector<Item> drops;
 	// One already taken by somebody is no use to say.
 	for (const auto& item : snapshot.items)

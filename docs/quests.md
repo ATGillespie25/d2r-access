@@ -400,9 +400,11 @@ measured live.
 - On: `0x5A3DC0` arms a timer on reaching level 44 or 45 (the Lost City, the Valley of Snakes;
   not the Far Oasis) with the quest at state 0; 15-16 quest ticks later (12-12.8 s, wherever the
   player then is) `0x5A7370` turns it on. Joining a game with bit 2 set turns it on too, and the
-  server repeats the flag on join and act change (`0x48A0B0`, `0x4880A8`): those are the rises
-  `EclipseWatch::ActSettleMs` (10 s after the act pointer changes) ignores. A real fall cannot come
-  sooner, since the timer starts inside the act.
+  server repeats the flag on join and act change (`0x48A0B0`, `0x4880A8`): those are no fall.
+  `EclipseWatch` takes a rise for one only if the act was seen light outside the loading screen with bit 2
+  clear in the client's word, and once a game. Until 2026-12-31 it ignored the first 10 s of an act instead.
+  MEASURED 2026-12-31 (`checks/14-eclipse`): the flag's repeat came 0.1 to 1.2 s into the loading screen back to Lut Gholein, and within that of
+  a game joined later, where bit 2 was set by then. The fall came about 10 s after the step into the Lost City. A warp there straight from Act I started nothing in 30 s.
 - Off: only the altar (`0x5A0C90`, inferred from its `vip ` checks). Drognan does not bring the sun
   back; the reward branch never touches the env.
 - Row 11 confirmed: `0x59F70C` sets `q+0x2F0 = 0xB`. The word by stage: timer fires, set bit 2

@@ -96,9 +96,11 @@ Good loot is said as it lands on screen, because friends can take it (`src/drops
 
 - **What:** quest items, runes, sets, uniques, rares and crafted items. `drop-speech` in the settings list has four values:
   magic and better, rare and better (the default), sets and uniques, off. It is apart from proximity speech.
-- **What isn't:** what already lay there on joining, changing area or teleporting, and what the player drops. The last
-  is told by the item's id, which is INFERRED to stay the same from the hand to the ground.
-- **When:** `SettleMs` (300 ms) after the last of a pile, `MergeMs` (1 s) at most, within `OnScreen` (24 units).
+- **A drop is what falls.** The game keeps an item in the mode Dropping until it has landed, so one that was never seen falling lay
+  there before: on joining, changing area or teleporting. Only what wasn't there before a menu opened, and is once it closes, counts without.
+- **What isn't:** what the player drops. That is told by the item's id, which is INFERRED to stay the same from the hand to the ground.
+- **When:** as it lands, within `OnScreen` (24 units). A pile is one phrase, so the first to land waits for those of it that are still
+  falling, and not for any that start to fall later.
 - **Gold** walked over is told by its sum once it is calm, "450 gold", with `gold-speech` (on). Gold gone for with F is told as that order's outcome and left out of that sum ([below](#gold-amounts-2026-10-12)).
 
 ## Container loops

@@ -56,6 +56,7 @@ int main(int argc, char** argv) {
 	}
 	f.item.At<uint32_t>(0xC, GroundItemLayout::Dropping);
 	Check(f.Read(snapshot) && snapshot.items.empty(), "falling items remain silent until the native landing transition");
+	Check(snapshot.falling.size() == 1 && snapshot.falling[0].falling, "and are told apart from what lies there");
 	Check(NativeGroundItems::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, snapshot, true) && snapshot.items.size() == 1,
 		"but one just dropped can be asked for while it falls");
 	Check(f.Read(snapshot), "read again");

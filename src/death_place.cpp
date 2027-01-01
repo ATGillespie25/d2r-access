@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <deque>
+#include <utility>
 
 namespace D2RAccess::DeathPlace {
 
@@ -67,36 +68,26 @@ void Memory::Enter(uint64_t session) {
 	m_session = session;
 }
 
-void Memory::Died(const Record& record, uint64_t at) {
-	m_death = Death{record, at, 0};
+void Memory::Died(const Record& record) {
+	m_death = record;
 	Claim();
 }
 
 void Memory::Claim() {
-	if (!m_death) return;
-	for (const auto& [corpse, seen] : m_fresh)
-		if (seen + ClaimMs >= m_death->at) {
-			m_places.insert(m_places.begin(), Place{m_death->record, corpse});
-			m_fresh.erase(corpse);
-			m_death.reset();
-			return;
-		}
+	if (!m_death || m_fresh.empty()) return;
+	m_places.insert(m_places.begin(), Place{*m_death, m_fresh.front()});
+	m_fresh.clear();
+	m_death.reset();
 }
 
-size_t Memory::Observe(const std::vector<uint32_t>& corpses, uint64_t now) {
+size_t Memory::Observe(const std::vector<uint32_t>& corpses, bool alive) {
 	const auto listed = [&corpses](uint32_t id) { return std::find(corpses.begin(), corpses.end(), id) != corpses.end(); };
-	if (m_read)
-		for (const uint32_t id : corpses)
-			if (std::find(m_listed.begin(), m_listed.end(), id) == m_listed.end()) m_fresh.emplace(id, now);
-	m_listed = corpses;
-	m_read = true;
-	std::erase_if(m_fresh, [&](const auto& fresh) { return !listed(fresh.first); });
+	const bool first = !std::exchange(m_read, true);
+	for (const uint32_t id : corpses) if (m_known.insert(id).second && !first) m_fresh.push_back(id);
+	std::erase_if(m_fresh, [&](uint32_t id) { return !listed(id); });
 	Claim();
-	if (m_death) {
-		// A death with nothing worn leaves no corpse, and so no place to go back to.
-		if (!m_death->readable) m_death->readable = now;
-		else if (now >= m_death->readable + ClaimMs) m_death.reset();
-	}
+	// The player lives and no death waits: it is no corpse of a death to come, but one in town, listed a moment after joining.
+	if (alive) m_fresh.clear();
 	return std::erase_if(m_places, [&](const Place& place) { return !listed(place.corpse); });
 }
 
