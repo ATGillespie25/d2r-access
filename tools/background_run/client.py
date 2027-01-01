@@ -10,8 +10,9 @@ import time
 import desktop
 import log_tail
 from log_tail import LogTail
+from script import shown
 
-GREETING = 'd2r-access test 4'  # src/test_driver.cpp
+GREETING = 'd2r-access test 5'  # src/test_driver.cpp
 # The log is written by a thread of its own and drops lines when flooded. Nothing signals that the line that marks the
 # end of a command was one of them, so after this long another command is sent for another mark.
 MARK_SECONDS = 2
@@ -122,7 +123,7 @@ class Client:
                 lines = []
             (earlier if lines is None else lines).append(line)
             if ended and int(ended[1]) >= number:
-                self.last = command
+                self.last = shown(command)
                 # Without its beginning, which the log lost, nothing tells the two apart.
                 return ([], earlier, answer) if lines is None else (earlier, lines, answer)
 

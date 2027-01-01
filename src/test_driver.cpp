@@ -3,7 +3,11 @@
 #include "async_log.h"
 #include "binding_store.h"
 #include "game_window.h"
+#include "held_key_watch.h"
+#include "body_state.h"
 #include "input_actions.h"
+#include "key_repeat.h"
+#include "keyboard_menu.h"
 #include "keyboard_service.h"
 #include "loader_console.h"
 #include "menu_cursor_service.h"
@@ -26,6 +30,9 @@
 #include "test_command.h"
 #include "test_mode.h"
 #include "test_pipe.h"
+#include "test_typing.h"
+#include "told_keys.h"
+#include "typing_guard.h"
 
 #include <windows.h>
 
@@ -55,9 +62,9 @@ constexpr uint64_t QuietMs = 300;
 constexpr unsigned QuietUpdates = 5;
 constexpr unsigned TellAfter = 120; // updates a settle waits on one thing before the log names it
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
-constexpr const char* Greeting = "d2r-access test 4"; // the number is this protocol's
+constexpr const char* Greeting = "d2r-access test 5"; // the number is this protocol's
 
-struct Held { std::string name; Binding key; };
+struct Held { std::string name; Binding key; const TestCommand::Key* ofGame = nullptr; };
 struct Running {
 	Command command;
 	unsigned number = 0;
@@ -70,6 +77,8 @@ struct Running {
 	unsigned long long spoken = 0;
 	const char* waited = nullptr; // what Settle waited for last
 	unsigned waits = 0;           // updates in a row on that
+	std::optional<HeldKeyWatch::Walk> walk;
+	std::optional<HeldKeyWatch::Quiet> silence;
 	std::optional<std::string> outcome; // told at the end of the update
 };
 
@@ -85,17 +94,18 @@ bool g_inConsole = false; // the loader may let an update in while it is in a li
 int ModifierCode(Modifier modifier) {
 	return modifier == Modifier::Shift ? VK_SHIFT : modifier == Modifier::Control ? VK_CONTROL : modifier == Modifier::Alt ? VK_MENU : 0;
 }
+// A key that another command holds stays down.
+void FeedCode(int code, bool down) {
+	if (!down && std::ranges::any_of(g_held, [code](const Held& held) {
+		return held.ofGame ? held.ofGame->code == code : ModifierCode(held.key.modifier) == code || static_cast<int>(held.key.key) == code; })) return;
+	GameWindow::Feed(code, down);
+}
 void Feed(Binding key, bool down) {
-	GameWindow::Feed(ModifierCode(key.modifier), down);
-	GameWindow::Feed(static_cast<int>(key.key), down);
+	FeedCode(ModifierCode(key.modifier), down);
+	FeedCode(static_cast<int>(key.key), down);
 }
 
 void Finish(std::string outcome) { g_running->outcome = std::move(outcome); }
-
-// As the runner gave it. One it can't have meant has no name here: it may be anything.
-std::string Spelled(const Command& command) {
-	return std::string(TestCommand::Word(command.verb)) + (command.name.empty() ? "" : " ") + command.name;
-}
 
 // The key the action has now, or none for one the player took every key from; nothing for no action.
 std::optional<Binding> KeyOf(const D2RL::PluginContext* context, const std::string& name) {
@@ -115,7 +125,12 @@ std::string Focused() {
 // The mod's own cursor counts too: a click goes to where it is, and the game's focus may follow an update later.
 TestCommand::Others Near() {
 	const auto cursor = MenuCursorService::At().widget;
-	return TestCommand::Near(PanelState::OpenPanels(), Focused(), cursor ? NativeWidgets::ReadName(cursor) : std::string{});
+	return TestCommand::Near(PanelState::OpenPanels(), Focused(), cursor ? NativeWidgets::ReadName(cursor) : std::string{}, SituationLook::Alone());
+}
+// Whether typed letters are for a text: one has the keys, or the cursor is on its box.
+bool Text() {
+	const auto cursor = MenuCursorService::At().widget;
+	return TypingGuard::Active() || KeyboardMenu::Typing() || (cursor && NativeUi::Classify(cursor).kind == UiText::Kind::TextInput);
 }
 
 bool PostKey(const TestCommand::Key& key, bool down) {
@@ -124,11 +139,14 @@ bool PostKey(const TestCommand::Key& key, bool down) {
 	LPARAM what = 1 | static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key.code), MAPVK_VK_TO_VSC)) << 16;
 	if (key.extended) what |= 1 << 24;
 	if (!down) what |= static_cast<LPARAM>(0xC0000000);
-	GameWindow::Feed(key.code, down);
+	FeedCode(key.code, down);
+	// Alt is a message of another kind, which can open the window's own menu. The game asks for it (told_keys.h).
+	if (key.code == VK_MENU) return window != nullptr;
 	return window && PostMessageW(window, down ? WM_KEYDOWN : WM_KEYUP, static_cast<WPARAM>(key.code), what);
 }
 
 void Release(const D2RL::PluginContext* context, const Held& held) {
+	if (held.ofGame) { (void)PostKey(*held.ofGame, false); return; }
 	Feed(held.key, false);
 	(void)InputActions::Fire(context, held.name, held.key, false);
 }
@@ -169,15 +187,77 @@ void PressKey(const D2RL::PluginContext* context) {
 	auto& run = *g_running;
 	const auto* key = TestCommand::FindKey(run.command.name);
 	if (!key) return Finish("error: no such key");
+	const bool holds = run.command.verb == Verb::Hold;
 	if (run.updates == 1) {
-		if (!TestCommand::MayPress(Near(), *key)) return Finish(Refused);
+		if (std::ranges::find(g_held, run.command.name, &Held::name) != g_held.end()) return Finish("not taken: it is held already");
+		if (key->use == TestCommand::Key::Use::Modifier && !holds) return Finish("error: that key is only held");
+		const bool text = Text();
+		if (key->use == TestCommand::Key::Use::Text && !text) return Finish("refused: no text has the keys");
+		if (!TestCommand::MayPress(Near(), *key, text)) return Finish(Refused);
 		Stopwatch::Mark(context, ("key " + run.command.name).c_str());
-		run.down = PostKey(*key, true);
+		const bool down = PostKey(*key, true);
+		if (down && holds) { g_held.push_back({.name = run.command.name, .ofGame = key}); return; }
+		run.down = down;
 		if (run.down) return;
 		GameWindow::Feed(key->code, false);
 		return Finish("not taken: the game has no window");
 	}
 	if (!run.down) Finish("done");
+}
+
+const char* Reason(TestTyping::State state) {
+	using State = TestTyping::State;
+	switch (state) {
+	case State::NoWindow: return "the game has no window";
+	case State::NoKey: return "the keyboard has no key for it";
+	case State::Swallowed: return "the game made no character of a key";
+	case State::Typing: case State::Done: break;
+	}
+	return "";
+}
+
+// Asked again before every letter: what has the keys can change under a text, and the next ones would be orders.
+void Type(const D2RL::PluginContext* context) {
+	auto& run = *g_running;
+	if (run.command.name.empty()) return Finish("refused: not a text that may be typed");
+	if (!TestCommand::MayType(Near(), Text())) {
+		const size_t typed = run.updates == 1 ? 0 : TestTyping::Typed();
+		TestTyping::Stop();
+		return Finish("refused: no text has the keys, after " + std::to_string(typed) + " characters");
+	}
+	if (run.updates == 1) {
+		if (!g_held.empty()) return Finish("not taken: a key is held");
+		Stopwatch::Mark(context, "key type");
+		if (!TestTyping::Begin(run.command.name)) return Finish("not taken: this is no test");
+	}
+	const auto state = TestTyping::Next();
+	if (state == TestTyping::State::Typing) return;
+	if (state == TestTyping::State::Done) return Finish("done");
+	Finish("error: after " + std::to_string(TestTyping::Typed()) + " characters " + Reason(state));
+}
+
+// What a test waits for while a key is held, when nothing settles.
+void Walked() {
+	auto& run = *g_running;
+	if (!run.walk) {
+		const auto distance = TestCommand::Distance(run.command.name);
+		if (!distance) return Finish("error: it takes a number of subtiles");
+		if (g_held.empty()) return Finish("not taken: no key is held");
+		run.walk.emplace(*distance);
+	}
+	const auto& body = BodyState::Now();
+	if (auto answer = run.walk->Next(body.read ? std::optional(HeldKeyWatch::Place{static_cast<int>(body.at.x), static_cast<int>(body.at.y)}) : std::nullopt))
+		Finish(std::move(*answer));
+}
+void Quiet() {
+	auto& run = *g_running;
+	if (!run.silence) {
+		if (g_held.empty()) return Finish("not taken: no key is held");
+		// A held arrow of a menu says nothing until it repeats.
+		const auto repeat = KeyRepeat::From(KeyRepeat::Read(), true);
+		run.silence.emplace(repeat.delayMs + repeat.periodMs + QuietMs);
+	}
+	if (run.silence->Next(GetTickCount64(), ScreenReader::LastSpoken(), !ScreenReader::Quiet())) Finish("quiet");
 }
 
 // Of a tap, whichever kind.
@@ -363,9 +443,12 @@ void Step(const D2RL::PluginContext* context) {
 	auto& run = *g_running;
 	++run.updates;
 	switch (run.command.verb) {
-	case Verb::Do:
-	case Verb::Hold: return PressAction(context);
+	case Verb::Hold: if (TestCommand::FindKey(run.command.name)) return PressKey(context); [[fallthrough]];
+	case Verb::Do: return PressAction(context);
 	case Verb::Press: return PressKey(context);
+	case Verb::Type: return Type(context);
+	case Verb::Walked: return Walked();
+	case Verb::Quiet: return Quiet();
 	case Verb::Settle: return Settle(context);
 	case Verb::Status: return Finish(Status(context));
 	case Verb::Names: return Finish(Names(context));
@@ -376,8 +459,9 @@ void Step(const D2RL::PluginContext* context) {
 	case Verb::Release: {
 		const auto held = std::ranges::find(g_held, run.command.name, &Held::name);
 		if (held == g_held.end()) return Finish("not taken: it is not held");
-		Release(context, *held);
+		const Held let = *held;
 		g_held.erase(held);
+		Release(context, let);
 		return Finish("done");
 	}
 	case Verb::Unknown: return Finish("error: no such command"); // without the line, which may be anything
@@ -388,12 +472,12 @@ void Step(const D2RL::PluginContext* context) {
 void LetGo(const D2RL::PluginContext* context) {
 	g_lines.clear();
 	if (g_running) LetGoOfTap(context);
+	TestTyping::Stop();
 	g_running.reset();
 	SituationService::Forget();
 	SituationItems::Forget();
 	SituationLook::End();
-	for (const auto& held : g_held) Release(context, held);
-	g_held.clear();
+	for (const auto& held : std::exchange(g_held, {})) Release(context, held);
 	GameWindow::LetGoOfKeys();
 	if (MovementService::Underway()) KeyboardService::Post(Play::Command::Stop);
 }
@@ -434,6 +518,7 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	AsyncLog::InfoF(context, "[test] test mode, with the saves of the mod %s. The real keyboard, pad and pointer are left alone.", asked->mod.c_str());
 	StayBehind::Start(context);
+	ToldKeys::Start(context);
 	LoaderConsole::Start(context);
 	return true;
 }
@@ -454,7 +539,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_running && !g_lines.empty()) {
 		g_running = Running{.command = TestCommand::Parse(g_lines.front()), .number = ++g_number};
 		g_lines.pop_front();
-		AsyncLog::InfoF(context, "[test] begins %u %s", g_running->number, Spelled(g_running->command).c_str());
+		AsyncLog::InfoF(context, "[test] begins %u %s", g_running->number, TestCommand::Shown(g_running->command).c_str());
 	}
 	if (g_running && !g_running->outcome) Step(context);
 }
@@ -465,14 +550,17 @@ void AfterUpdate(const D2RL::PluginContext* context) {
 	if (run.command.verb == Verb::Console && !run.outcome) SendToConsole(context);
 	if (run.command.verb == Verb::Make && !run.outcome) ActOnSetup(context);
 	if (run.updates == 2) LetGoOfTap(context);
+	TestTyping::AfterUpdate();
 	if (!run.outcome) return;
-	AsyncLog::InfoF(context, "[test] %u %s: %s", run.number, Spelled(run.command).c_str(), run.outcome->c_str());
+	AsyncLog::InfoF(context, "[test] %u %s: %s", run.number, TestCommand::Shown(run.command).c_str(), run.outcome->c_str());
 	g_pipe.Get().Answer(std::to_string(run.number) + " " + *run.outcome);
 	g_running.reset();
 }
 
 void Unregister() {
+	TestTyping::Stop();
 	StayBehind::Stop();
+	ToldKeys::Stop();
 	LoaderConsole::Stop();
 	SituationService::Forget();
 	SituationItems::Forget();

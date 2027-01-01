@@ -3,6 +3,7 @@
 #include "game_window.h"
 #include "native_pointer.h"
 #include "test_mode.h"
+#include "told_keys.h"
 #include "ui_canvas.h"
 
 #include <windows.h>
@@ -66,6 +67,7 @@ void SendKeys(const ClickModifiers::Keys& keys, bool down) {
 	UINT count = 0;
 	for (const auto& [wanted, key] : {std::pair{keys.shift, VK_SHIFT}, std::pair{keys.control, VK_CONTROL}, std::pair{keys.alt, VK_MENU}}) {
 		if (!wanted) continue;
+		if (TestMode::On()) { GameWindow::Feed(key, down); continue; }
 		auto& input = inputs[count++];
 		input.type = INPUT_KEYBOARD;
 		input.ki.wVk = static_cast<WORD>(key);
@@ -75,11 +77,11 @@ void SendKeys(const ClickModifiers::Keys& keys, bool down) {
 	if (count) (void)GameWindow::Send(count, inputs, sizeof(INPUT), "Shift, Ctrl or Alt for a click");
 }
 
-// False when the click can't have them. In test mode the game would see it without, and that is another click: it moves
-// an item where it should have sold it.
+// False when the click can't have them. In test mode the game is told of them (told_keys.h). Where it can't be it would see
+// the click without, and that is another one: it moves an item where it should have sold it.
 bool Hold(const ClickModifiers::Keys& with) {
 	if (!with.Any()) return true;
-	if (TestMode::On()) {
+	if (TestMode::On() && !ToldKeys::Works()) {
 		GameWindow::Refuse("a click with Shift, Ctrl or Alt");
 		return false;
 	}

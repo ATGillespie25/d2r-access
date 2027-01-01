@@ -171,7 +171,7 @@ Test mode logs these as `[measure] look <part>`, every 5 seconds: "watch" is wha
 - `BegunMs` 250 and `SpeakingPollMs` 100, twice (`screen_reader.cpp`): from the end of a line until the next fact is said. Tests have no screen reader. It should be felt after F on an item, whose outcome waits for the name (inferred).
 - `RefusedMs`, `OwnMs`, `LateMs` (`act_outcome.h`): a refused pick-up was seen at once by the item falling back. No chest, bed or shrine that refuses came up.
 - `WayMs`, `BorderMs`, `PadMs`, `TeleportSettleMs` (`act_outcome.h`), `WaitMs` (`warp_guard.h`): no stairs, pads or Teleport in the set-ups.
-- `WaitMs`, `LostMs` (`item_hand.h`), `GoneMs` (`inventory_moves.h`), `AnswerMs` (`gold_moved.h`), `SettledMs` (`sort_report.cpp`): selling, dropping and moving gold need a click with Ctrl or Shift, which tests leave out; sorting was not played.
+- `WaitMs`, `LostMs` (`item_hand.h`), `GoneMs` (`inventory_moves.h`), `AnswerMs` (`gold_moved.h`), `SettledMs` (`sort_report.cpp`): selling, dropping and moving gold needed a click with Ctrl or Shift, which tests left out then; sorting was not played.
 - `HandMs` (`skill_cast_plan.h`), `FreeMs`, `WalkMs`, `DryMs` (`skill_press.h`): only spent when something fails, and nothing did.
 - `UnsentMs`, `AnswerMs` (`progress_watch.h`), `TurnMs` (`menu_cursor_service.cpp`), `NamesItemMs` (`tooltip_match.cpp`), `PointsWaitMs` (`character_stats_reader.cpp`): likewise.
 - `RuntimeTitleDelayMs` (`window_announcer.cpp`), `FocusedDelayMs` (`question_reader.cpp`): windows and questions that did not come up.
@@ -226,8 +226,7 @@ A refusal shows in one of two ways: the order comes back with result 1, or the g
 
 ## Not measured
 
-- **Belt potions by the keys 1 to 4:** they are the game's own keys, and test mode can't press them. Drinking from the belt in the menu was measured.
-- **Selling, dropping, moving with a full bag:** they need Ctrl or Shift held, which test mode refuses.
+- **Belt potions by the keys 1 to 4, and selling, dropping and equipping with Ctrl or Shift:** test mode couldn't press those keys then. It can now ([held keys](testing.md#keys-that-are-held)), and nobody has measured since.
 - **Locked chest, bed or shrine:** no set-up makes one.
 - **Teleport onto a wall:** no test character has it.
 - **A guest, and another speed of updates.** The game was host and alone.

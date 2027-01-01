@@ -290,6 +290,11 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - **In keyboard mode a text box takes keys only while it has the game's focus** (READ in 3.4.95041: `0x88B180` asks `0x876160`, which compares FocusManager+0x190 with the box, and the box's enabled byte +0x589). A click gives it that through the widget's select, virtual +0xA0, `0x876CA0`, and nothing else in the click is needed ([multiplayer](multiplayer.md#how-a-box-takes-the-keyboard)). Moving the pointer onto a box doesn't.
 - **The game's mouse buttons in its own events:** left 1, middle 2, right 4, the two on the side 8 and 0x10 (READ in 3.4.95041: the window procedure's mapping at `0x1207CB0`, passed on to `0x120A2F0` with type 0x0A for down and 0x0E for up). They are bits, not the order of the buttons (`NativePointer::EventButton`).
 - `0x88C810` begins editing in controller mode; `0x88B180` says whether a box is being edited (`src/native_pointer.cpp`, `src/native_text_box.cpp`).
+- **<a id="where-the-game-asks-for-keys"></a>The game asks Windows for the state of a key through one pointer alone,** `0x1CB0F90`, which holds `GetKeyState` (READ in 3.4.95041, and the
+  pointer's value seen at runtime on 2026-12-31). The function most of it uses is `0x120A100`: the key's top bit, 0 or 1. Some 65 places call it, among them the grids' mouse handler, for Shift and Ctrl with a
+  click, and the text box. The window procedure's key handler asks the pointer itself. So whoever answers there decides what is held, for this process alone (`src/told_keys.cpp`, in test mode only). Seen to work
+  for Ctrl (drop), Shift (equip, unequip) and the belt's keys with Shift.
+- **A posted letter is typed:** the game translates `WM_KEYDOWN` into `WM_CHAR` itself, with the key's `lParam`, in which bits 25 and 26 come through unchanged (seen on 2026-12-31, in the name box and the chat).
 - The box handles Ctrl+A, C, V and X itself, in its key handler `0x88B280` (READ, 3.4.95041).
 - Its caret is a 64-bit count of characters at `+0x580`: the same handler sets it to 0 for Home and takes or adds one for Left and Right
   (READ, 3.4.95041; not yet seen live). The selection's two ends, in bytes, are at `+0x6A8` and `+0x6AC`.
@@ -311,7 +316,7 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
 - **The game's names for it in `Settings.json`,** from the strings of `D2R.exe` 3.4.95041: `VSync` and `Framerate Cap`, beside those the file has already, such as `Window Mode`. The options screen has a checkbox
   for the first and a slider for the second (its layout file). The owner's file has neither, so the values the game uses then are not known. `Framerate Target` is another
   thing: the least rate before the resolution is lowered (the option's tooltip).
-- **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter, Escape, Tab, the arrows and I.
+- **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter, Escape, Tab, the arrows, I, B, T and the belt's 1 to 4, and letters in a text box.
 - **It takes its own mouse events** (`0x120A2F0`): a click on NO in the question about quitting worked.
 - **Opening the bag moved the real pointer,** 360 pixels to the left, with the game not in front. Inferred: the game does it itself, for any side panel. The function that sets the
   pointer (0x120A280) has two callers, and 0x14F690 has twelve; neither asks for the focus (read in the code). The owner was at the computer and didn't mind it.

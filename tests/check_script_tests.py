@@ -72,6 +72,9 @@ class FormatTests(unittest.TestCase):
                 ('start camp', 'line 1: a script starts at'),
                 ('start play\ncharacter a\nhold walk\nsays x\nrelease walk', 'line 4: what is said while a key is held'),
                 ('start play\ncharacter a\nhold walk', 'never releases walk'),
+                ('start play\ncharacter a\nwalked 5', '"walked" is for while a key is held'),
+                ('start play\ncharacter a\nhold up\nsettle\nrelease up', 'line 4: "settle" does not go while up is held'),
+                ('start play\ncharacter a\nhold shift\ndo act\nsays x\nrelease shift', 'line 5: what is said while a key is held'),
                 ('character a\nsettle', 'where it starts'),
                 ('start play\nsettle', 'its character'),
                 ('start play\ncharacter ../x\nsettle', 'letters, digits'),
@@ -260,6 +263,22 @@ class PlayTests(unittest.TestCase):
         self.assertIsNone(self.play('hold walk\nrelease walk\nqueued stopped\ninterrupts walking',
                                     [('hold walk', []), ('release walk', [], 'done', ['[speech] queued: stopped']),
                                      settle('[speech] interrupts: walking'), settle()]))
+
+    def test_what_comes_while_a_key_is_held(self):
+        # Nothing settles meanwhile, and what the action brings is the release's.
+        self.assertIsNone(self.play('hold shift\ndo skill-four\nrelease shift\ninterrupts Equipped',
+                                    [('hold shift', []), ('do skill-four', []), ('release shift', [], 'done', ['[speech] interrupts: Equipped']), settle(), settle()]))
+        # Or that of the command that waits for it.
+        walk = 'hold up\nwalked 5\nsays Found, Den\nanswer walked <n> from\nrelease up'
+        self.assertIsNone(self.play(walk, [('hold up', []), ('walked 5', ['[speech] queued: Found, Den'], 'walked 5 from 1,1 to 1,6'), ('release up', []), settle(), settle()]))
+        out = self.play(walk, [('hold up', []), ('walked 5', ['[speech] queued: Found, Den'], 'stands after 0 from 1,1 to 1,1')])
+        self.assertIn('  came: answer stands after 0 from 1,1 to 1,1', out)
+
+    def test_a_typed_text_is_told_to_nobody(self):
+        self.assertEqual(scripts.shown('type hunter2'), 'type 7 characters')
+        self.assertEqual(scripts.shown('press enter'), 'press enter')
+        out = self.play('type hunter2', [('type hunter2', [], 'refused: no text has the keys, after 0 characters')])
+        self.assertNotIn('hunter2', ' '.join(out))
 
     def test_repeat(self):
         def status(words):

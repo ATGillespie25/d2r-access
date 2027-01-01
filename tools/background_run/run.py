@@ -138,7 +138,7 @@ def send(home, commands, everything=False, out=print, loader=False):
                 if not place and any(everything or client.worth_reading(line) for line in earlier):
                     out(f'> still of {before}' if before else '> from the start')
                 show(earlier)
-                out(f'> {command}')
+                out(f'> {client.shown(command)}')
                 show(lines)
                 out(f'= {answer}')
                 connection.printed()

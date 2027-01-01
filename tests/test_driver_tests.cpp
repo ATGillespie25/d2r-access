@@ -3,8 +3,10 @@
 // alone, for the tests of tools/background_run: a window, a log and the driver, until the window is closed. It can also
 // try to come to the front, for tests/background_front_tests.py, but only on a desktop that is not the player's.
 #include "async_log.h"
+#include "body_state.h"
 #include "game_window.h"
 #include "input_actions.h"
+#include "keyboard_menu.h"
 #include "keyboard_service.h"
 #include "loader_console.h"
 #include "menu_cursor_service.h"
@@ -26,6 +28,9 @@
 #include "test_driver.h"
 #include "test_mode.h"
 #include "test_support.h"
+#include "test_typing.h"
+#include "told_keys.h"
+#include "typing_guard.h"
 
 #include <windows.h>
 
@@ -60,6 +65,8 @@ std::optional<SituationItems::Outcome> g_made;
 std::vector<SituationCommand::Setup> g_setups;
 std::optional<SituationService::Outcome> g_outcome;
 int g_acted = 0;
+bool g_alone = false, g_textHasKeys = false;
+BodyState::Reading g_body;
 bool g_underway = false, g_serving = false;
 }
 
@@ -105,6 +112,7 @@ std::string Now(const D2RL::PluginContext*) { return "level=1"; }
 void Begin(const D2RL::PluginContext*) { g_watched = true; }
 void Tick(const D2RL::PluginContext*) {}
 bool Runs() { return g_watched; }
+bool Alone() { return g_alone; }
 void End() { g_watched = false; }
 std::string Words(const D2RL::PluginContext*) { return " level=1 enemies=0"; }
 }
@@ -129,11 +137,14 @@ void Forget() { g_underway = false; g_outcome.reset(); }
 }
 namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
 namespace OwedAnswers { const char* g_owed = nullptr; const char* First() { return g_owed; } }
+namespace BodyState { const Reading& Now() { return g_body; } }
+namespace KeyboardMenu { bool Typing() { return false; } }
+namespace TypingGuard { bool Active() { return g_textHasKeys; } }
 namespace KeyboardService { bool Playing() { return g_playing; } void Post(Play::Command command) { g_posted.push_back(command); } }
 namespace MenuCursorService { const MenuCursor::Place& At() { static MenuCursor::Place at; at.widget = g_cursor.empty() ? 0u : 3u; return at; } }
 namespace MenuMouse { bool Busy() { return false; } }
 namespace MovementService { bool Underway() { return g_walking; } }
-namespace NativeUi { Focus CurrentFocus() { return {1, g_focus.empty() ? 0u : 2u}; } }
+namespace NativeUi { Type Classify(uintptr_t) { return {.kind = g_cursor == "Name" ? UiText::Kind::TextInput : UiText::Kind::Other}; } Focus CurrentFocus() { return {1, g_focus.empty() ? 0u : 2u}; } }
 namespace NativeWidgets { std::string ReadName(uintptr_t widget) { return widget == 3 ? g_cursor : g_focus; } }
 namespace News { void Note(Fact) {} }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_panels; } bool IsOpen(std::string_view) { return false; } }
@@ -201,7 +212,7 @@ class Runner {
 public:
 	explicit Runner(const std::wstring& path) {
 		Check(Within([&] { return (pipe_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr)) != INVALID_HANDLE_VALUE; }), "the runner gets in");
-		Check(Next() == "d2r-access test 4", "and is greeted");
+		Check(Next() == "d2r-access test 5", "and is greeted");
 	}
 	~Runner() { CloseHandle(pipe_); }
 	void Send(const std::string& line) {
@@ -257,6 +268,86 @@ void Off() {
 	TestDriver::Unregister();
 }
 
+// What the message queue has, as the game's loop takes it: keys become characters.
+std::string Taken(HWND window, std::vector<WPARAM>* keys = nullptr) {
+	std::string text;
+	for (MSG message{}; PeekMessageW(&message, window, 0, 0, PM_REMOVE);) {
+		if (message.message == WM_KEYDOWN && keys) keys->push_back(message.wParam);
+		if (message.message == WM_CHAR) text += static_cast<char>(message.wParam);
+		else TranslateMessage(&message);
+	}
+	return text;
+}
+
+// The keys of the game that are held, and typed text.
+void Keys(Runner& runner, HWND window) {
+	(void)Taken(window);
+	Check(runner.Ask("press 1").ends_with(" done") && runner.Ask("press i").ends_with(" done"), "the belt's keys and the inventory's are pressed");
+	std::vector<WPARAM> keys;
+	(void)Taken(window, &keys);
+	Check(keys == std::vector<WPARAM>{'1', 'I'}, "as messages too");
+	Check(runner.Ask("press shift").find("only held") != std::string::npos, "Shift alone is nothing to press");
+
+	g_calls.clear();
+	Check(runner.Ask("hold shift").ends_with(" done") && GameWindow::KeyDown(VK_SHIFT) && runner.Ask("hold shift").find("held already") != std::string::npos, "but it can be held, once");
+	Check(runner.Ask("do act").ends_with(" done") && GameWindow::KeyDown(VK_SHIFT), "while an action is pressed");
+	Check(runner.Ask("hold ctrl").ends_with(" done") && runner.Ask("do jump-exit-nearest").ends_with(" done") && GameWindow::KeyDown(VK_CONTROL), "and stays down when an action that has it too comes up");
+	Check(runner.Ask("release ctrl").ends_with(" done") && runner.Ask("release shift").ends_with(" done") && !GameWindow::KeyDown(VK_SHIFT) && !GameWindow::KeyDown(VK_CONTROL), "until it is let go");
+
+	Check(runner.Ask("walked 5").find("no key is held") != std::string::npos && runner.Ask("quiet").find("no key is held") != std::string::npos, "without a held key a test settles");
+	(void)Taken(window);
+	g_body = {.read = true, .at = {100, 100}};
+	Check(runner.Ask("hold up").ends_with(" done") && GameWindow::KeyDown(VK_UP), "an arrow is held");
+	runner.Send("walked 5");
+	Check(runner.Next([] { g_body.at.y -= 1; }).find(" walked 5 from 100,") != std::string::npos, "until the character has walked");
+	Check(runner.Ask("walked 5").find(" stands after 0 from ") != std::string::npos, "or stands");
+	Check(runner.Ask("walked far").find("a number") != std::string::npos, "a distance is a number");
+	g_talking = false;
+	Check(runner.Ask("quiet").ends_with(" quiet"), "or is silent");
+	Check(runner.Ask("release up").ends_with(" done") && !GameWindow::KeyDown(VK_UP), "and let go");
+	keys.clear();
+	(void)Taken(window, &keys);
+	Check(keys == std::vector<WPARAM>{VK_UP}, "the game had one press of it");
+
+	// A text goes where a text has the keys, and nowhere else.
+	g_log.clear();
+	g_cursor = "Name";
+	std::string typed;
+	const auto type = [&](const std::string& text) {
+		typed.clear();
+		runner.Send("type " + text);
+		return runner.Next([&] { typed += Taken(window); });
+	};
+	Check(type("Anna B_2, x").ends_with(" done") && typed == "Anna B_2, x", "a text is typed with its capitals, letter after letter");
+	Check(!Logged("Anna") && !GameWindow::KeyDown(VK_SHIFT) && !GameWindow::KeyDown('A'), "it is not in the log, and no key stays down");
+	typed.clear();
+	runner.Send("type abc");
+	Check(runner.Next([&] { typed += Taken(window); if (typed == "ab") g_cursor.clear(); }).find("after 2 characters") != std::string::npos && typed == "ab", "it stops as the box loses the keys");
+	g_cursor = "Name";
+	runner.Send("type abc");
+	Check(runner.Next().find("made no character") != std::string::npos && !GameWindow::KeyDown('A'), "a game that takes no keys is told of");
+	(void)Taken(window);
+	for (const char* order : {"/players 8", "a/b", "a`b", "semi;colon"}) Check(type(order).find("refused") != std::string::npos && typed.empty(), "what might be an order is not typed");
+	Check(runner.Ask("press backspace").ends_with(" done"), "a text can be changed");
+	g_cursor.clear();
+	Check(runner.Ask("press delete").find("no text has the keys") != std::string::npos, "and only a text");
+	(void)Taken(window);
+
+	g_panels = {"HUDPanel", "ChatPanel"};
+	g_textHasKeys = true;
+	Check(type("hello").find("refused") != std::string::npos && typed.empty(), "nothing is typed in a chat that others may read");
+	g_alone = true;
+	Check(type("hello").ends_with(" done") && typed == "hello" && runner.Ask("press enter").ends_with(" done"), "alone in the game it is");
+	Check(runner.Ask("do act").find("refused") != std::string::npos, "the loader calls no action there");
+	g_panels = {"HUDPanel", "ChatPanel", "TradeLayout"};
+	Check(type("hello").find("refused") != std::string::npos && runner.Ask("press enter").find("refused") != std::string::npos, "nor with a trade beside it");
+	g_alone = g_textHasKeys = false;
+	g_panels.clear();
+	(void)Taken(window);
+	g_log.clear();
+	g_calls.clear();
+}
+
 void On() {
 	char token[33]{};
 	std::snprintf(token, sizeof(token), "%032lx", GetCurrentProcessId());
@@ -300,7 +391,8 @@ void On() {
 		Check(runner.Ask("do nothing-such").starts_with("5 error"), "and a name nobody has");
 
 		g_log.clear();
-		Check(runner.Ask("type hunter2").starts_with("6 error"), "text is no command");
+		Check(runner.Ask("type hunter2").starts_with("6 refused"), "text is typed only where a text has the keys");
+		Check(Logged("type 7 characters"), "the log has its length");
 		Check(runner.Ask("hunter2").starts_with("7 error"), "whatever it is");
 		Check(!Logged("hunter2"), "and is never in the log");
 
@@ -347,7 +439,8 @@ void On() {
 		MSG down{}, up{};
 		Check(PeekMessageW(&down, window, WM_KEYDOWN, WM_KEYDOWN, PM_REMOVE) && PeekMessageW(&up, window, WM_KEYUP, WM_KEYUP, PM_REMOVE), "as messages, down and up");
 		Check(down.wParam == VK_LEFT && down.lParam == 0x014B0001 && up.lParam == static_cast<LPARAM>(0xC14B0001), "just as Windows makes them");
-		Check(runner.Ask("press q").find("no such key") != std::string::npos, "no letter can be pressed");
+		Check(runner.Ask("press q").find("no such key") != std::string::npos, "only the keys on the list can be pressed");
+		Keys(runner, window);
 		DestroyWindow(window);
 
 		// Settling waits for what is under way, not for a time.
@@ -466,11 +559,11 @@ void On() {
 		Update();
 		Check(Logged("lost 7 lines"), "what the log lost is told");
 
-		Check(runner.Ask("hold walk").ends_with(" done"), "a key is held once more");
+		Check(runner.Ask("hold walk").ends_with(" done") && runner.Ask("hold act").ends_with(" done"), "keys are held once more");
 		g_walking = true;
 	}
 	Check(Within([] { Update(); return !g_posted.empty(); }) && g_posted[0] == Play::Command::Stop, "a runner that goes away leaves nobody walking");
-	Check(!GameWindow::KeyDown('W') && g_calls.back().kind == ActionEventKind::Released, "and no key held");
+	Check(!GameWindow::KeyDown('W') && !GameWindow::KeyDown('F') && g_calls.back().kind == ActionEventKind::Released, "and no key held");
 	{
 		Runner again(path);
 		Check(again.Ask("names").ends_with("act jump-exit-nearest walk skill-four keyboard-target-next"), "the next one can go on");

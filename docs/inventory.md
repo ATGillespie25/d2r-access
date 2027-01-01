@@ -37,7 +37,7 @@ A guest sees no turns. What the mod knows by itself it says after 1 and 3 there 
 draws in red, on the player's own slots, and D on a thing no right click uses (what is worn, charms and what goes in sockets). For the rest a guest waits as long as
 before: 0.5 s for a slot or belt key, 0.7 s for the swap, 1 s for D on a potion.
 
-Ctrl+A and Shift+A have their second on a host too. Tests can't hold those keys, so nobody has measured whether the turn holds
+Ctrl+A and Shift+A have their second on a host too. Tests can hold those keys by now, but nobody has measured whether the turn holds
 for a sale, a drop or a move.
 
 A refusal can still be wrong, on a slow line above all. What comes after it is told like any other outcome. For that the bag goes

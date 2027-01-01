@@ -14,7 +14,7 @@ int main() {
 	Check(Parse("hold auto-walk") == Command{Verb::Hold, "auto-walk"} && Parse("release auto-walk") == Command{Verb::Release, "auto-walk"}, "held and let go");
 	Check(Parse("press enter") == Command{Verb::Press, "enter"}, "a key of the game's own");
 	Check(Parse("settle") == Command{Verb::Settle, ""} && Parse("status") == Command{Verb::Status, ""} && Parse("names") == Command{Verb::Names, ""}, "the ones without a name");
-	for (const char* wrong : {"", " ", "do", "do ", " do act", "do  act", "do act ", "do Act", "do act now", "settle now", "settle ", "DO act", "type secret", "secret", "do ../x"})
+	for (const char* wrong : {"", " ", "do", "do ", " do act", "do  act", "do act ", "do Act", "do act now", "settle now", "settle ", "DO act", "secret", "quiet now", "walked", "type", "do ../x"})
 		Check(Parse(wrong) == Command{}, std::string("no command: \"") + wrong + "\"");
 	Check(Word(Verb::Settle) == "settle" && Word(Verb::Unknown) == "unknown", "each is called in the log what it is called on the pipe");
 
@@ -44,21 +44,39 @@ int main() {
 		Check(!ParseItem(wrong), std::string("no item: ") + wrong);
 
 	Check(FindKey("enter") && FindKey("enter")->code == 0x0D && FindKey("left")->extended && !FindKey("space")->extended, "the keys have Windows' codes");
-	for (const char* none : {"a", "1", "", "f4", "alt", "control", "delete", "Enter"}) Check(!FindKey(none), std::string("no key to press: ") + none);
+	for (const char* none : {"a", "", "f4", "p", "m", "q", "5", "control", "Enter"}) Check(!FindKey(none), std::string("no key to press: ") + none);
+
+	for (const char* key : {"1", "2", "3", "4"}) Check(FindKey(key) && FindKey(key)->code == key[0], "the belt's keys too");
+	for (const auto& row : D2RAccess::KeyBindings::Rows()) Check(!FindKey(row.key.id), std::string("a key's name is no action's: ") + std::string(row.key.id));
+	for (const char* text : {"Anna", "hello, you", "a_b-c 12"}) Check(Parse(std::string("type ") + text) == Command{Verb::Type, text}, std::string("a text: ") + text);
+	for (const char* wrong : {"/players 8", "a/b", "`", "a.b", "god;", "\xE4"}) {
+		const auto command = Parse(std::string("type ") + wrong);
+		Check(command == Command{Verb::Type, ""}, "what might be an order, or is no plain letter, is no text and is not kept");
+	}
+	Check(!IsText("") && !IsText(std::string(201, 'a')), "nor is nothing, or too much");
+	Check(Shown({Verb::Type, "hunter2"}) == "type 7 characters" && Shown({Verb::Press, "enter"}) == "press enter" && Shown({Verb::Settle, ""}) == "settle", "the log never has a text");
+	Check(Distance("12") == 12 && !Distance("0") && !Distance("-3") && !Distance("201") && !Distance("x") && !Distance("3x") && !Distance(""), "a distance");
 
 	const std::vector<std::string> none, menu{"MainMenuPanel"}, bag{"PlayerInventoryPanel", "HUDPanel"};
-	Check(Near(none, "", "") == Others::None && Near(menu, "CreateCharacter", "ListItem0") == Others::None && Near(bag, "Slot", "") == Others::None, "play alone is free");
-	Check(Near(menu, "TCP", "") == Others::Button, "the button of the multiplayer window is told by the game's focus");
-	Check(Near(menu, "ListItem0", "TCP") == Others::Button, "and by the mod's cursor, which the focus may follow later");
+	Check(Near(none, "", "", false) == Others::None && Near(menu, "CreateCharacter", "ListItem0", true) == Others::None && Near(bag, "Slot", "", false) == Others::None, "play alone is free");
+	Check(Near(menu, "TCP", "", true) == Others::Button, "the button of the multiplayer window is told by the game's focus");
+	Check(Near(menu, "ListItem0", "TCP", false) == Others::Button, "and by the mod's cursor, which the focus may follow later");
 	for (const char* panel : {"D2RLoaderMultiplayerPanel", "PartyPanel", "TradeLayout", "ChatPanel"})
-		Check(Near(std::vector<std::string>{"HUDPanel", panel}, "", "") == Others::Open && Near(std::vector<std::string>{panel}, "TCP", "TCP") == Others::Open,
+		Check(Near(std::vector<std::string>{"HUDPanel", panel}, "", "", false) == Others::Open && Near(std::vector<std::string>{panel}, "TCP", "TCP", false) == Others::Open,
 			std::string("other people are near with ") + panel);
 
 	for (const char* key : {"space", "enter", "escape", "tab", "up", "down", "left", "right"}) {
 		const std::string name(key);
-		Check(MayPress(Others::None, *FindKey(key)), name + " is free in play alone");
-		Check(MayPress(Others::Button, *FindKey(key)) == (name != "space" && name != "enter"), name + " on the button: only what presses it is refused");
-		Check(MayPress(Others::Open, *FindKey(key)) == (name == "escape"), name + " over an open window: only what shuts it");
+		Check(MayPress(Others::None, *FindKey(key), false), name + " is free in play alone");
+		Check(MayPress(Others::Button, *FindKey(key), true) == (name != "space" && name != "enter"), name + " on the button: only what presses it is refused");
+		Check(MayPress(Others::Open, *FindKey(key), true) == (name == "escape"), name + " over an open window: only what shuts it");
+	}
+	const std::vector<std::string> chat{"HUDPanel", "ChatPanel"}, trade{"ChatPanel", "TradeLayout"};
+	Check(Near(chat, "", "", true) == Others::OwnChat && Near(chat, "", "", false) == Others::Open && Near(trade, "", "", true) == Others::Open, "the chat of a player who is alone is nobody else's");
+	Check(MayPress(Others::OwnChat, *FindKey("enter"), true) && !MayDo(Others::OwnChat, "act"), "keys go there, and no action");
+	for (const auto others : {Others::None, Others::Button, Others::OwnChat, Others::Open}) {
+		Check(MayType(others, true) == (others == Others::None || others == Others::OwnChat) && !MayType(others, false), "text goes only where a text has the keys and nobody else reads it");
+		for (const char* key : {"backspace", "delete", "home", "end"}) Check(!MayPress(others, *FindKey(key), false), std::string(key) + " is a text's alone");
 	}
 	// Every action there is: one that is new is refused on the button until it is known to do no harm there.
 	const std::set<std::string> moves{"keyboard-target-next", "keyboard-target-previous", "jump-enemy-nearest", "keyboard-stop", "keyboard-repeat",

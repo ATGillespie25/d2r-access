@@ -5,9 +5,11 @@
 #include "native_pointer.h"
 #include "test_mode.h"
 #include "test_support.h"
+#include "told_keys.h"
 
 #include <windows.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -34,6 +36,9 @@ void Note(void* window, const std::string& event) { g_events.push_back(window ==
 std::string At(NativeUi::Cell point) { return " " + std::to_string(point.x) + "," + std::to_string(point.y); }
 }
 
+namespace { bool g_told = false; }
+namespace D2RAccess::ToldKeys { bool Works() { return g_told; } }
+
 namespace D2RAccess::NativePointer {
 Hover Hovered() { return {true, g_overWidget ? uintptr_t{1} : 0}; }
 unsigned Presses() { return g_presses; }
@@ -43,6 +48,7 @@ bool CanDispatchMouse() { return g_dispatches; }
 void SetDirectMouseCanvas(NativeUi::Cell) noexcept {}
 bool DispatchMouseMove(void* window, NativeUi::Cell point) noexcept { Note(window, "move" + At(point)); return true; }
 bool DispatchMouseButton(void* window, bool right, bool down, NativeUi::Cell point) noexcept {
+	for (const auto& [key, name] : {std::pair{VK_SHIFT, "shift "}, std::pair{VK_CONTROL, "ctrl "}, std::pair{VK_MENU, "alt "}}) if (GameWindow::KeyDown(key)) g_events.push_back(name);
 	Note(window, std::string(right ? "right " : "left ") + (down ? "down" : "up") + At(point));
 	if (g_game == Game::AtOnce) Had(down);
 	else if (g_game == Game::Later) g_waiting.push_back({g_lag, down});
@@ -188,8 +194,28 @@ int main() {
 	for (const ClickModifiers::Keys with : {ClickModifiers::Keys{.shift = true}, ClickModifiers::Keys{.control = true}, ClickModifiers::Keys{.alt = true}}) {
 		const unsigned before = GameWindow::Refusals();
 		MenuMouse::ClickAt(button, MenuMouse::Button::Left, {}, 0, with);
-		Check(Run().empty() && !MenuMouse::Busy() && GameWindow::Refusals() == before + 1, "a click with a modifier is left out, and never made without it");
+		Check(Run().empty() && !MenuMouse::Busy() && GameWindow::Refusals() == before + 1, "where the game can't be told of a modifier the click is left out, and never made without it");
 	}
+	g_told = true;
+	struct Case { ClickModifiers::Keys with; int key; const char* name; };
+	for (const auto& [with, key, name] : {Case{{.shift = true}, VK_SHIFT, "shift "}, Case{{.control = true}, VK_CONTROL, "ctrl "}, Case{{.alt = true}, VK_MENU, "alt "}}) {
+		const unsigned before = GameWindow::Refusals();
+		MenuMouse::ClickAt(button, MenuMouse::Button::Left, {}, 0, with);
+		Check(Run() == Events{"move 120,210", name, "left down 120,210", name, "left up 120,210"} && GameWindow::Refusals() == before, "where it can, it has the key from before the press to the release");
+		Check(!GameWindow::KeyDown(key) && (GetAsyncKeyState(key) & 0x8000) == 0, "and not after, and Windows never had it");
+		// Broken off between press and release.
+		MenuMouse::ClickAt(button, MenuMouse::Button::Left, {}, 0, with);
+		while (Update(), std::ranges::find(g_events, "left down 120,210") == g_events.end()) {}
+		Check(GameWindow::KeyDown(key), "down in the middle");
+		MenuMouse::Reset();
+		Check(!GameWindow::KeyDown(key) && !MenuMouse::Busy(), "a click that is given up leaves no key down");
+	}
+	// The test's own Shift, held before and after, is not ours to let go of.
+	GameWindow::Feed(VK_SHIFT, true);
+	MenuMouse::ClickAt(button, MenuMouse::Button::Left, {}, 0, {.shift = true});
+	(void)Run();
+	Check(GameWindow::KeyDown(VK_SHIFT), "a Shift the test holds stays down");
+	GameWindow::LetGoOfKeys();
 
 	g_dispatches = false;
 	const unsigned before = GameWindow::Refusals();

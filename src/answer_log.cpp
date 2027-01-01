@@ -100,7 +100,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!TestMode::On()) return;
 	const auto begun = Stopwatch::Now();
 	// Over a window that leads to other people nothing is read.
-	if (TestCommand::Near(PanelState::OpenPanels(), {}, {}) == TestCommand::Others::None) {
+	if (TestCommand::Near(PanelState::OpenPanels(), {}, {}, false) == TestCommand::Others::None) {
 		Facts now;
 		Read(context, now);
 		// Entering a level brings all of its things at once, and they are no answer to anybody.

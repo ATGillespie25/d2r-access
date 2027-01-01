@@ -4,8 +4,11 @@ from dataclasses import dataclass, field
 import re
 
 PLACES = {'title': 'title', 'main menu': 'main menu', 'play': 'play', 'in play': 'play'}
-COMMANDS = ('do', 'hold', 'release', 'press', 'settle', 'status', 'names', 'until', 'make', 'repeat', 'quick')
-BARE = ('settle', 'status', 'names')
+COMMANDS = ('do', 'hold', 'release', 'press', 'type', 'walked', 'quiet', 'settle', 'status', 'names', 'until', 'make', 'repeat', 'quick')
+BARE = ('settle', 'status', 'names', 'quiet')
+# While a key is held nothing settles, so these wait for what comes of it, and the others don't go then.
+HELD_WAITS = ('walked', 'quiet')
+NOT_HELD = ('type', 'settle', 'until', 'make', 'repeat', 'quick')
 SPOKEN = ('says', 'interrupts', 'queued')
 # The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
 SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'dead')
@@ -21,6 +24,12 @@ OWN_MARKS = re.compile(r'\[test\] (begins )?\d+ ')  # around each command, src/t
 DIRECTIONS = ('up right', 'up left', 'down right', 'down left', 'up', 'down', 'left', 'right')  # arrowWords, src/strings/enUS.h
 VARYING = {'n': r'-?\d+(?:[.,]\d+)*', 'direction': '(?:' + '|'.join(DIRECTIONS) + ')', 'any': '.+?'}
 REFUSED = ('error', 'refused', 'not taken')
+
+
+def shown(command):
+    """A command as it may be printed and kept: of a typed text only how long it is, for it may be a password."""
+    verb, _, text = command.partition(' ')
+    return f'type {len(text)} characters' if verb == 'type' else command
 
 
 class Mistake(Exception):
@@ -86,6 +95,7 @@ class Step:
     expects: list = field(default_factory=list)
     repeat: Repeat = None
     quick: list = field(default_factory=list)  # commands sent one right after the other, with no settling between them
+    held: bool = False  # a key is down once it is done, and what is said belongs to a later step
 
     @property
     def sent(self):
@@ -174,6 +184,10 @@ def parse(text, name):
         elif word in COMMANDS:
             if (word in BARE) == bool(rest):
                 wrong(f'"{word}" takes {"nothing" if word in BARE else "a name"}')
+            if word in HELD_WAITS and not held:
+                wrong(f'"{word}" is for while a key is held')
+            if word in NOT_HELD and held:
+                wrong(f'"{word}" does not go while {held[0]} is held')
             if word == 'hold':
                 held.append(rest)
             elif word == 'release' and rest in held:
@@ -181,7 +195,8 @@ def parse(text, name):
             if word == 'make':
                 setup(rest, wrong)
             script.steps.append(Step(number, line, repeat=repeated(rest, wrong) if word == 'repeat' else None,
-                                     quick=quickly(rest, wrong) if word == 'quick' else []))
+                                     quick=quickly(rest, wrong) if word == 'quick' else [],
+                                     held=bool(held) and word not in HELD_WAITS))
         elif word in EXPECTATIONS:
             if not rest:
                 wrong(f'"{word}" needs a text')
@@ -197,8 +212,8 @@ def parse(text, name):
                 if word not in ('allow', 'never'):
                     wrong(f'"{word}" belongs after a command')
                 script.everywhere.append(expect)
-            elif script.steps[-1].command.startswith('hold ') and word != 'answer':
-                wrong('what is said while a key is held is expected after its "release"')
+            elif script.steps[-1].held and word != 'answer':
+                wrong('what is said while a key is held is expected after its "release", or after "walked" or "quiet"')
             else:
                 script.steps[-1].expects.append(expect)
         else:
@@ -316,7 +331,7 @@ def judge(script, step, lines, answer, kept=None):
 
 def report(script, step, verdict, lines, answer):
     """The lines that tell of a failed step: where, what was expected and what came."""
-    out = [f'FAILED {script.name}: line {step.number}, "{step.command}": {verdict.why()}']
+    out = [f'FAILED {script.name}: line {step.number}, "{shown(step.command)}": {verdict.why()}']
     if verdict.refused:
         return out + ['  expected: done', f'  came: {answer}']
     unmet = verdict.missing + verdict.misplaced

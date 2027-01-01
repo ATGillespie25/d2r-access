@@ -81,8 +81,11 @@ These are the commands. Every one is answered when it is over, and a test should
 | Command | What it does |
 |---|---|
 | `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
-| `hold <action>`, `release <action>` | the same, for a key that is held |
-| `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
+| `press <key>` | a key of the game's own: space, enter, escape, tab, the arrows, 1 to 4, i, b, t, o, and where a text has the keys backspace, delete, home and end |
+| `hold <action or key>`, `release <action or key>` | the same, for a key that [is held](#keys-that-are-held); shift, ctrl and alt can only be held |
+| `walked <n>` | while a key is held: waits until the character stands `n` subtiles from where it stood, or has stood still for 90 updates; the answer says which |
+| `quiet` | while a key is held: waits until the mod has said nothing for longer than a held arrow takes to step again |
+| `type <text>` | [types a text](#typed-text) where a text has the keys |
 | `settle` | waits until the mod has nothing under way, [is owed no answer](#what-settle-waits-for), has said nothing for 300 ms and has made 5 updates |
 | `status` | playing, loading, in front, how much real input was left out, `owed=` with what `settle` would wait for or `none`, updates a second, the focus, the open windows |
 | `look` | the level, the place, life, mana, points and gold of the player, the enemies, what lies on the ground and in the bag, and open ground 10 subtiles away |
@@ -104,6 +107,27 @@ for what the game says unasked, which nothing announces. A settle that does not 
 **The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
 once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints for a run under way, when the display goes on or off
 and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
+
+### Keys that are held
+
+A held key exists for the test's game alone. Windows never hears of it: `GameWindow` keeps the list of the keys a test holds, and gives it to whoever asks there.
+
+- **The mod** asks nobody else for keys, so a held arrow, W or skill key works as in play.
+- **The game** asks Windows for Shift, Ctrl, Alt and the keys it polls. In test mode `ToldKeys` puts a function of ours in the place of the [one pointer](engine-facts.md#where-the-game-asks-for-keys) it does that through. It answers with the list,
+  and with the real keyboard only while the player has come to the game's window. So a click with Ctrl sells and drops, one with Shift equips, and the mod presses the key around its own clicks the same way.
+  If the pointer isn't found the log says so, and such a click is left out, `[test] left out`, as all of them were before.
+- **It ends with the test.** All keys come up when the runner goes, however it goes, when the mod is unloaded, and with the game's process, which is the only place they were ever down.
+- While a key is held nothing settles, so the runner sends no `settle`; `walked` and `quiet` wait instead. Put `hold` and `release` in one `send`.
+
+### Typed text
+
+`type Anna B_2` types as a keyboard does, letter after letter, with Shift for the capitals. Each letter goes to the game's own window as a key, the game makes the character of it itself, and `done` means
+that it made them all; whether the box took them, the mod's echo says. The character is put right on the way, so the layout, the real Shift and Caps Lock change nothing.
+
+- **Letters, digits, space, comma, `-` and `_`,** 200 at most. Without the slash and the grave accent no order to the game and no console can be typed.
+- **Only where a text has the keys,** by the mod's own reading: a box that is being typed in or that the cursor is on, or the chat. It stops as soon as that is no longer so, and says after how many characters.
+- **The chat only when alone.** With anybody else in the game, in the multiplayer window, the party and a trade nothing is typed.
+- **No text is ever kept.** The log, the runner's output and its `seen.json` have `type 7 characters`. The mod's own echo of a plain box is in the log as always, and that of a password box is a count.
 
 ### Set-ups by the loader
 
@@ -200,7 +224,7 @@ until playing=1 loading=0
 ```
 
 It first says where it starts (`start title`, `start main menu` or `start play`) and which character it needs (`character <name>`). The commands are those of the table above, and one more:
-`until <words of the status>` settles until the status has them all. Do not write `settle` after `do` or `press`: the runner sends it, and judges the step when the mod is at rest.
+`until <words of the status>` settles until the status has them all. Do not write `settle` after `do`, `press` or `type`: the runner sends it, and judges the step when the mod is at rest.
 
 In a script that starts in play, `given <set-up>` stands before the first command and does a [set-up](#set-ups) before the first step, and `make <set-up>` does one as a step. A `given` waits for the game to
 show it and for nothing that is said; after the last one the runner settles once, so that what they left being said is not judged. One that doesn't come about is `not run <script>: the situation did not
@@ -222,7 +246,9 @@ After a command stand its expectations:
 
 `allow` and `never` written before the first command hold for every step. What varies is written `<n>` (a number), `<direction>` (up, down left and the others), `<any>` (a name, or anything) or `<Personal|Shared>` (one of
 these). `<name:this|that>` is one of these and is kept, and `<=name>` in a later step stands for what came.
-All else is taken literally, capitals included. What is said while a key is held is expected after its `release`.
+All else is taken literally, capitals included.
+
+**While a key is held** nothing settles. What is said is expected after the next `walked` or `quiet`, or after the `release`. Other commands may come between, such as a `do` with Shift down, and only their `answer` is judged.
 
 **Waiting.** A step waits for the mod to settle. If a phrase or `log` line is still missing, it settles again for as long as the mod said something or opened or shut a window in the last round.
 No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait, and the whole check.
@@ -356,8 +382,7 @@ is to play hundreds.
 
 - **No real click, wheel or key is ever sent**, by any route. What the mod would do with one goes to the game's window alone or is left out, and the log then says
   `[test] left out`. The real pointer may move now and then: the game does that itself, and it doesn't bother the owner. A real click outside the game's window must never happen (the owner).
-- **Menus are clicked through the game's own mouse events**, which the mod already used for controls outside a small window. A click with Shift, Ctrl or Alt is left out, for the
-  game would need the key to be really down: equipping, selling and moving by such a click can't be tested here.
+- **Menus are clicked through the game's own mouse events**, which the mod already used for controls outside a small window. Shift, Ctrl and Alt are down [for the test's game alone](#keys-that-are-held).
 - **It doesn't take the front.** The game is started without being activated, and the guard keeps [the right to come to the front](engine-facts.md#who-may-take-the-front) from it. In the game, test mode refuses every
   activation while another program is in front, and marks the window so that Windows doesn't choose it when another closes. The log says what was refused.
 - **If it is in front all the same,** and not by the owner's Alt+Tab, the guard ends it at once without asking, gives the front to the window that had it, and says in `guard.log` how that went. Commands under way
@@ -366,10 +391,11 @@ is to play hundreds.
   and so is one that gets the front back after another window came up over it.
 - **It doesn't keep the pointer.** A game that confines the pointer to its window while behind is closed.
 - **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
-- **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. Whether the game itself reads the keyboard while behind is not known.
-- **Nothing reaches other players.** While the multiplayer window, the party, a trade or the chat is open, only Escape is pressed. With the game's focus or the mod's cursor on the button that opens the first, keys and
+- **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. What the game asks for keys it is told by us.
+- **Nothing reaches other players.** While the multiplayer window, the party, a trade or the chat is open, only Escape is pressed; the chat of a player who is alone in the game may be written in. With the game's focus or the mod's cursor on the button that opens the first, keys and
   actions that move or read work, so that the cursor can leave it, and all others are refused.
-- **Text can't be typed yet.** A line that is no command is not logged and not sent back, so nothing typed in the wrong place ends up in a log.
+- **A typed text is not logged.** Nor is a line that is no command, or sent back, so nothing typed in the wrong place ends up in a log.
+- **Some keys can't be pressed at all:** F4, which with Alt would end the game, the slash and the grave accent, and P and M, the party and its messages.
 
 ### What it makes and puts back
 
@@ -399,7 +425,7 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
 
 - **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
-- **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
+- **The mod's keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
 
 ## Live check
 
