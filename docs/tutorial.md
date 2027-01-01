@@ -417,7 +417,7 @@ The guide in `src/tutorial_service.cpp` holds the current step and each tick run
 
 ## To check live
 
-- What must be heard in the new lessons is in [live checks](live-checks.md).
+- What must be heard in the new lessons is in [live checks](live-checks/tutorial.md).
 - ~~The Den's quest row and bits~~ MEASURED 2026-10-21 (Morga, the whole tutorial played through):
   row 1 is the Den. It stays 0000 after Akara gives the quest, turns 201e as the cave is cleared
   (step 14 reached 13:27:24) and 2001 with the reward (finished 13:28:20). Row 0 turns 0001 the moment

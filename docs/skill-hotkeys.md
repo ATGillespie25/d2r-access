@@ -158,7 +158,7 @@ does (`0x14A1B0`):
   paid after. A cast cut short by a hit counts to its end, and one the server never took no longer than that, or 0.3 seconds where its length isn't known. A new game forgets them.
 - What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
   known to be our doing up to 3 seconds later. The game changes its own hand at once, before the server has heard of it (READ in `Select`, MEASURED alone). **If the server's answer then changes it again**, the hand flickers
-  and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
+  and this is not enough; the first of the two questions in the [live checks](live-checks/fighting.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
 ## Choosing with A
