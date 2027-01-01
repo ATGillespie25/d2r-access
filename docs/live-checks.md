@@ -19,7 +19,7 @@ When something is wrong, keep `<game>\d2rloader\logs\d2r-access.log` before you 
 9. **The sounds, with one ear:** enemies, loot, the heartbeat at low life. Wrong: two you can't tell apart. That left and right are lost is known.
 10. **Dying,** once with a skill key held. Wrong: the gap before "Press ESC to continue." feels like a fault, or Escape needs a second press.
 11. **The multiplayer window,** before a friend waits. Host with a password used nowhere else, typed fast. Wrong: its count is off, "Typing stopped", or some of it is in the game's name or the log. Then Direct Join where nobody hosts. Wrong: silence.
-12. **Exploring a whole level with H and F.** Wrong: it sends you back and forth, or to ground nobody can reach.
+12. **Exploring a whole level with H and F.** Wrong: it sends you back and forth, or to ground nobody can reach. Does "No known way" get in your way? If so, turn on "Walk over unexplored ground" under Navigation, and say whether you miss the limit.
 13. **Townsfolk with their voices on.** Wrong: NVDA talks over them, or you hear neither. Some lines may have no recording: note who and which topic.
 
 ## With a friend

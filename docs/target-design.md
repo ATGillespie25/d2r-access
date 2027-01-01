@@ -10,6 +10,8 @@ been agreed. Dates are when a decision was made.
 - Pathfinding is parity, not automation. A click walks around obstacles for everyone else.
 - Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
   through ground nobody has seen. Built 2026-12-26, not yet tried in the game ([known ground](exploration.md#known-ground)).
+  The limit is open again since 2026-12-31: the owner keeps H and the maps remembered between games, and will say after playing
+  whether the limit stays the default.
 - The player hears with one ear, so stereo position carries nothing on its own.
 - Ambient cues are for enemies, loot and similar, and stay on by default: they tell the player what is around without a key press (confirmed
   2026-12-29). Radar, wall sounds and beacons are not needed for play, and were removed that day.
