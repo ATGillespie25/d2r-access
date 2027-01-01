@@ -7,7 +7,7 @@
 namespace D2RAccess::Phrase {
 void Append(std::string& text, const std::string& part) {
 	if (part.empty() || text == part) return;
-	if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += Gap(text);
 	text += part;
 }
 

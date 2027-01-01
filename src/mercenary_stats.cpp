@@ -6,6 +6,7 @@
 #include "speech_strings.h"
 #include "tooltip_text.h"
 #include "ui_text.h"
+#include "phrase.h"
 
 #include <cstdio>
 
@@ -40,7 +41,7 @@ constexpr size_t SkillTextOffset  = 0x698;
 
 void Append(std::string& text, std::string_view part) {
 	if (part.empty() || text == part) return;
-	if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += Phrase::Gap(text);
 	text += part;
 }
 
@@ -140,7 +141,7 @@ std::vector<std::string> SkillLines(uintptr_t panel) {
 	for (const auto& skill : Skills(panel)) {
 		std::string line;
 		for (const auto& part : TooltipText::Read(skill.text).lines) {
-			if (!line.empty()) line += line.ends_with('.') || line.ends_with(':') ? " " : ". ";
+			if (!line.empty()) line += Phrase::Gap(line);
 			line += part;
 		}
 		if (!line.empty()) lines.push_back(std::move(line));

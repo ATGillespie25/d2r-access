@@ -8,6 +8,7 @@
 #include "key_repeat.h"
 #include "keyboard_service.h"
 #include "native_text_box.h"
+#include "press_gate.h"
 
 #include <windows.h>
 #include <atomic>
@@ -48,6 +49,7 @@ constexpr const char* ActNames[Acts] = {"left click", "right click", "previous t
 	"previous on the list", "next on the list", "next usable place", "previous usable place", "previous panel", "next panel"};
 std::atomic<uint64_t> g_delivered[Acts]{};
 std::atomic<uint32_t> g_pending{0};
+PressGate::Presses g_clicks; // by act
 std::atomic<ClickModifiers::Keys> g_pressedWith[Acts]{};
 
 // Ctrl+Shift+PageUp, PageDown and Tab: the loader's bindings hold one modifier, so these are seen here.
@@ -141,6 +143,12 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 		const auto* message = reinterpret_cast<const MSG*>(lParam);
 		if ((message->message == WM_KEYDOWN || message->message == WM_SYSKEYDOWN) && !(message->lParam & (1 << 30)))
 			NoteKey(message->wParam);
+	}
+	// A key let go and pressed again within one update is seen up only here.
+	if (code == HC_ACTION && wParam == PM_REMOVE) {
+		const auto* message = reinterpret_cast<const MSG*>(lParam);
+		if (message->message == WM_KEYUP && message->wParam == 'A') MenuKeys::CameUp(Act::ClickLeft);
+		if (message->message == WM_KEYUP && message->wParam == 'D') MenuKeys::CameUp(Act::ClickRight);
 	}
 	if (code == HC_ACTION && wParam == PM_REMOVE) {
 		auto* message = reinterpret_cast<MSG*>(lParam);
@@ -246,6 +254,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool d
 	for (auto& key : g_watched) {
 		const bool down = Down(key.key);
 		const bool pressed = down && !key.down;
+		if (!down && key.down && key.with == With::ClickModifiers) CameUp(key.act);
 		key.down = down;
 		if (key.key == VK_TAB && key.with == With::Shift) {
 			if (!g_keepOrderKeys && !g_keepBoxMoves && !g_tabWalks) { key.waiting = false; continue; }
@@ -334,6 +343,8 @@ void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::functio
 	}
 }
 
+bool Anew(Act act) { return g_clicks.Take(static_cast<unsigned>(act)); }
+void CameUp(Act act) { g_clicks.LetGo(static_cast<unsigned>(act)); }
 ClickModifiers::Keys HeldKeys() { return {Down(VK_SHIFT), Down(VK_CONTROL), Down(VK_MENU)}; }
 ClickModifiers::Keys PressedWith(Act act) { return g_pressedWith[static_cast<size_t>(act)]; }
 
@@ -410,7 +421,12 @@ void Idle() {
 	g_pending = 0;
 	for (auto& arrow : g_arrows) { arrow.press.down = Down(arrow.key); arrow.owed = false; }
 	g_arrowTaps = 0;
-	for (auto& key : g_watched) { key.down = Down(key.key); key.waiting = false; }
+	for (auto& key : g_watched) {
+		const bool down = Down(key.key);
+		if (!down && key.down && key.with == With::ClickModifiers) CameUp(key.act);
+		key.down = down;
+		key.waiting = false;
+	}
 }
 
 void Reset() {

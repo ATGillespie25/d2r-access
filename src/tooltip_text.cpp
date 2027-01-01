@@ -2,6 +2,7 @@
 
 #include "controller_text.h"
 #include "ui_text.h"
+#include "phrase.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,7 +46,7 @@ bool StartsWith(std::string_view line, std::string_view prefix) {
 
 void Append(std::string& text, std::string_view part) {
 	if (part.empty()) return;
-	if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += Phrase::Gap(text);
 	text += part;
 }
 

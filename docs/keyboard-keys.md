@@ -98,7 +98,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
 | PageUp, PageDown | the tab before, the tab after (in the skill tree, the tab's list, stopping at either end); an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, multiplayer, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
-| Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu. In play Ctrl+Tab is the nearest monster |
+| Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu; beside a shop none opens, and where you are is said again. In play Ctrl+Tab is the nearest monster |
 | U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12". In the skill tree, the next, the previous skill that can take a point, through the tabs |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
@@ -114,7 +114,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Alt+S, Alt+A, in the list of skills | the right hand's list, the left hand's; the one that is open is shut. They neither sort nor click there |
 | Escape, in the list of skills | shuts the list, whichever hand's, and only that: it is kept from the game, which opened its pause menu over it ([why](skill-hotkeys.md#assigning)) |
 | Alt+R | run or walk, as in play |
-| Alt+F | fill the belt from the inventory (with an inventory open) |
+| Alt+F | fill the belt from the inventory (with an inventory open); says how many potions went in |
 
 ### With the cursor on a box of text
 

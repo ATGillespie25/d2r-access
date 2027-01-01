@@ -15,6 +15,7 @@
 #include "screen_reader.h"
 #include "skill_branch_reader.h"
 #include "speech_strings.h"
+#include "phrase.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -164,7 +165,7 @@ std::string WithChance(std::string text, CharacterStats::Chance chance) {
 		: chance == Chance::None ? std::string{} : NativeHitChance::Attack(chance == Chance::LeftAttack);
 	if (said.empty()) return text;
 	// Some voices make no stop at a period after a number: "602. Fallen" ran on (a tester, 2026-10-26).
-	if (!text.empty()) text += std::isdigit(static_cast<unsigned char>(text.back())) ? ", " : text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += std::isdigit(static_cast<unsigned char>(text.back())) ? ", " : Phrase::Gap(text);
 	return text + said;
 }
 

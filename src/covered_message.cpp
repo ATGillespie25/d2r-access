@@ -1,4 +1,5 @@
 #include "covered_message.h"
+#include "phrase.h"
 
 #include <algorithm>
 #include <utility>
@@ -17,7 +18,7 @@ std::string Words(const UiText::Snapshot& box) {
 		const auto text = node.kind == Kind::Text || node.kind == Kind::LinkedText ? UiText::Clean(node.text) : std::string{};
 		if (text.empty()) continue;
 		auto& words = answer(node.parent) ? answers : title;
-		if (!words.empty()) words += words.ends_with('.') ? " " : ". ";
+		if (!words.empty()) words += Phrase::Gap(words);
 		words += text;
 	}
 	// A box with no title says what it has to say on its rows.

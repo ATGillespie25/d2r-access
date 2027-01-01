@@ -4,6 +4,7 @@
 #include "native_widgets.h"
 #include "quest_log.h"
 #include "tomb_symbols.h"
+#include "phrase.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -621,7 +622,7 @@ UiText::Snapshot Snapshot(uintptr_t panel, uintptr_t focus, uintptr_t named) {
 			int32_t frame = -1;
 			if (!Peek(node.id + ImageFrameOffset, frame) || frame < 0 || frame >= static_cast<int32_t>(TombSymbols::Count)) continue;
 			objective->text = UiText::Clean(objective->text);
-			objective->text += objective->text.ends_with('.') ? " " : ". ";
+			objective->text += Phrase::Gap(objective->text);
 			objective->text += Strings::Current().tombSymbols[static_cast<size_t>(frame)];
 			break;
 		}

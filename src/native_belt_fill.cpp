@@ -45,7 +45,7 @@ constexpr int FilledSound = 0xEB;  // the sound the handler plays after sending
 constexpr const char* File = "d2r-access"; // the file and line of the caller; this build reads neither
 uintptr_t g_base = 0;
 
-Result Call(uintptr_t belt, int& count) noexcept {
+Result Call(uintptr_t belt, int& count, uint32_t (&sent)[Slots]) noexcept {
 	__try {
 		if (!reinterpret_cast<bool(*)(uintptr_t)>(g_base + CanPopulateBelt)(belt)) return Result::Nothing;
 		const uintptr_t owner = reinterpret_cast<uintptr_t(*)(uintptr_t)>(g_base + GetOwner)(belt);
@@ -59,6 +59,7 @@ Result Call(uintptr_t belt, int& count) noexcept {
 			|| planned <= 0) return Result::Nothing;
 		count = planned;
 		if (planned > Slots) return Result::Refused;
+		for (int i = 0; i < planned; ++i) sent[i] = ids[i];
 		reinterpret_cast<void(*)(const uint32_t*, const uint32_t*, const uint8_t*, uint8_t)>(g_base + Send)(ids, cells, slots,
 			static_cast<uint8_t>(planned));
 		reinterpret_cast<void(*)(int, uintptr_t, int, int, uint8_t)>(g_base + PlaySound)(FilledSound, 0, 0, 0, 0);
@@ -77,10 +78,12 @@ bool Initialize(const D2RL::PluginContext* context) {
 
 bool Available() { return g_base != 0; }
 
-Result Fill(const D2RL::PluginContext* context, uintptr_t belt) {
+Result Fill(const D2RL::PluginContext* context, uintptr_t belt, std::vector<uint32_t>* asked) {
 	int count = 0;
+	uint32_t sent[Slots]{};
 	const Result result = Available() && NativeUi::Visible(belt) && NativeUi::Classify(belt).name == "BeltWidget"
-		? Call(belt, count) : Result::Unavailable;
+		? Call(belt, count, sent) : Result::Unavailable;
+	if (asked && result == Result::Sent) asked->assign(sent, sent + count);
 	AsyncLog::InfoF(context, "[belt-fill] %s, %d planned", result == Result::Sent ? "sent" : result == Result::Nothing ? "nothing to fill"
 		: result == Result::Refused ? "refused" : "failed", count);
 	return result;

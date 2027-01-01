@@ -35,3 +35,7 @@ Townsfolk, voiced dialogue, the quest log, waypoints, chests, shops and hiring.
 
 1. Q: move down to a quest not given: "Empty".
 2. Alt+Q in play: the quest log opens and is read; Alt+Q or Escape shuts it. The same with Alt+C and the character screen. Held for two seconds it opens once. If you hear "Unavailable", send the log's `[cursor] screen:` line.
+
+## Keys in a shop
+
+The question before buying is heard as one line, such as "Buy. Tome of Town Portal. Gold: 350". Ctrl+Tab says where the cursor is again. The gold in the bag is "0 gold" when there is none.

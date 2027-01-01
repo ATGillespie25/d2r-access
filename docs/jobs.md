@@ -26,4 +26,4 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 90 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- A look at decisions 73 to 99 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.

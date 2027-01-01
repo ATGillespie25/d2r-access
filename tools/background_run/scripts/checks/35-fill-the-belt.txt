@@ -1,0 +1,13 @@
+# Alt+F says what came of it: how many potions the belt took, or that there was none to put there.
+start play
+character claudetest
+given item hp1 bag
+given item hp1 bag
+
+press i
+  interrupts Inventory, items: <n>. <any>
+do keyboard-fill-belt
+  says To the belt: <n>
+  allow <any>
+do keyboard-fill-belt
+  interrupts Nothing for the belt

@@ -14,11 +14,13 @@
 #include "front_end_hints.h"
 #include "frontend_native_fallback.h"
 #include "generated/panel_widgets.h"
+#include "gold_part.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
 #include "inventory_place.h"
 #include "localization.h"
 #include "menu_cursor_service.h"
+#include "menu_keys.h"
 #include "menu_parts.h"
 #include "multiplayer_window.h"
 #include "native_focus.h"
@@ -429,6 +431,13 @@ void Tick(const D2RL::PluginContext* context) {
 				CursorVoice::Waits();
 				return;
 			}
+			// What is typed into a box, or stepped there, is said by TextField: the box is not named again with it.
+			if (readout.kind == UiText::Kind::TextInput && (MenuKeys::Typing() || GoldPart::Owes())
+				&& NativeUi::Classify(focused.widget).name == NumberBoxType) {
+				g_lastAnnounced = "native/" + readout.identity;
+				NativeAnswered();
+				return;
+			}
 			if (!readout.text.empty()) {
 				const bool contextChanged = g_lastNativeFallbackContext != readout.context;
 				const bool toggleChanged = !contextChanged && readout.toggled
@@ -448,6 +457,9 @@ void Tick(const D2RL::PluginContext* context) {
 					phrase = readout.heading + ", ";
 				const auto localizedLabel = Localization::Text(readout.labelKey);
 				phrase += FrontendNativeFallback::Phrase(readout, localizedLabel);
+				// The amount beside the gold button is drawn as the number alone, here too: a shop goes by this reader.
+				if (InventoryPlace::ShowsCarriedGold(NativeWidgets::ReadName(focused.widget)))
+					if (auto gold = InventoryPlace::CarriedGold(); !gold.empty()) phrase = std::move(gold);
 				const std::string id = "native/" + readout.identity;
 				if (g_lastAnnounced != id) {
 					g_lastAnnounced = id;

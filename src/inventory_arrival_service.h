@@ -17,6 +17,12 @@ void Asked(const D2RL::PluginContext* context, uint32_t id, bool equipOnly = fal
 void Used(const D2RL::PluginContext* context, uint32_t id, bool shift);
 // The last key pressed is still to be answered for an item. What the cursor lands on by itself is read after that.
 bool Owes();
+// Something asked of an item is still to be answered, whatever has been pressed since.
+bool Asking();
+// A press was answered "Not yet" and did nothing: the first one still leads, and its outcome doesn't cut that off.
+void KeptBack();
+// A key whose outcome another service tells (belt_fill.h) is to lead as an item's does.
+void KeyAnswering();
 // Gold the player moved with the stash open: into which one, ahead of what is left.
 void TellGold(const D2RL::PluginContext* context);
 // "<item> moved to the personal stash" for an item sent there straight from the backpack.

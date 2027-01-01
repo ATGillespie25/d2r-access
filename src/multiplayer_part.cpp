@@ -154,7 +154,7 @@ std::string FrontText() {
 		if ((node.kind != Kind::Text && node.kind != Kind::LinkedText && node.kind != Kind::ScrollingText) || inControl(node)) continue;
 		const auto text = UiText::Clean(node.text);
 		if (text.empty() || words.find(text) != std::string::npos) continue;
-		if (!words.empty()) words += words.ends_with('.') ? " " : ". ";
+		if (!words.empty()) words += Phrase::Gap(words);
 		words += text;
 	}
 	return words;
@@ -240,7 +240,7 @@ std::string Line(const MenuPart::At& at) {
 	if (at.stop.id == at.list.opens)
 		if (const std::string told = FrontText(); !told.empty()) {
 			g_told = {MenuModel::Front().name, told};
-			line = told + (told.ends_with('.') ? " " : ". ") + line;
+			line = told + Phrase::Gap(told) + line;
 		}
 	return line;
 }

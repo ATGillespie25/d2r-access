@@ -1,0 +1,23 @@
+# Typing an amount says the digits only: the box is not named again with what is in it.
+start play
+character claudetest
+given item gld ground
+
+do act
+  says <n> gold
+  says Picked up
+press i
+  interrupts Inventory, items: <n>. <any>
+press up
+  interrupts <n> gold
+do skill-four
+  interrupts Drop Gold
+  allow <any>
+press enter
+  interrupts <Typing|Typing. Enter accepts, Escape leaves>
+type 11
+  interrupts 1
+  interrupts 1
+  never Drop Gold<any>
+press escape
+  allow <any>

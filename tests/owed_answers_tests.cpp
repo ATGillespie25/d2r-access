@@ -6,6 +6,7 @@
 #include "failure_reader.h"
 #include "game_session.h"
 #include "game_text_reader.h"
+#include "belt_fill.h"
 #include "gold_moved.h"
 #include "gold_part.h"
 #include "ground_item_service.h"
@@ -58,6 +59,7 @@ namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } }
 namespace WeaponSwapOrder { bool Owes() { return Owing("swap"); } }
 namespace SkillKeyService { bool Restoring() { return Owing("hand-restore"); } }
 namespace GoldMoved { bool Owes() { return Owing("gold"); } }
+namespace BeltFill { bool Owes() { return Owing("belt-fill"); } }
 namespace GameSession { Play::Lifecycle Now() { return {.ready = g_ready}; } }
 namespace InventoryArrivalService { bool Waits() { return Owing("bag-move"); } }
 namespace ItemHandReader { bool Settles() { return Owing("item-hand"); } bool Equips() { return Owing("equip"); } }

@@ -19,7 +19,7 @@ These ten come first, for a fault in one of them costs the most. Use a throwaway
 4. The skill keys in a fight: each press is a cast, and there is no "Refused" while you have mana.
 5. Life warnings in a real fight: 25 and 10 cut in, and not too often.
 6. Dying with a skill key held: the death words come whole, and the wait before "Press ESC to continue." doesn't feel like a fault.
-7. Shift+A and Ctrl+A in the bag: the outcome comes first and names the right item. Ctrl+A drops or sells.
+7. Shift+A and Ctrl+A in the bag: the outcome comes first and names the right item. Ctrl+A drops or sells. Tap it twice quickly: the second one acts, or says "Not yet". Hold it: it acts once. Scripts can't show how a real keyboard lets go of a key.
 8. The gold box: the amount said is the amount dropped or stored.
 9. Spending a skill point: Ctrl and then Enter spends it, and any other key between them makes it ask again.
 10. The password box of a multiplayer game: it keeps the keyboard, and no letter of the password is spoken or lands in the game's name.

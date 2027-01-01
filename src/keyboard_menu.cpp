@@ -75,6 +75,7 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	if (act != Act::ClickLeft && act != Act::ClickRight) MenuParts::Unask();
 	switch (act) {
 	case Act::ClickLeft:
+		if (!MenuKeys::Anew(act)) break; // the repeat of a held key
 		if (MenuCursorService::Engaged() && !KeyboardService::SettingsOpen() && OnBox(EntryOf(At().widget))) {
 			g_beganByA = true;
 			TextEntry::Begin(context, now, At().widget);
@@ -82,7 +83,9 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 		}
 		Click(context, now, MenuMouse::Button::Left, MenuKeys::PressedWith(act));
 		break;
-	case Act::ClickRight:   Click(context, now, MenuMouse::Button::Right, MenuKeys::PressedWith(act)); break;
+	case Act::ClickRight:
+		if (MenuKeys::Anew(act)) Click(context, now, MenuMouse::Button::Right, MenuKeys::PressedWith(act));
+		break;
 	case Act::TabPrevious:  MenuActions::StepTab(context, now, -1); break;
 	case Act::TabNext:      MenuActions::StepTab(context, now, 1); break;
 	case Act::PagePrevious: MenuActions::StepPage(-1, NativeStashPages::OnePage); break;
@@ -219,6 +222,7 @@ void Deliver(Act act, D2RL::Input::Modifier with) { MenuKeys::Deliver(act, with)
 bool Press(const D2RL::PluginContext* context, std::string_view button) { return g_active.load() && MenuActions::Press(context, button); }
 bool Screen(const D2RL::PluginContext* context, GameScreen screen) { return MenuActions::Screen(context, screen); }
 bool Sort(const D2RL::PluginContext* context) { return g_active.load() && MenuActions::Sort(context); }
+void LetGo(Act act) { MenuKeys::CameUp(act); }
 bool FillBelt(const D2RL::PluginContext* context) { return g_active.load() && MenuActions::FillBelt(context); }
 
 void Reset() {

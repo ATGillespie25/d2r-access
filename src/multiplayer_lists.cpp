@@ -1,6 +1,7 @@
 #include "multiplayer_lists.h"
 
 #include "speech_strings.h"
+#include "phrase.h"
 
 #include <algorithm>
 #include <cctype>
@@ -176,7 +177,7 @@ std::string Page(const std::vector<std::string>& texts, bool headed) {
 	std::string page;
 	for (size_t i = 0; i < texts.size(); ++i) {
 		if (headed && i >= Headings && i + 1 < texts.size() && texts[i] == texts[0] && texts[i + 1] == texts[1]) { ++i; continue; }
-		page += (page.empty() ? "" : page.ends_with('.') ? " " : ". ") + texts[i];
+		page += (page.empty() ? "" : Phrase::Gap(page)) + texts[i];
 	}
 	return page;
 }

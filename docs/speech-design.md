@@ -488,6 +488,15 @@ Chosen 2026-12-31 by an assistant, under the owner's rule on time ([why](devlog/
 90. A building or a cliff stairway is named again once the player was off its screen, and a room or place whose threshold is walked along is named when the
     character stands in it or is a tile further in. Before, both went by seconds.
 
+Chosen 2026-12-31 by an assistant, for the menu keys ([why](devlog/2026-12-31-menu-presses.md)). Unratified.
+
+95. A click key pressed anew acts or answers. One that can't act safely until the last one's outcome is told is "Not yet", and does nothing; that outcome
+    still follows. Holding the key acts once. Which of the two it is goes by whether the key came up, not by a time.
+96. Filling the belt says "To the belt: 3" once the game shows them there, "Nothing for the belt", or "Refused" (with an item in hand "Refused, Bolts").
+97. Ctrl+Tab in a shop, where no other menu opens beside it, says where the cursor is again, as at an end of a list. The game menu would shut the shop.
+98. Enter on the help button beside the version list in character creation says the version chosen: "Game Version, Reign of the Warlock".
+99. Texts put one after the other get no full stop after one that ends in a colon or a stop of its own: "Gold: 350".
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -557,6 +566,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
   say where they are now, and the walk ends.
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
+- **Filling the belt:** "To the belt: 3", "Nothing for the belt", "Refused" (96).
 - **An item key in the bag:** the outcome first, then what the cursor is on after it, neither cut off: "Equipped: Buckler", "Amulet. Unidentified".
 - **Skills and potion keys in play:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.
 - **A skill key pressed instead of another,** which is then not cast: the new skill's name, "Ice Bolt".

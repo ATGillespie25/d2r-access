@@ -15,6 +15,7 @@
 #include "speech_strings.h"
 #include "tooltip_text.h"
 #include "ui_text.h"
+#include "phrase.h"
 
 #include <cstdio>
 #include <string>
@@ -60,7 +61,7 @@ uint64_t g_namesDue = 0;
 std::string Joined(const std::vector<std::string>& lines) {
 	std::string text;
 	for (const auto& line : lines) {
-		if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+		if (!text.empty()) text += Phrase::Gap(text);
 		text += line;
 	}
 	return text;

@@ -22,7 +22,7 @@ repeat 3 press down
   says Inventory. Bolts. Quantity: <n> of <n>. Sell value: <n>. <any>
   allow <any>
 do keyboard-click-control
-  queued Sold, Bolts, <n> gold
+  interrupts Sold, Bolts, <n> gold
   allow <any>
 press escape
   allow <any>

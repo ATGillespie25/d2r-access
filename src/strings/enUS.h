@@ -652,6 +652,9 @@ inline constexpr Table enUS {
 	.sortRefused = "Not sorted",
 	.itemEquipped = "Equipped: %s",
 	.itemDrunk = "Drunk, %s",
+	.notYet = "Not yet",
+	.beltFilled = "To the belt: %s",
+	.beltNothing = "Nothing for the belt",
 };
 
 }

@@ -92,7 +92,9 @@ void NameIfSilent(const D2RL::PluginContext* context) {
 	QuestPane::Shared().Update(MenuMouse::Busy());
 	CursorVoice::Tick(context, now, Here(), [] {
 		const auto* entry = EntryOf(At().widget);
-		return entry ? PlaceWords::Called(*entry, At()) : std::string{};
+		if (!entry) return std::string{};
+		const std::string line = MenuParts::Line(At()); // a part's own words, which waited for an outcome
+		return line.empty() ? PlaceWords::Called(*entry, At()) : line;
 	});
 	if (const std::string rest = Engaged() ? MenuParts::Follow(At(), now) : std::string{}; !rest.empty()) {
 		AsyncLog::InfoF(context, "[cursor] the rest of the question: \"%s\"", rest.c_str());

@@ -5,7 +5,7 @@ Drops, picking up, the inventory, equipment, belt, stash, cube and gold. Guests'
 ## First
 
 1. Shift+A on something worn: the outcome leads, "Unequipped: Crude Club, Inventory", and nothing is cut off. With an arrow at once after the key: the arrow's item, then the outcome.
-2. Ctrl+A and Shift+A tapped quickly do their work. Shift+A to equip a sword over a weapon, and on worn armour with a full bag: "Refused, name. No room".
+2. Ctrl+A, Shift+A, A and D tapped twice quickly: the second acts, or says "Not yet" and does nothing, and the first one's outcome still comes. Never silence, never another item than the one named last. Held, they act once. Then put A on another key in the game's Options and do the same. Shift+A to equip a sword over a weapon, and on worn armour with a full bag: "Refused, name. No room".
 3. Gold in the bag, A: "Drop Gold", then "text field, 0". Right "1", Left twice "0" and "0" again. Down thrice: "ok", "Back", "text field, 0"; Home, End, Tab stay in it; Ctrl+Tab "unavailable". Drop 2 of 7 gold: the gold row then has "5 gold", never "7 gold". With 0: no "Dropped". With the stash open "Deposit" 2: what went where, once.
 4. Pick up a ring, a potion, a scroll with its tome, a key onto a stack, gold: "Picked up", with the name if something else was said since. Gold is "42 gold" with direction, taking it "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold". With a friend in the game the scroll and key are still "Picked up"; "Gone" for one you got: keep the log.
 5. Drop a rare from the bag: it must not be said as a drop. If it is, keep the log.
@@ -24,6 +24,8 @@ Drops, picking up, the inventory, equipment, belt, stash, cube and gold. Guests'
 9. Use a townsperson with an item in hand: "Holding" and its name.
 
 ## Using and wearing
+
+Alt+F with potions in the bag: "To the belt" and how many. Again with none: "Nothing for the belt". It must work every time, also when Alt is let go before F.
 
 1. An item you can't wear, A on its slot: "Cannot equip: Required Dexterity: 21" as you let go, no "claudetest says". Does the character's own voice get in the way? Is "Cannot equip" or "Refused" ever said just before the thing works after all? Then a wait is too short.
 2. Alone, D on a potion the game won't let you drink: "Refused" and its name, almost at once.

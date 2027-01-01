@@ -652,6 +652,9 @@ inline constexpr Table zhCN {
 	.sortRefused = "未整理",
 	.itemEquipped = "已装备：%s",
 	.itemDrunk = "已喝下，%s",
+	.notYet = "还不行",
+	.beltFilled = "放入腰带：%s",
+	.beltNothing = "没有可放入腰带的物品",
 };
 
 }

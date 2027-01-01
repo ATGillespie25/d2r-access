@@ -1,0 +1,17 @@
+# A line of chat that was said is not news again because the chat was over its list.
+start play
+character claudetest
+
+press enter
+  interrupts Text chat
+type hello
+  allow <any>
+press enter
+  says claudetest: hello
+press enter
+  interrupts Text chat
+  never claudetest: hello
+press escape
+  never claudetest: hello
+settle
+  never claudetest: hello

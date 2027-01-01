@@ -652,6 +652,9 @@ inline constexpr Table jaJP {
 	.sortRefused = "整理できません",
 	.itemEquipped = "装備しました: %s",
 	.itemDrunk = "飲みました、%s",
+	.notYet = "まだです",
+	.beltFilled = "ベルトへ: %s",
+	.beltNothing = "ベルトに入れるものはありません",
 };
 
 }

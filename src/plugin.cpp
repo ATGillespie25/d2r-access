@@ -15,6 +15,7 @@
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
+#include "belt_fill.h"
 #include "gold_moved.h"
 #include "gold_part.h"
 #include "close_cause.h"
@@ -292,6 +293,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"KeyboardMenu", Tick<KeyboardMenu::Tick>, nullptr, KeyboardMenu::Reset, nullptr, ServiceTable::Panels},
 	// Before the readers: the amount that moved is told, and then what is left of it read.
 	{"GoldMoved", Tick<GoldMoved::Tick>},
+	{"BeltFill", Tick<BeltFill::Tick>, nullptr, BeltFill::Reset},
 	{"MenuNavigation/SkillNavigation", Navigate, Start<MenuNavigation::Initialize>, EndNavigation, nullptr, ServiceTable::Panels},
 	{"GameTextReader", ReadGameText, Start<GameTextReader::Register>, GameTextReader::Unregister,
 		"[text] Gameplay lifecycle unavailable; in-game text reading disabled."},
@@ -393,7 +395,7 @@ constexpr const char* StartOrder[] = {
 	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
-	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "OwnDropsService", "KeyboardService", "KeyboardMenu",
+	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "OwnDropsService", "KeyboardService", "KeyboardMenu", "BeltFill",
 	"Widgets",
 };
 

@@ -4,6 +4,7 @@
 #include "native_widgets.h"
 #include "speech_strings.h"
 #include "tooltip_text.h"
+#include "phrase.h"
 
 #include <cstdio>
 #include <string>
@@ -54,7 +55,7 @@ struct Standalone { const char* widget; const char* labelKey; };
 constexpr Standalone StandaloneLines[] = {{"CombinedXP", "strchrexp"}, {"CombinedPointsInfo", nullptr}, {"NextLevelXP", "strchrnxtlvl"}};
 void Append(std::string& text, std::string_view part) {
 	if (part.empty() || text == part) return;
-	if (!text.empty()) text += text.ends_with('.') ? " " : ". ";
+	if (!text.empty()) text += Phrase::Gap(text);
 	text += part;
 }
 
@@ -285,7 +286,7 @@ std::string HoverWords(std::string_view body) {
 	std::string words;
 	for (const auto& line : TooltipText::Read(body).lines) {
 		// A heading line ending in a colon runs on into its value ("Average chance to hit: Fallen: 92%").
-		if (!words.empty()) words += words.back() == ':' ? " " : ". ";
+		if (!words.empty()) words += Phrase::Gap(words);
 		words += line;
 	}
 	return words;

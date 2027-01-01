@@ -2,8 +2,12 @@
 
 #include "act_tabs.h"
 #include "async_log.h"
+#include "belt_fill.h"
 #include "character_stats.h"
+#include "click_guard.h"
 #include "click_words.h"
+#include "control_phrase.h"
+#include "covered_message.h"
 #include "delete_countdown.h"
 #include "dialog_answer.h"
 #include "game_text_reader.h"
@@ -11,12 +15,12 @@
 #include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
+#include "localization.h"
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
 #include "menu_keys.h"
 #include "menu_model.h"
 #include "menu_parts.h"
-#include "native_belt_fill.h"
 #include "native_class_choice.h"
 #include "native_ground_items.h"
 #include "native_list_rows.h"
@@ -65,9 +69,10 @@ using MenuModel::PointerRect;
 using MenuModel::TabText;
 using MenuModel::Targets;
 
-constexpr uint64_t FillGapMs = 500;     // a plan sent again before the server answered is one it refuses
-constexpr uint64_t ClickGapMs = 200;    // a held key repeats its press; a click is not repeated
 constexpr std::string_view DeleteButton = "DeleteCharacter";
+// Character creation's help button beside the game version (CharacterCreatePanelHD.json). The game gives it no click:
+// its words are about the version chosen, so the press is answered with that.
+constexpr std::string_view VersionHelp = "GameVersionInfoButton", VersionList = "GameVersionDropdown", CreationPanel = "CharacterCreatePanel";
 // The HUD's two skill buttons. Between them the HUD has nothing of its own.
 constexpr std::string_view LeftSkill = "LeftSkillButton", RightSkill = "RightSkillButton";
 
@@ -100,14 +105,10 @@ bool Covered() {
 constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
 
 uint64_t g_lastClick = 0;
-uint64_t g_lastFill = 0;
 }
 
 void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, ClickModifiers::Keys with, int key) {
-	// Counted from the last press that came, so a key held down clicks once.
-	const bool repeated = now - g_lastClick < ClickGapMs;
 	g_lastClick = now;
-	if (repeated) return;
 	const auto [shift, control, alt] = with;
 	// What is asked before it is done is asked of the game as it is now, not as last looked at.
 	if (Engaged() && (MenuParts::Asking() || MenuParts::AtOnce(At()))) Refresh(context, now);
@@ -118,6 +119,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
+	if (entry && ClickGuard::HeldBack(context, now, *entry)) return;
+	entry = Engaged() ? EntryOf(At().widget) : nullptr; // the guard may have read the menu again
 	const MenuPart::Press press{context, now, button == MenuMouse::Button::Left ? MenuPart::Button::Left : MenuPart::Button::Right, with};
 	if (entry) {
 		const auto acted = MenuParts::Act(At(), press);
@@ -166,6 +169,14 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 			return;
 		}
 	}
+	if (entry && entry->name == VersionHelp && NativeWidgets::ReadName(entry->panel) == CreationPanel) {
+		if (const auto version = NativeUi::DropdownText(FindNamed(entry->panel, VersionList, false, 0)); !version.empty()) {
+			const auto said = ControlPhrase::Say({.name = UiText::Clean(Localization::Text("GameVersionLabel")), .value = version});
+			AsyncLog::InfoF(context, "[cursor] no click on %s, which has none: \"%s\"", entry->name.c_str(), said.c_str());
+			ScreenReader::Speak(said, true);
+			return;
+		}
+	}
 	// A click on the class that is chosen would put it back, and one on a figure
 	// that is stepping forward or back is lost. Another class is chosen by a
 	// click on it, which puts this one back.
@@ -198,6 +209,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt)))
 		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
 			.occupied = MenuModel::ItemAt(*entry, At()) != 0});
+	if (entry) ClickGuard::Sent(*entry);
 	// The one button that has to be held is held for as long as the key. Any other is let go at once, for they act as it
 	// comes up: a window opened as the key did.
 	const bool holds = entry && entry->name == DeleteCountdown::Confirm && NativeWidgets::ReadName(entry->panel) == DeleteCountdown::Panel;
@@ -304,10 +316,17 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
+	// Beside a shop the character screen, the skill tree and the quest log don't open, and the game menu shuts it: there
+	// is no other menu to go to, and where the cursor is gets said again, as at an end of a list.
+	const auto& panels = PanelState::OpenPanels();
+	if (std::ranges::find(panels, CoveredMessage::Shop) != panels.end()) {
+		AsyncLog::Info(context, "[cursor] menus: none opens beside a shop");
+		MenuCursorService::SayAgain(context);
+		return;
+	}
 	ForgetPath();
 	// The menu that is open: the one opened last.
 	int open = -1;
-	const auto& panels = PanelState::OpenPanels();
 	for (auto name = panels.rbegin(); name != panels.rend() && open < 0; ++name)
 		for (size_t i = 0; i < std::size(Menus); ++i)
 			if (name->starts_with(Menus[i].panel)) { open = static_cast<int>(i); break; }
@@ -416,12 +435,10 @@ bool Sort(const D2RL::PluginContext* context) {
 
 bool FillBelt(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
-	if (now - g_lastFill < FillGapMs) return true;
 	Refresh(context, now);
 	for (const auto& entry : Entries()) {
 		if (!entry.belt) continue;
-		if (NativeBeltFill::Fill(context, entry.widget) != NativeBeltFill::Result::Sent) return false;
-		g_lastFill = now;
+		if (!BeltFill::Press(context, entry.widget)) return false;
 		// The potions are where the game put them now.
 		NativeTooltips::Landed();
 		LookOut(now);

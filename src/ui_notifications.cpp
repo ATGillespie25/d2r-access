@@ -46,13 +46,12 @@ std::vector<Delivery> Deliveries(const UiText::Snapshot& snapshot) {
 	return result;
 }
 
-std::vector<std::string> Reader::Update(const std::vector<std::string>& visible, uint64_t now, const std::vector<Delivery>& deliveries) {
+std::vector<std::string> Reader::Update(const std::vector<std::string>& visible, uint64_t now, const std::vector<Delivery>& deliveries, bool hidden) {
 	// Recycling/scrolling can move the same visible message to another object.
 	// Diff by content, not address or row index; fading old rows must stay silent.
-	std::erase_if(entries_, [&](const Entry& entry) {
-		return std::find(visible.begin(), visible.end(), entry.text) == visible.end();
-	});
-	if (std::find(visible.begin(), visible.end(), last_) == visible.end()) last_.clear();
+	const auto gone = [&](const std::string& text) { return !hidden && std::find(visible.begin(), visible.end(), text) == visible.end(); };
+	std::erase_if(entries_, [&](const Entry& entry) { return gone(entry.text); });
+	if (gone(last_)) last_.clear();
 	for (const auto& delivery : deliveries) {
 		// An expired/hidden message in the backing store must never be spoken.
 		if (!delivery.source || !delivery.id || std::find(visible.begin(), visible.end(), delivery.text) == visible.end()) continue;

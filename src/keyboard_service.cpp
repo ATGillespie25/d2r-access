@@ -46,6 +46,7 @@
 #include "play_reach.h"
 #include "play_requests.h"
 #include "play_screen.h"
+#include "press_gate.h"
 #include "screen_reader.h"
 #include "settings_menu.h"
 #include "skill_assign_service.h"
@@ -84,6 +85,9 @@ Play::Requests g_requests;
 // A key that presses a button of the open menu, by the button's name in the layout.
 std::atomic<const char*> g_press{nullptr};
 std::atomic<bool> g_sort{false}, g_fill{false};
+std::atomic<bool> g_fillHeld{false}; // the key that fills the belt has not come up since it was taken
+constexpr KeyBindings::Menu ActOnce[] = {KeyBindings::Menu::ClickLeft, KeyBindings::Menu::ClickRight, KeyBindings::Menu::FillBelt};
+PressGate::Bound<std::size(ActOnce)> g_actOnce; // the keys these are on
 constexpr const char* RepairAllButton = "button_repair_all";
 constexpr const char* RepairButton = "button_repair";
 constexpr const char* TransmuteButton = "convert";
@@ -182,9 +186,10 @@ KeyBindings::Context Now() {
 		.editing = NativePointer::TextEditing().value_or(false), .dead = g_dead.load(), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
-void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
+void Press(KeyBindings::Menu key, uint32_t code, D2RL::Input::Modifier modifier) {
 	using KeyBindings::Menu;
 	using KeyboardMenu::Act;
+	for (size_t use = 0; use < std::size(ActOnce); ++use) if (ActOnce[use] == key) g_actOnce.Took(use, code);
 	switch (key) {
 	case Menu::ClickLeft:    KeyboardMenu::Deliver(Act::ClickLeft, modifier); break;
 	case Menu::ClickRight:   KeyboardMenu::Deliver(Act::ClickRight, modifier); break;
@@ -201,7 +206,7 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	case Menu::Repair:       g_press = RepairButton; break;
 	case Menu::Transmute:    g_press = TransmuteButton; break;
 	case Menu::Sort:         g_sort = true; break;
-	case Menu::FillBelt:     g_fill = true; break;
+	case Menu::FillBelt:     if (!g_fillHeld.exchange(true)) g_fill = true; break;
 	case Menu::Usable:
 		KeyboardMenu::Deliver(modifier == D2RL::Input::Modifier::Shift ? Act::UsablePrevious : Act::Usable);
 		break;
@@ -212,13 +217,24 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	}
 }
 
+// A click's or the fill's key has come up: its next press is anew.
+void LetGo(KeyBindings::Menu key) {
+	using KeyBindings::Menu;
+	if (key == Menu::ClickLeft) KeyboardMenu::LetGo(KeyboardMenu::Act::ClickLeft);
+	if (key == Menu::ClickRight) KeyboardMenu::LetGo(KeyboardMenu::Act::ClickRight);
+	if (key == Menu::FillBelt) g_fillHeld = false;
+}
+
 // What a key means here and now, done or posted; whether it is kept from the game. Any thread.
 bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input::Modifier modifier) {
 	using KeyBindings::HoldChange;
 	const auto context = Now();
 	const auto verdict = KeyBindings::Resolve(row, pressed, modifier, context);
 	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, KeyDown);
-	if (!pressed) g_requests.Unspend(key, KeyDown);
+	if (!pressed) {
+		g_requests.Unspend(key, KeyDown);
+		LetGo(row.menu);
+	}
 	const bool counts = !pressed || g_requests.Takes(key, KeyBindings::Plays(context));
 	if (!verdict.kept) {
 		if (pressed) {
@@ -233,7 +249,7 @@ bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input
 	if (verdict.hold == HoldChange::Once) g_requests.Spend(key);
 	// The press that shut the list of skills over a menu is not that menu's too.
 	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return true;
-	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu, modifier);
+	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu, key, modifier);
 	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command, row.inPlace, DirectionFrame::Heading(Arrows()));
 	else g_requests.Post(verdict.command);
 	return true;
@@ -349,6 +365,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_skillList = !inPlay && std::ranges::find(PanelState::OpenPanels(), SkillList) != PanelState::OpenPanels().end();
 	g_playing = inPlay;
 	TypingGuard::Sample(context, inPlay);
+	g_actOnce.Look(KeyDown, [](size_t use) { LetGo(ActOnce[use]); });
 	WatchKeys(state, now);
 	HandNotice::Watch(context, state.session, inPlay, now);
 	BodyState::Sample();
@@ -513,7 +530,7 @@ void Unregister() {
 	MovementService::End("unregister", false);
 	g_press = nullptr;
 	g_sort = false;
-	g_fill = false;
+	g_fill = g_fillHeld = false;
 	WeaponSwapOrder::Reset();
 	GameSession::Unsubscribe(OnSession);
 	if (g_context && g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);

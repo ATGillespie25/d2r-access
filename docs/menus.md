@@ -95,11 +95,23 @@ that name as it does any other, and it is entered afresh each time.
 - **Home and End are the first and last of the list**, and of the mod's settings list over a menu. In the menus that have
   no part yet they still move between the main panels of the game.
 - **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu but a dialog, which a click elsewhere would shut:
-  "unavailable" there. In play Ctrl+Tab is the nearest monster
+  "unavailable" there. Beside a shop no other one opens, and the cursor's place is said again. In play Ctrl+Tab is the nearest monster
   ([target design](target-design.md)). The two can't both happen: a key is the menu's only while the game is out of play.
 - **U** asks the part: with an item in hand, the next free cell of the grid (`MenuCells::NextFree`); with an empty hand,
   `room`. A part with neither answers "unavailable".
 - A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
+
+## A second press
+
+A, D and their chords act once for each time the key goes down (`press_gate.h`). A held key repeats, and its repeats are dropped without a word; the loader's
+release, the key's WM_KEYUP and the poll of `menu_keys` each let it go, as whichever path saw the press. A press anew is clicked, or answered "Not yet"
+(`click_guard`), when:
+
+- the click of the press before on this same place is still going to the game,
+- it is on an item, or with one in hand, and what came of the last item key is still to be told, or
+- no key has moved the cursor since the last click, and the item under it is another one that hasn't been named: what the click moved away has left it there.
+
+Without the last, Ctrl+A twice would sell or drop an item the player has not heard. Enter keeps its own rule and is not gated.
 
 ## Title and first place
 
