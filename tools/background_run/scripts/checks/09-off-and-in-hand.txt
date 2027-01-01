@@ -1,5 +1,5 @@
-# docs/live-checks.md, "What the bag refuses" 1 and 2: what is taken off, or from the belt, was not refused. What can't be put on is,
-# with its reason where its words give one, and once.
+# What is taken off, or from the belt, was not refused. What can't be put on is, with its reason where its words give one,
+# and once.
 start play
 character claudetest
 given item hp1 ground

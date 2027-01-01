@@ -1,4 +1,4 @@
-# "Bugs of the second live run" 9: the death's words, then backslash. The key is asked for once the game takes it, as the
+# The death's words, then backslash, which reads them all again. The key is asked for once the game takes it, as the
 # character lies dead: `settle` waits for that (`fall`).
 start play
 character claudetest

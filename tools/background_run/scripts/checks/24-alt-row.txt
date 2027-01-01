@@ -1,5 +1,4 @@
-# docs/live-checks.md: "The act key and the Alt row" 5 and 6, and "The tightened speech" 10, its end. The skills of each hand open and
-# shut by one key, and over the bag Alt+A clicks.
+# The skill lists of each hand open and shut by one key, and over the bag Alt+A clicks.
 start play
 character claudetest
 

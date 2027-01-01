@@ -1,4 +1,4 @@
-# "The menu faults of the background runs" 13.
+# Arrows taken in hand are refused by the belt.
 start play
 character claudetest
 

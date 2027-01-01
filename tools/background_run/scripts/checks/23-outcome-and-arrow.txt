@@ -1,5 +1,4 @@
-# docs/live-checks.md: "The menu bugs of the second live run" 4. An arrow right after the key takes neither the item nor the
-# outcome away.
+# An arrow right after the key takes neither the item nor the outcome away.
 start play
 character claudetest
 

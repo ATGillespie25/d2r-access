@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The skill tree in lists" 4 and 5. The point is made; asking and spending are played.
+# Spending a skill point asks first, then spends it. The point is made; asking and spending are played.
 start play
 character claudetest
 given skill-points 1

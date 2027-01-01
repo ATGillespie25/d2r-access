@@ -1,5 +1,4 @@
-# "The menu faults of the background runs" 9, and "The menu bugs of the second live run" 6: taken in hand, laid down,
-# and nothing after it.
+# An item is taken in hand and laid down, and nothing comes after it.
 start play
 character claudetest
 

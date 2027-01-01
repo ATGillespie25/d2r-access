@@ -1,4 +1,4 @@
-# docs/live-checks.md: "The tightened speech" 1 without the blows, and "Answers cut in" 10.
+# Falling life is warned of, and the life key answers with it.
 start play
 character claudetest
 

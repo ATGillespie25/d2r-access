@@ -1,6 +1,6 @@
-# docs/live-checks.md: "The menu bugs of the second live run" 16, "The menu faults of the background runs" 15, and "Dialogs and menus with
-# the keyboard" 14. No character is made. Once the choice of class was open, the main menu's list names the characters of earlier
-# scripts again, and the next script doesn't find its own among them: so the game ends with this one.
+# Typing a new character's name: what is echoed as the text is typed and edited. No character is made. Once the choice of
+# class was open, the main menu's list names the characters of earlier scripts again, and the next script doesn't find its own
+# among them: so the game ends with this one.
 start main menu
 character claudetest
 fresh
@@ -54,6 +54,6 @@ press enter
 press escape
   interrupts Main menu
   queued Create New, button
-# "The main menu and dialogs in a set order" 4, its Shift+Tab: back to the characters.
+# Shift+Tab: back to the characters.
 do keyboard-target-previous
   interrupts <any>, Level <n> Paladin

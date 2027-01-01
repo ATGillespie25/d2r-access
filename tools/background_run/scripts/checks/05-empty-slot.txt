@@ -1,4 +1,4 @@
-# "The menu bugs of the second live run" 7: A, Shift+A, Ctrl+A and D on an empty slot.
+# A, Shift+A, Ctrl+A and D on an empty slot.
 start play
 character claudetest
 

@@ -1,5 +1,4 @@
-# "The menu faults of the background runs" 6, 11 and 12, and "The menu bugs of the second live run" 15: one title for
-# the character, the skill tree's points once, nothing of the bar below, and no "closed".
+# One title for the character screen, the skill tree's points once, nothing of the bar below, and no "closed".
 start play
 character claudetest
 

@@ -1,5 +1,4 @@
-# docs/live-checks.md: "F takes enemies first" 3, then 1. The check names a chest; an item on the ground is the nearest
-# to one that can be made, so the check stays in the list for the chest.
+# F takes an enemy before a nearer thing on the ground, and says "Nothing near" when there is neither.
 start play
 character claudetest
 given place blood-moor

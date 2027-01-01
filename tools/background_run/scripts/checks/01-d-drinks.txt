@@ -1,5 +1,5 @@
-# docs/live-checks.md, "The menu faults of the background runs" 1: D on a potion with life missing drinks it, and the
-# map stays as it is. The log must have no "AutoMap" line of [ui] after the D, which a script can't ask.
+# D on a potion with life missing drinks it, and the map stays as it is. The log must have no "AutoMap" line of [ui]
+# after the D, which a script can't ask.
 start play
 character claudetest
 given item hp1 bag

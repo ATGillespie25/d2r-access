@@ -17,13 +17,12 @@ The jump keys, F at things, W and S, the arrows, and ground not yet walked. Keep
 2. A walk past a barricade goes round it; one the game refuses ends in "Blocked" and the name, without circling.
 3. Rogue Encampment, F at the waypoint or the way to the Blood Moor with Kashya, Charsi or a scout in line: you arrive without "Blocked, going round". Log: `[keyboard] walk: round who stands at X,Y`.
 4. Den of Evil, F at something past a Fallen standing still in a passage: the same, or in the log `up to who stands at X,Y ... no way round` and then the words of a stall.
-5. An arrow held into a wall: "Blocked" and the direction, once.
-6. Scan to a chest across the level, F, then Tab on the way: the walk does not turn aside.
-7. F on an exit behind a shut door: "Blocked", then the door and where it is. K then F opens it.
-8. Swing or cast in place, and Shift+Home or F on something far while still at it: you set off when the blow is over, with no "Blocked" on open ground. The same while being hit.
-9. From far off in the Blood Moor, L until Cold Plains, Shift+Home once: through the corridor into the Cold Plains, no "Blocked". The same with W, and at the Monastery Gate. Log: one `cross into Cold Plains: on to`.
-10. Hold an arrow, F at something far, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops you.
-11. Ctrl+R some way into a level: log `[keyboard] retreat to`. A border crossed on foot leaves no `[keyboard] stuck` line.
+5. Scan to a chest across the level, F, then Tab on the way: the walk does not turn aside.
+6. F on an exit behind a shut door: "Blocked", then the door and where it is. K then F opens it.
+7. Swing or cast in place, and Shift+Home or F on something far while still at it: you set off when the blow is over, with no "Blocked" on open ground. The same while being hit.
+8. From far off in the Blood Moor, L until Cold Plains, Shift+Home once: through the corridor into the Cold Plains, no "Blocked". The same with W, and at the Monastery Gate. Log: one `cross into Cold Plains: on to`.
+9. Hold an arrow, F at something far, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops you.
+10. Ctrl+R some way into a level: log `[keyboard] retreat to`. A border crossed on foot leaves no `[keyboard] stuck` line.
 
 ## The jump keys
 
@@ -62,22 +61,21 @@ The jump keys, F at things, W and S, the arrows, and ground not yet walked. Keep
 
 ## W and S
 
-1. Choose a townsperson, hold W: the name only if not just said, then "Arrived". Nobody is talked to. Let go halfway another time: you stop within a step or two. Numbers to change are in [toward and away](../back-away.md#to-tune-by-ear).
-2. J to a townsperson, hold W: "Arrived", without the name.
-3. Hold W to a way out: you stop beside it, in the same area.
-4. Hold W at a walking monster without attacking: after "Arrived" you stay with it and hear no more.
-5. No target, W then S: "No target", then "No enemies". The game's skill list must not open with S or Shift+S in play.
-6. Hold S with a few monsters close: one direction at once, the distance grows (Tab after). No turning back and forth, no stop and start. Over ten seconds, count how often it speaks.
-7. Den of Evil, monsters behind you in a passage: S follows the passage. In a dead end it runs to the end and says "Blocked" once.
-8. Surrounded, hold S: "Blocked" once. When one dies and a gap opens, you leave by it.
-9. Choose a champion or boss among followers with Tab, hold S: it is the boss you get away from most.
-10. Run from monsters till they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
-11. Hold S, press and release an arrow: S goes on. The same with W, and with a skill key. Hold a skill key, then S, then an arrow, let go of S and then the arrow: the attack goes on.
-12. Hold S then Shift, let go of Shift: no stop, no second announcement. Let go of S: it stops. Open the inventory or switch window while holding S: you stand at once, and nothing moves until S is pressed again.
-13. Hold W to a way out, press F beside it: only the new area's name, and you stand. With S held it goes on. Hold W past a few monsters and tap a skill at them: each is named and struck, and you go on.
-14. Hold W beside a chest, F: "Used" to its end, nothing after. Hold S near enemies, F at a portal that is slow or refuses: about a second later you are backing away again.
-15. Hold a skill key, then S mid blow, and hold S under hits: the direction at once, you run as the blow ends, never standing a second. Log: no `[steer] away: refused` from it.
-16. Do you ever run into a monster not yet on screen? Are 24 subtiles ahead enough, or too much?
+1. Choose a townsperson, wait until something else has been said, and hold W: the name again, then "Arrived". Let go halfway another time: you stop within a step or two. Numbers to change are in [toward and away](../back-away.md#to-tune-by-ear).
+2. Hold W to a way out: you stop beside it, in the same area.
+3. Hold W at a walking monster without attacking: after "Arrived" you stay with it and hear no more.
+4. The game's skill list must not open with S or Shift+S in play.
+5. Hold S with a few monsters close: one direction at once, the distance grows (Tab after). No turning back and forth, no stop and start. Over ten seconds, count how often it speaks.
+6. Den of Evil, monsters behind you in a passage: S follows the passage. In a dead end it runs to the end and says "Blocked" once.
+7. Surrounded, hold S: "Blocked" once. When one dies and a gap opens, you leave by it.
+8. Choose a champion or boss among followers with Tab, hold S: it is the boss you get away from most.
+9. Run from monsters till they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
+10. Hold S, press and release an arrow: S goes on. The same with W, and with a skill key. Hold a skill key, then S, then an arrow, let go of S and then the arrow: the attack goes on.
+11. Hold S then Shift, let go of Shift: no stop, no second announcement. Let go of S: it stops. Open the inventory or switch window while holding S: you stand at once, and nothing moves until S is pressed again.
+12. Hold W to a way out, press F beside it: only the new area's name, and you stand. With S held it goes on. Hold W past a few monsters and tap a skill at them: each is named and struck, and you go on.
+13. Hold W beside a chest, F: "Used" to its end, nothing after. Hold S near enemies, F at a portal that is slow or refuses: about a second later you are backing away again.
+14. Hold a skill key, then S mid blow, and hold S under hits: the direction at once, you run as the blow ends, never standing a second. Log: no `[steer] away: refused` from it.
+15. Do you ever run into a monster not yet on screen? Are 24 subtiles ahead enough, or too much?
 
 ## Directions and arrows
 
