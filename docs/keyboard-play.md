@@ -329,7 +329,10 @@ Log: `[keyboard] walk: led by the remembered map to NAME at x,y: ...`.
 - **A loop is known by its coming round:** the same order ending short on the same cell a second time in one walk, the way
   left no 2 steps shorter, is blocked too (`againBlocks`). A lap that covers ground passes the other checks until the time
   is up. Not for S, and not after a blow. MEASURED 2026-12-31 before an enemy behind something: such a pair came back in
-  all 7 plays that circled, and the cells on the way to the order read as open. What shuts it is not known.
+  all 7 plays that circled, and the cells on the way to the order read as open. In the Blood Moor
+  that was a marker [the test's own `clear`](collision-semantics.md#the-hosts-own-map) had left with the host (inferred).
+- **Orders are made from where the game has the character**, not from where it is shown gliding to. Otherwise the host may find no
+  way and do nothing ([where the character stands](collision-semantics.md#where-the-character-stands)).
 - A walk goes round [who stands still](exploration.md#who-stands-in-the-way) before it is refused.
 
 Log: `[keyboard] walk: blocked, ...`, then `walk: refused toward x,y from x,y: N cells newly shut ...`.

@@ -1,4 +1,5 @@
 #include "native_world.h"
+#include "held_place.h"
 #include "mod_config.h"
 #include "npc_proximity.h"
 #include "test_support.h"
@@ -20,7 +21,8 @@ template<size_t N> struct Memory {
 };
 struct Fixture {
 	Memory<0x200> unit, level;
-	Memory<0x100> path, room, extended;
+	Memory<0x270> path;
+	Memory<0x100> room, extended;
 	Memory<0x28> grid;
 	std::array<uint16_t, 100> cells{};
 	std::array<uintptr_t, 2> neighbors{};
@@ -40,6 +42,47 @@ struct Fixture {
 	}
 	bool Read(CollisionWorld::World& world) { return NativeWorld::ReadPlayer(unit.Address(), 42, 7, 1, world); }
 };
+// 2027-01-01, the camp: the character was shown on 5236,6326 and the host had it on 5235,6325. The order to 5255,6323 was
+// straight from the one and not from the other, and the host did nothing.
+void HeldPlaceTests() {
+	using HeldPlace::Fixed;
+	constexpr uint32_t Half = 0x8000;
+	const Fixed shown{(105u << 16) | 3, (104u << 16) | 5}, held{(104u << 16) | Half, (103u << 16) | Half};
+	Check(HeldPlace::Choose(true, held, shown) == held, "the place the game put aside is where a unit is");
+	Check(HeldPlace::Choose(false, held, shown) == shown, "with none put aside it is where it is shown");
+	Check(HeldPlace::Choose(true, {102u << 16, 103u << 16}, shown) == shown && HeldPlace::Choose(true, {}, shown) == shown,
+		"one left from another moment is not gone by");
+	Fixture fixture;
+	fixture.path.At(0, shown);
+	fixture.path.At<uint8_t>(0x260, 1);
+	fixture.path.At(0x262, held);
+	for (size_t cell : {24u, 33u, 34u, 35u, 44u}) fixture.cells[cell] = 0x80; // the stamp is where the game has it
+	fixture.cells[34] |= 0x1000;
+	CollisionWorld::World world;
+	Check(fixture.Read(world) && world.player.x == 105 && world.player.y == 104, "in a build that isn't known the place shown is all there is");
+	HeldPlace::Know(true);
+	NativeWorld::Diagnostics detail;
+	Check(NativeWorld::ReadPlayer(fixture.unit.Address(), 42, 7, 1, world, &detail) && world.player.x == 104 && world.player.y == 103
+		&& world.subtileFraction.x == 0.5, "the world is seen from where the game has the character");
+	Check(detail.presenceOffsetX == 0 && detail.presenceOffsetY == 0 && detail.removedPresenceCells == 1
+		&& world.Cell(104, 103) == CollisionWorld::State::Open, "and its own stamp is found there");
+	const auto stood = HeldPlace::Stand(fixture.unit.Address());
+	Fixed now;
+	std::memcpy(&now, fixture.path.bytes.data(), sizeof(now));
+	Check(stood.path && now == held, "for an order the character is put where the game has it");
+	HeldPlace::Show(stood);
+	std::memcpy(&now, fixture.path.bytes.data(), sizeof(now));
+	Check(now == shown, "and shown where it was after it");
+	const auto again = HeldPlace::Stand(fixture.unit.Address());
+	const Fixed moved{90u << 16, 91u << 16};
+	fixture.path.At(0, moved);
+	HeldPlace::Show(again);
+	std::memcpy(&now, fixture.path.bytes.data(), sizeof(now));
+	Check(now == moved, "an order that moved it has the last word");
+	fixture.path.At(0, held);
+	Check(!HeldPlace::Stand(fixture.unit.Address()).path, "nothing is written when the two are one");
+	HeldPlace::Know(false);
+}
 void PlayerPresenceTests() {
 	Fixture fixture;
 	CollisionWorld::World world;
@@ -237,6 +280,7 @@ int main() {
 		Check(!NpcProximity::OnByDefault && ModConfig::ParseNpc(shipped).enabled == NpcProximity::OnByDefault,
 			"townsfolk are not named in passing, by the shipped file as by the code");
 	}
+	HeldPlaceTests();
 	Fixture fixture;
 	CollisionWorld::World world;
 	Check(fixture.Read(world), "verified-shaped live room snapshot reads successfully");

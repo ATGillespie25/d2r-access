@@ -128,6 +128,7 @@ add_library(d2r-access SHARED
 	src/situation_service.cpp
 	src/game_turns.cpp
 	src/command_log.cpp
+	src/host_view.cpp
 	src/first_order.cpp
 	src/answer_log.cpp
 	src/feature_report.cpp
@@ -159,6 +160,7 @@ add_library(d2r-access SHARED
 	src/localization.cpp
 	src/native_widgets.cpp
 	src/native_memory.cpp
+	src/held_place.cpp
 	src/native_world.cpp
 	src/route_finder.cpp
 	src/border_crossing.cpp
@@ -747,7 +749,7 @@ if(BUILD_TESTING)
 	add_test(NAME service-table COMMAND service-table-tests)
 	d2r_test(update-answer-tests tests/update_answer_tests.cpp)
 	add_test(NAME update-answer COMMAND update-answer-tests)
-	d2r_test(native-world-tests tests/native_world_tests.cpp src/native_world.cpp src/native_memory.cpp src/collision_world.cpp src/mod_config.cpp src/async_log.cpp)
+	d2r_test(native-world-tests tests/native_world_tests.cpp src/native_world.cpp src/held_place.cpp src/native_memory.cpp src/collision_world.cpp src/mod_config.cpp src/async_log.cpp)
 	target_link_libraries(native-world-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-world COMMAND native-world-tests)
 	# The speech tables: one per game locale, matched against English.

@@ -166,7 +166,7 @@ and answers with an outcome that has no words, so that a debug menu can use it a
 pure, has the table of them, the console line of each and what counts as made.
 
 `game_turns` counts the turns of the game's own thread, for `situation_service`, for `answer_wait` ([when a refusal is one](inventory.md#when-an-answer-is-over)) and for measuring. In test mode only, `command_log` and `answer_log` write down what the game was told and what it shows, with the times of
-`stopwatch` ([answer times](answer-times.md)).
+`stopwatch` ([answer times](answer-times.md)), and `host_view` what the host has of the player and its map ([the host's own map](collision-semantics.md#the-hosts-own-map)).
 
 ## Menus and what they say
 

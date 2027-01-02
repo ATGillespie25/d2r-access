@@ -8,10 +8,12 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <chrono>
 
 namespace D2RAccess::LoaderConsole {
 namespace {
+std::atomic<uint32_t> g_cleanups{0};
 using namespace D2RL::CoreExports;
 
 ExecuteConsoleCommandFn g_execute = nullptr;
@@ -53,9 +55,12 @@ Sent Run(const D2RL::PluginContext* context, const std::string& line) {
 	if (!g_execute) return {.refused = "the loader's console is off"};
 	if (line.empty() || line.size() >= MaxConsoleCommandLength) return {.refused = "the line has not the length of a command"};
 	const auto began = std::chrono::steady_clock::now();
+	if (line.find("skillTestCleanup") != std::string::npos) ++g_cleanups; // before it: the game's thread may be faster
 	const bool accepted = g_execute(line.c_str());
 	return {.accepted = accepted, .ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count()};
 }
+
+uint32_t Cleanups() noexcept { return g_cleanups; }
 
 std::string State() {
 	const auto word = [](bool (__cdecl* ask)() noexcept) { return ask ? ask() ? "1" : "0" : "?"; };

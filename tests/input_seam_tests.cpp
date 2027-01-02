@@ -89,7 +89,9 @@ int main(int argc, char** argv) {
 		// The loader's console and items out of nothing.
 		if (Has(code, "ExecuteConsoleCommandInfo") || code.find("\"ExecuteConsoleCommand\"") != std::string::npos) Check(name == "loader_console.cpp", name + " knows the loader's console");
 		if (Has(code, "createItem")) Check(name == "situation_items.cpp", name + " makes items");
-		if (Has(code, "LoaderConsole")) Check(name.starts_with("loader_console.") || name == "test_driver.cpp" || name == "situation_service.cpp", name + " uses the loader's console beside test mode");
+		// The view of the host asks how often the console removed monsters, and can't send it anything.
+		if (name == "host_view.cpp") Check(Count(code, "LoaderConsole::") == Count(code, "LoaderConsole::Cleanups()") && Has(code, "TestMode"), "the view of the host only counts, in test mode");
+		else if (Has(code, "LoaderConsole")) Check(name.starts_with("loader_console.") || name == "test_driver.cpp" || name == "situation_service.cpp", name + " uses the loader's console beside test mode");
 		if (Has(code, "SituationItems")) Check(name.starts_with("situation_items.") || name == "test_driver.cpp" || name == "situation_service.cpp", name + " makes items beside test mode");
 		// A set-up is asked for by test mode alone, and is shut twice: when it is asked for and right before it acts.
 		if (Has(code, "SituationService")) Check(name.starts_with("situation_service.") || name == "test_driver.cpp", name + " asks for set-ups beside test mode");

@@ -31,7 +31,7 @@ constexpr Entry Entries[] = {
 	{"corpses", Details}, {"players", Details}, {"roster", Details}, {"roster-corpses", Details}, {"sockets", Details},
 	{"town-npcs", Details}, {"npc-alerts", Details}, {"portals", Details}, {"pets", Details}, {"low-quality names", Details},
 	{"item levels", Details}, {"cairn", Details}, {"eclipse", Details}, {"quest", Details}, {"quest-text", Details}, {"trade", Details},
-	{"poison", Details}, {"mercenary", Details}, {"boss-life", Details}, {"gait", Details}, {"experience", Details},
+	{"poison", Details}, {"mercenary", Details}, {"boss-life", Details}, {"gait", Details}, {"experience", Details}, {"host", Details}, {"held-place", Details},
 };
 }
 

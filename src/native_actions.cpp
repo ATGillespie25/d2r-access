@@ -4,6 +4,7 @@
 #include "battle/skill_cast.h"
 #include "cast_sign.h"
 #include "ground_item_layout.h"
+#include "held_place.h"
 #include "layout_check.h"
 #include "native_ground_items.h"
 #include "native_memory.h"
@@ -182,6 +183,16 @@ uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
 	return answer;
 }
 
+// Every order of ours is made from where the game has the character, not from where it is shown gliding to (held_place.h).
+// False when the game's function faulted.
+template <typename Make> bool FromHeld(uintptr_t player, Make make) noexcept {
+	const auto stood = HeldPlace::Stand(player);
+	bool whole = true;
+	__try { make(); } __except (EXCEPTION_EXECUTE_HANDLER) { whole = false; }
+	HeldPlace::Show(stood);
+	return whole;
+}
+
 bool Call(uint32_t op, int32_t a, int32_t b, const char* what) noexcept {
 	if (!g_command) return false;
 	g_uiThread = GetCurrentThreadId();
@@ -189,9 +200,7 @@ bool Call(uint32_t op, int32_t a, int32_t b, const char* what) noexcept {
 	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player) return false;
 	const bool skill = CastSign::IsSkillOrder(op);
 	const auto before = skill ? LookAt(player) : CastSign::Around{};
-	__try {
-		g_command(op, player, a, b);
-	} __except (EXCEPTION_EXECUTE_HANDLER) {
+	if (!FromHeld(player, [&] { g_command(op, player, a, b); })) {
 		AsyncLog::ErrorF(g_context, "[actions] %s faulted; commands are off for this session.", what);
 		g_command = nullptr;
 		return false;
@@ -238,10 +247,10 @@ bool MoveTo(CollisionWorld::Position cell, bool run, bool plain) {
 	const uint32_t op = run ? Run : Walk;
 	PathEnd end;
 	if (TestMode::On()) g_pathEnd = &end;
-	__try {
-		// Its own call to the command passes our hook, which logs it as the game's.
+	// Its own call to the command passes our hook, which logs it as the game's.
+	if (!FromHeld(player, [&] {
 		reinterpret_cast<int(*)(uint32_t, uintptr_t, int32_t, int32_t)>(g_base + MoveToPointRva)(op, player, Cell(cell.x), Cell(cell.y));
-	} __except (EXCEPTION_EXECUTE_HANDLER) {
+	})) {
 		g_pathEnd = nullptr;
 		AsyncLog::Error(g_context, "[actions] move to point faulted; commands are off for this session.");
 		g_command = nullptr;
@@ -285,24 +294,25 @@ bool Halt() {
 	uint32_t mode = 0;
 	const bool walking = NativeMemory::Peek(player + GroundItemLayout::UnitMode, mode)
 		&& (mode == GroundItemLayout::Walk || mode == GroundItemLayout::Run || mode == GroundItemLayout::TownWalk);
-	__try {
+	return FromHeld(player, [&] {
 		if (walking && g_playerEvent) g_playerEvent(StopEvent, player, nullptr, StopAlways);
 		reinterpret_cast<void(*)(uintptr_t)>(g_base + HaltRva)(player);
-		return true;
-	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	});
 }
 
 MoveState ReadMoveState() {
 	using NativeMemory::Peek;
-	// Unit mode +0xC, path +0x38 and position +0 of the path (docs/engine-facts.md);
+	// Unit mode +0xC and path +0x38 (docs/engine-facts.md);
 	// the path type +0x50 is the movement hook's.
-	constexpr size_t UnitMode = 0xC, UnitPath = 0x38, PathPosition = 0, PathType = 0x50;
+	constexpr size_t UnitMode = 0xC, UnitPath = 0x38, PathType = 0x50;
 	MoveState state;
 	uintptr_t player = 0, tables = 0, path = 0;
+	HeldPlace::Fixed place;
 	const NativeMemory::ReadScope scope;
 	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player || !Peek(player + UnitMode, state.mode)
-		|| !Peek(player + UnitPath, path) || !path || !Peek(path + PathPosition, state.x)
-		|| !Peek(path + PathPosition + 4, state.y) || !Peek(path + PathType, state.pathType)) return {};
+		|| !Peek(player + UnitPath, path) || !path || !HeldPlace::Read(path, place) || !Peek(path + PathType, state.pathType)) return {};
+	state.x = place.x;
+	state.y = place.y;
 	state.read = true;
 	return state;
 }
