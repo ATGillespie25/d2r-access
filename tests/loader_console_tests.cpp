@@ -53,6 +53,10 @@ int main() {
 	Check(LoaderConsole::State() == "debug=? mod=1", "an ordinal under another name is not the function");
 	auto sent = LoaderConsole::Run(&context, "cheat sethealth 20");
 	Check(!sent.refused && sent.accepted && g_lines == std::vector<std::string>{"cheat sethealth 20"}, "a line is sent as it is");
+	Check(LoaderConsole::Cleanups() == 0, "and is no cleanup");
+	sent = LoaderConsole::Run(&context, "cheat skillTestCleanup");
+	Check(sent.accepted && LoaderConsole::Cleanups() == 1, "a cleanup is counted, for the host's map is to be mended after it");
+	g_lines.pop_back();
 	g_accepts = false;
 	sent = LoaderConsole::Run(&context, "help");
 	Check(!sent.refused && !sent.accepted && g_lines.size() == 2, "the loader's no is told from ours");

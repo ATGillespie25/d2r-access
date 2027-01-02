@@ -95,8 +95,8 @@ This table lists what each line did. The short of it: everything a first set of 
 - **Spawned monsters are like any others** (seen): they attack, flee, drop items, die by the mod's keys, and have their names. "Dead" was said as for a natural one.
 - **The AI name `Idle` makes a monster stand still** (seen: a zombie and a brute for as long as they were watched), and it can be hit. Of a group only the first gets it, and the others behave as always. With `None` no monster came.
 - **`spawnloc x y` seems to last** until `spawnloc` alone: with a place in the camp set, `mspawn` in the Blood Moor made nothing, and after `spawnloc` alone it did (seen; that this was the reason is inferred). `spawn` doesn't go by it (seen).
-- **After `skillTestCleanup` the player could not walk** (seen once). Fallen had stood all around. The client's map showed open ground, and the server moved the player nowhere, for two targets.
-  `goto` got away, and after leaving the level and coming back the way was free. Inferred: the server keeps the collision of monsters removed that way. So clear before anything stands beside the player, or `goto` afterwards.
+- **`skillTestCleanup` leaves the monsters' markers on the server's map** (seen, in all 14 games looked at). Nobody crosses one, and the client's map shows open ground. Test mode takes them off again
+  ([the host's own map](collision-semantics.md#the-hosts-own-map)); typed in the console of a game without test mode they stay until the level is left.
 - **`createItem` into the bag works** (seen, one item, automatic placement, fixed seeds), 1 update after the request. With `AllowDuplicateUnique` for a normal item it answers `InvalidArgument`. Magic, rare and unique items were not tried.
 - **`createItem` on the ground ended the game** (seen once): `Ground`, `Exact`, 10 subtiles from the player in the camp, at a spot the mod read as open. The loader's crash report has an access violation at `AddUnitToRoom + 0x1A`, reading
   0xA8 past a null room, under `DispatchServerPacket`. Inferred: the item's packet named no room the client knows. The build of that run tried variants of the request until one was taken, and its log ends before saying which. Not repeated, and no other placement tried.
@@ -221,7 +221,7 @@ Full evidence is in [collision semantics](collision-semantics.md#the-player-and-
 - A room's collision is at `Room+0x38`: origin and size, then 16-bit cells at `+0x20`. Neighbour rooms are at `+0x00` with the count at `+0x40`. Units start at `+0xA8` and chain through `Unit+0x160`.
 - **Detailed collision exists only for loaded rooms near the player.** Leaving a room frees it. A route across a level must come from remembered cells or the room graph ([room routing](room-routing.md)).
 - Units block walking only through the NO_PATH bit (`0x1000`) at their centre. The monster (`0x100`), corpse (`0x8000`) and pet (`0x2000`) bits never block.
-- The player's own footprint is in the grid and can sit one cell off its path position. Remove it before testing for walls, or you find a phantom one ([radar check](history/computer-use-radar-check.md)). The body is a five-cell cross and can't cut a corner a single point would pass.
+- The player's own footprint is in the grid, [where the game has the character](collision-semantics.md#where-the-character-stands), which can be a cell from where `+0x00` shows it between two turns. Remove it before testing for walls, or you find a phantom one ([radar check](history/computer-use-radar-check.md)). The body is a five-cell cross and can't cut a corner a single point would pass.
 
 ### The game's own pathfinding
 

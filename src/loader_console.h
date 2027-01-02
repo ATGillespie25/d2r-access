@@ -21,6 +21,8 @@ struct Sent {
 };
 // The caller has asked TestCommand::MayConsole.
 Sent Run(const D2RL::PluginContext* context, const std::string& line);
+// How many times it was given skillTestCleanup, which leaves the host's map to be mended (host_view.cpp). Any thread.
+uint32_t Cleanups() noexcept;
 // "debug=0 mod=1": what the loader says of itself, with ? for what can't be asked.
 std::string State();
 }

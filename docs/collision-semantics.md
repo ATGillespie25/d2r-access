@@ -114,23 +114,49 @@ packed X/Y at `Path+0/+4`. The latter projects the values separately into `Path+
 fingerprinted. Reading the eight position bytes together keeps their unsigned low words for motion
 (`World::subtileFraction`); `>> 16` still supplies the same collision cells as `0x341A20/30`. No native setter is invoked.
 
-### Displaced local presence
+### Where the character stands
 
-Controlled movement reproduced a stopped player at (4463,4614) with its complete
-native cross centered at (4464,4614). The old removal left the center's NO_PATH
-marker behind, giving down/right zero clearance. A 250 ms down input then moved
-to (4466,4617), confirming a false obstruction. The raw cross and movement are
-recorded in [the computer-use checks](history/computer-use-radar-check.md).
+A unit has two places between two turns of the game, and only one of them counts. The turn moves it 25 times a second. Before each
+frame is drawn the game puts that place aside and moves the unit on a little, so that it is seen to glide; before the next turn
+it puts the real place back. The mod's reads and orders come in between. All of this was READ in 3.4.95041 and is used in
+`src/held_place.cpp`:
 
-If the reported cell contains player footprint `0x80` but lacks its expected
+- `0x9C740` and `0x9CD50` go through the units and call `0x343720`, which copies `Path+0/+4` to `Path+0x262/+0x266` and sets
+  `Path+0x260`. That flag is never cleared. Then the unit is moved on, and `Path+0` is where it is shown.
+- `0x9C4B0` goes through them again before the turn and calls `0x343610`, which copies the place back.
+- MEASURED 2027-01-01, alone in test games: of 669566 readings in 88 scripts the place put aside was a cell from the one shown in
+  213794, never more. It was the host's cell in all but 744, and the player's own stamp was on it in all but 14.
+
+An order made from the place shown is made from a cell the character isn't on. `MoveToPoint` stamps the character on that cell and
+sends a way that begins there. If the host's cell has no straight way to the same end, the host makes no path: the character
+stands, the client isn't told, and each further order from there fails alike. Seen 8 times in about 800 walks, every time
+with the two a cell apart; the same orders were carried out whenever they weren't. The second stamp was the "marker left" that
+`WalkOrders::TakeOffMarkers` kept finding. Since then every order of the mod puts the character where the game has it for as long as the
+call lasts, and the player is read there too. It needs nothing of the host, so it holds for a guest, who was not tried.
+
+In a build where the two functions differ the place shown is used, and the older inference finds the stamp. If the
+reported cell contains player footprint `0x80` but lacks its expected
 presence marker, the adapter searches only overlapping native shapes within
 one cell. It shifts removal only for exactly one complete, readable shape with
 all required footprint and presence bits. Unknown cells, missile/water overlap,
 monster overlap, missing cells and multiple matching shapes reject inference.
 Other wall, door, object and no-player bits remain intact. This changes copied
-collision only; the reported position and game memory remain unchanged.
+collision only. It was written after [a stopped player's cross](history/computer-use-radar-check.md) was found a cell off.
 
 This is an inference from a unique complete shape, not an authoritative ownership
 getter. Bitfields cannot distinguish coincident owners. Path+0x10/+0x12 must not
 be used as stamp coordinates: `0x34120B` copies the last path point into those
 target fields; `0x380A70` compares the current cell with that target.
+
+### The host's own map
+
+The host has its own rooms, units and collision cells. Alone, or as the host of others, the mod is in the same process and can read
+them; a guest can't, so nothing but test mode does (`src/host_view.cpp`). The way there is in
+[the notes on the server's units](history/server-units-re.md), and it holds in 3.4.95041: the game is `0x4062F0(0x4061E0(1))`, its acts are at
+`+0x190`, an act's first room at `+0x18` and the next room at `+0xB0`.
+
+Test mode logs, whenever it changes, `[host] player at=x,y mode= target= path=i/n`, and `[host] marker with nobody at x,y` for a NO_PATH
+cell that no unit stands on. `path=0/0` with a new target is an order the host could not carry out.
+
+The host's map has such markers after the loader's `skillTestCleanup` and, in those 800 walks, which did without it, never otherwise: the cheat takes the monsters away
+and leaves their markers. The client knows nothing of them, so its cells read as open. The same file takes them off after each `make clear`.

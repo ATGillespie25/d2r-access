@@ -1,6 +1,7 @@
 #include "native_world.h"
 #include "core_slots.h"
 #include "entity_layout.h"
+#include "held_place.h"
 #include "layout_check.h"
 #include "native_memory.h"
 #include "async_log.h"
@@ -22,7 +23,7 @@ constexpr uint64_t PlayerIndexRva = 0x8B2D0, PlayerLookupRva = 0x9A480;
 constexpr size_t UnitType = 0, UnitId = 8, UnitPath = 0x38;
 // Collision getters 0x341A20/30 read unsigned words from the high halves of
 // the fixed-point coordinates. Path+8/+C instead holds projected coordinates.
-constexpr size_t PathPosition = 0, PathRoom = 0x20, PathPattern = 0x5C;
+constexpr size_t PathRoom = 0x20, PathPattern = 0x5C;
 // 0x382AA0 forms (subtile << 16) + 0x8000, then 0x3818E0 stores the
 // packed X/Y qword at Path+0. Retain low words for continuous motion.
 constexpr unsigned FractionBits = std::numeric_limits<uint16_t>::digits;
@@ -108,8 +109,8 @@ void RemovePlayerPresence(CollisionWorld::World& world, Diagnostics& detail) {
 	(void)world.Cell(playerX, playerY, CollisionWorld::Layer::Movement, &detail.rawPlayerCell);
 	const auto footprint = [&](int dx, int dy) { return world.bodyPattern != 0 && (cross || dx == 0 || dy == 0); };
 	const auto presence = [&](int dx, int dy) { return (dx == 0 && dy == 0) || (cross && (dx == 0 || dy == 0)); };
-	// The live client can stop with its complete stamp displaced from Path's
-	// integer cell (docs/history/computer-use-radar-check.md). Infer its origin only
+	// The stamp is where the game has the character, not where it is shown, and a build in which
+	// held_place.h can't tell the two apart gives the place shown. Infer the stamp's origin then, only
 	// from one complete native player shape overlapping the reported cell.
 	// Targets at Path+0x10/+0x12 are not authoritative stamp coordinates.
 	constexpr uint16_t Player = 0x80, Missile = 0x40, Monster = 0x100;
@@ -156,6 +157,7 @@ void RemovePlayerPresence(CollisionWorld::World& world, Diagnostics& detail) {
 
 bool Initialize(const D2RL::PluginContext* context) {
 	g_indexFunction = g_playerFunction = g_clearCell = 0;
+	HeldPlace::Initialize(context);
 	if (!context) return false;
 	const auto base = context->exeBase;
 	IMAGE_DOS_HEADER dos{};
@@ -212,8 +214,8 @@ bool ReadPlayer(uintptr_t player, uint32_t playerId, uint64_t session, int level
 	detail.stage = "path";
 	if (!Peek(player + UnitPath, path) || !path) return false;
 	detail.stage = "position";
-	struct FixedPosition { uint32_t x, y; } position{};
-	if (!Peek(path + PathPosition, position)) return false;
+	HeldPlace::Fixed position;
+	if (!HeldPlace::Read(path, position)) return false;
 	x = position.x >> FractionBits;
 	y = position.y >> FractionBits;
 	detail.stage = "footprint";

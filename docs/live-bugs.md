@@ -10,8 +10,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 - **Nova and Frost Nova may be cast where they hit nothing.** Inferred from the code, not seen: the generated table of attacks (`generated/skill_attacks.h`) has them as
   ranged, so the character walks to within 24 subtiles (`CombatTarget::RangedReach`) and casts there, while both spread only a short way from the caster.
-- What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed. A monster
-  set down there by a script never shows either, so something may really stand on it (inferred).
 - **A drop the mod never saw falling is not said.** A fall takes about 0.65 s, so the game would have to stand still that long, or a friend's game show no fall to a guest, which is untried. Not seen so far (2026-12-31); the log then has
   `[items] not said, for it was never seen to fall`. The jump keys still find the item.
 

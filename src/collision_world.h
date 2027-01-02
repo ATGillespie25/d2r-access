@@ -63,7 +63,8 @@ uint16_t TerrainCollisionFlags(uint16_t flags);
 // player, with a shrine on the third side, refused every first step; 2026-09-30
 // three more, each a cell ahead of the player with an arm or two already gone
 // (the remover of a stamp beside it clears 0x80 on every cell of its own cross),
-// and one marker with nothing left round it at all. Neither the game nor the
+// and one marker with nothing left round it at all. They came of our own orders, which were made from the place the
+// character is shown on, and so stamped that one too, until held_place.h. Neither the game nor the
 // routes here cross a marker, so one in a doorway shuts the doorway.
 //
 // Two kinds are found: a player stamp's centre (0x80 with the marker, no

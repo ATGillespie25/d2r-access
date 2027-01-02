@@ -3,7 +3,8 @@
 Source: Ghidra project `re/ghidra/D2R` (program `D2R_live.exe`), decompiled headless with
 `D2RDecompX.java` (copy of `re/scripts/D2RDecomp.java` that also creates missing functions),
 driver `dec.sh`, run read-only. Byte/capstone scans: `scan.py`, `and7f*.py`, `n158.py`.
-All addresses are live RVAs (Ghidra = RVA + 0x140000000). Not yet checked on 3.4.95041:
+All addresses are live RVAs (Ghidra = RVA + 0x140000000). On 3.4.95041 `0x4061E0`, `0x4062F0` and the way from
+the game to its acts, rooms and units hold (`src/host_view.cpp`). The rest isn't checked there:
 fingerprint each function below before trusting its offsets.
 
 ## 1. Game table (the server's pGame list)

@@ -61,8 +61,9 @@ void LogStuck(const CollisionWorld::World& world, Position order) {
 // character, each with an arm or two already gone, so the first remedy, which
 // wanted a whole cross, took none of them off; a marker with nothing round it
 // at 22570,9623; and a doorway walked through at 11:48:00 that no route
-// passed eighteen seconds later. The user, 2026-10-01: the mod leaves them,
-// something in how it orders the character to move; which call is not measured.
+// passed eighteen seconds later. It was each order to walk given while the
+// character was shown a cell from where the game had it (held_place.h), mended
+// 2027-01-01; this stays for what else may leave one.
 //
 // Away from the character they are taken off twice a second in play. On the
 // eight cells round it only once the game has refused a move, or the arrows
