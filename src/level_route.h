@@ -56,11 +56,12 @@ struct Area {
 	// The game takes a stair from within a reach that the square's corners pass (a tester, 2026-10-25).
 	double reach = 0;
 	bool cut = false; // the four corner cells don't count (ObjectReach)
+	ObjectReach::Block but{}; // nor do these
 	static Area Around(Position place, int margin, double reach = 0); // walked
 	static Area Of(const NativeRooms::Room& room);
 	static Area Of(const NativeRooms::Bounds& bounds);
-	static Area Of(const ObjectReach::Cells& cells) { return {cells.minX, cells.minY, cells.maxX, cells.maxY, false, 0, cells.cut}; }
-	bool Has(int x, int y) const { return ObjectReach::Cells{minX, minY, maxX, maxY, cut}.Has(x, y); } // within the bounds
+	static Area Of(const ObjectReach::Cells& cells) { return {cells.minX, cells.minY, cells.maxX, cells.maxY, false, 0, cells.cut, cells.but}; }
+	bool Has(int x, int y) const { return ObjectReach::Cells{minX, minY, maxX, maxY, cut, but}.Has(x, y); } // within the bounds
 	bool Contains(Position at) const; // the same, of the cell nearest `at`
 	Position Centre() const;
 	bool operator==(const Area&) const = default;

@@ -143,6 +143,9 @@ So a walk to an object ends by the object's own cells, not by distance:
 
 - `object_reach.h` has the game's rule as it stands above. `WalkLeg` ends the route at the nearest of those cells that the character can walk to, whichever side
   that is on. Everything that says whether the thing can be reached asks for the same cells.
+- An open door isn't shut while a body is in its doorway. MEASURED 2027-01-01 with doors of 3x1, 4x1 and 1x4: from within a cell of its line no use was taken, though
+  the game's two tests say yes, and from two cells off each was. So those cells don't count for an open door (`ObjectReach::FromOpenDoor`), and F steps out of the
+  doorway first. Someone else in the doorway gives "Refused, Open Door" (INFERRED).
 - The host has a running character where it was a moment ago. So the walk goes one cell farther in when that costs no more than two steps, and on an outermost
   cell it waits until the character stands. An object's own cells keep the body two off on its left and upper side, so there the outermost is all there is.
 - Before the use is sent the game's two tests are asked (`native_object_use.h`). If they say no, that cell is out and the walk goes on to another; with none

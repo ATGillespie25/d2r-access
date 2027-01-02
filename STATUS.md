@@ -20,7 +20,7 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
 - **Speech and menus rebuilt, 2026-12-30:** only keys and low life cut in, the rest is kept as facts; all menus on one layer.
   Run live by an assistant. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
 - **Testing behind the owner's windows, 2026-12-31:** 89 scripts play in up to seven copies of the game, which all worktrees share by
-  turns, in five to nine minutes. All passed on 2027-01-01, though a walk into a hut [stalls at times](docs/live-bugs.md). They read the log. [How](docs/testing.md#in-the-background).
+  turns, in five to nine minutes. They read the log. [How](docs/testing.md#in-the-background).
 - **S when ringed, 2026-12-31:** a gap, or whom to cut through, and ground seen before preferred. Played by scripts, not by the
   owner; [what was found](docs/devlog/2026-12-31-s-when-ringed.md).
 - **Packs on B, 2027-01-01:** a group of enemies chosen and gone through as one. Played by scripts, with the attack held and with Blood Raven
@@ -29,6 +29,8 @@ broken in [bugs](docs/live-bugs.md). Upstream's log up to the fork is in [histor
   Played by scripts, not with the real keyboard, nor as a guest or in another language. [Why](docs/devlog/2027-01-01-describe-key.md).
 - **Using objects, 2027-01-01:** F goes to a spot the game takes the object from, and says "Locked, Chest" without a key. Measured over 310
   uses and played by scripts, not as a guest. [Why](docs/devlog/2027-01-01-object-reach.md).
+- **Walks that the game dropped, 2027-01-01:** orders now start from where the game has the character. Stalls went from 6 in 922 test walks to
+  none in 1970. Not tried as a guest, nor by the owner. [Why](docs/devlog/2027-01-01-orders-the-host-drops.md).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks go on without stopping. Played by scripts.
 - **Tried and parked:** the game's own quick cast and click, on the branch `native-click`. [Why ours stay](docs/native-click-trial.md).

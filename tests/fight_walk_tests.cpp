@@ -1345,6 +1345,26 @@ void DoorsFromBothSides() {
 		}
 }
 
+// An open door is shut from outside its doorway, also by one who stands in it.
+void OpenDoorsFromOutside() {
+	for (const double way : {-14.0, -4.0, 0.0, 1.0, 4.0, 14.0})
+		for (const bool across : {true, false}) {
+			NewGame();
+			const Position off = across ? Position{0, way} : Position{way, 0};
+			const ObjectReach::Size size = across ? ObjectReach::Size{4, 1} : ObjectReach::Size{1, 4};
+			const int line = static_cast<int>(way);
+			if (across) { Fence(-60, line, -3, line); Fence(3, line, 60, line); }
+			else { Fence(line, -60, line, -3); Fence(line, 3, line, 60); }
+			Entity door = AddThing({40, 40}, size);
+			door.position = {std::floor(Start.x + off.x), std::floor(Start.y + off.y)};
+			door.footprint = {};
+			door.openDoor = true;
+			things.back() = door;
+			UsesIt(Of(off, size) + ", an open door");
+			Check(std::abs(across ? used[0].from.y - door.position.y : used[0].from.x - door.position.x) >= 2, "with the body out of its doorway" + Of(off, size));
+		}
+}
+
 // W to an object ends where F can use it at once.
 void WToAnObject() {
 	for (const ObjectReach::Size size : {ObjectReach::Size{1, 1}, ObjectReach::Size{4, 2}})
@@ -1396,6 +1416,7 @@ int main() {
 	ObjectsFromEverySide();
 	ACornerOfAHut();
 	DoorsFromBothSides();
+	OpenDoorsFromOutside();
 	WToAnObject();
 	WhereTheGameBarsIt();
 	APackByOnePress();

@@ -107,6 +107,7 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 	entity.unreadTome = mode == ObjectNeutral && Generated::TomeObject(classId);
 	if (door && mode == ObjectNeutral) entity.shutDoor = Generated::DoorOpenSound(classId);
 	else if (door) entity.openedDoor = Generated::DoorOpenSound(classId);
+	entity.openDoor = door && mode != ObjectNeutral;
 	if (Peek(row + ObjSizeX, width) && Peek(row + ObjSizeY, height) && width <= UINT16_MAX && height <= UINT16_MAX) {
 		entity.size = {static_cast<int>(width), static_cast<int>(height)};
 		if (door && mode == ObjectNeutral) entity.doorSpan = std::max(width, height);

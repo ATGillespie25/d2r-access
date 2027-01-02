@@ -20,7 +20,8 @@ inline double HalfFootprint(const EntityModel::Entity& entity) {
 // The cells a loaded object is used from; nothing for any other thing.
 inline std::optional<ObjectReach::Cells> UsedFrom(const EntityModel::Entity& entity) {
 	if (!entity.size) return std::nullopt;
-	return ObjectReach::From(static_cast<int>(std::lround(entity.position.x)), static_cast<int>(std::lround(entity.position.y)), *entity.size);
+	const int x = static_cast<int>(std::lround(entity.position.x)), y = static_cast<int>(std::lround(entity.position.y));
+	return entity.openDoor ? ObjectReach::FromOpenDoor(x, y, *entity.size) : ObjectReach::From(x, y, *entity.size);
 }
 inline ObjectReach::Spot SpotOf(const ObjectReach::Cells& cells, CollisionWorld::Position at) {
 	return ObjectReach::At(cells, static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y)));

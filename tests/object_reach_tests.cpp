@@ -48,6 +48,25 @@ void TheHut() {
 	Check(bed.minX == 5295 && bed.maxX == 5303 && bed.minY == 6135 && bed.maxY == 6141, "the bed's");
 }
 
+// As it was measured in the Jail, the Monastery and the Barracks: one cell from an open door's line the body is in its way.
+void AnOpenDoor() {
+	const auto across = ObjectReach::FromOpenDoor(17765, 6590, {3, 1});
+	for (const int x : {17764, 17765, 17766}) {
+		for (const int y : {6589, 6590, 6591}) Check(!across.Has(x, y), "an open door is not shut from its doorway or the cell beside it");
+		for (const int y : {6588, 6592}) Check(across.Has(x, y) && ObjectReach::At(across, x, y) == Spot::Edge, "but from two cells off, at a stand");
+	}
+	Check(across.Has(17768, 6588) && across.Has(17768, 6592), "and from beside its end");
+	const auto down = ObjectReach::FromOpenDoor(22770, 5160, {1, 4});
+	for (const int x : {22769, 22770, 22771}) Check(!down.Has(x, 5160) && !down.Has(x, 5159), "the same for one that runs down");
+	Check(down.Has(22768, 5160) && down.Has(22772, 5160), "two cells to either side of it");
+	EntityModel::Entity door;
+	door.position = {17765, 6590};
+	door.size = Size{3, 1};
+	Check(Play::AtThing(door, {17765, 6589}), "a shut door is opened from right beside it");
+	door.openDoor = true;
+	Check(!Play::AtThing(door, {17765, 6589}) && Play::AtThing(door, {17765, 6588}), "and an open one isn't shut from there");
+}
+
 void NoSize() {
 	for (const Size size : {Size{0, 0}, Size{0, 3}, Size{3, 0}}) {
 		const auto cells = ObjectReach::From(X, Y, size);
@@ -72,6 +91,7 @@ void WhoGoesByIt() {
 int main() {
 	EverySize();
 	TheHut();
+	AnOpenDoor();
 	NoSize();
 	WhoGoesByIt();
 	Passed();

@@ -80,6 +80,7 @@ struct Entity {
 	Generated::DoorSound shutDoor = Generated::DoorSound::None;
 	Generated::DoorSound openedDoor = Generated::DoorSound::None; // an open door's, for its optional loop
 	uint32_t doorSpan = 0; // a shut door's long side in cells (objects.txt SizeX/SizeY), zero otherwise; not a footprint
+	bool openDoor = false; // a door that stands open: it is shut only from outside its doorway (ObjectReach::FromOpenDoor)
 	// The game's own unit type of a loaded unit (1 monster, 2 object, 5 warp tile),
 	// which its commands name a target by together with `id`; NoUnit for what is
 	// not one: a preset of a room not loaded yet, an area border, a room.
